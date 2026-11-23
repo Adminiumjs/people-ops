@@ -11,8 +11,10 @@
  * `away` is the one colleague read: a name, "Away" and the days. Its type holds
  * no leave type and no return date, because the server sends neither (D5, R1).
  *
- * PROVED AGAINST THE ENGINE: `state` and the dry-run. Every other route is
- * written to leave.md and held by the typed fake until lane A lands C24-C35.
+ * ON THE ENGINE NOW: `state`, the dry-run and the single create, whose shapes
+ * are copied from its route schemas. Every other route is written to leave.md
+ * and held by the typed fake until lane A lands C24-C35. None of this has run
+ * against a live engine yet.
  */
 import type { AwayAnswer } from "../leave-core/away.ts";
 import type { Table } from "./door.ts";

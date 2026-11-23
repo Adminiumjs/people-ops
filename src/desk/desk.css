@@ -60,10 +60,8 @@
   color: var(--fg);
   -webkit-font-smoothing: antialiased;
 }
-.pd-root button,
-.pd-root input,
-.pd-root select,
-.pd-root textarea {
+/* No specificity of its own, so a part's own size, weight and colour always win. */
+:where(.pd-root) :where(button, input, select, textarea) {
   font: inherit;
   color: inherit;
 }
@@ -504,16 +502,16 @@
   gap: 14px;
   padding: 28px 20px;
 }
-.pd-skel--title {
-  inline-size: 180px;
-  block-size: 24px;
-  border-radius: 10px !important;
-}
 .pd-skel {
   border-radius: 16px;
   background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2));
   background-size: 840px 100%;
   animation: pd-shimmer 1.1s linear infinite;
+}
+.pd-skel--title {
+  inline-size: 180px;
+  block-size: 24px;
+  border-radius: 10px;
 }
 @keyframes pd-shimmer {
   0% {

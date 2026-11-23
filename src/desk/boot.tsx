@@ -15,6 +15,7 @@ import { createRoot } from "react-dom/client";
 
 import "./desk.css";
 
+import { connectToHost } from "../embed.ts";
 import { I18nProvider, useI18n } from "../i18n/index.tsx";
 import { resolveLocale } from "../i18n/locales.ts";
 import { AdminiumDesk, APP_KEY } from "./adminiumDesk.ts";
@@ -95,7 +96,6 @@ export async function bootDesk(mount: HTMLElement): Promise<void> {
     else sync.applyPath(path);
   };
   applyPath(sync.path());
-  const { connectToHost } = await import("../embed.ts");
   bridge = await connectToHost(APP_KEY, "staff", sync.path(), {
     onTheme: (theme) => useDesk.setState({ theme }),
     onLocale: (locale) => {
