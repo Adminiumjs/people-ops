@@ -126,6 +126,40 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         }
       }, 300_000);
 
+      it("lets nobody replay another person's undo token, and leaves the row as it was", async () => {
+        const path = `${stand.data("employee_private")}/${co.alice.privateId}`;
+        const phone = async () => (await stand.rows("employee_private")).find((r) => String(r["id"]) === co.alice.privateId)!["phone"];
+        const others = [co.alice.caller, co.bob.caller, co.mia.caller, co.carl.caller, ...Object.values(co.outsiders)];
+        for (const [i, who] of others.entries()) {
+          // A token is used up by any try, so each person is handed a fresh one of HR's.
+          const value = `+44 7700 9005${String(i).padStart(2, "0")}`;
+          const token = ok(await co.hana.caller.patch<{ undoToken: string | null }>(path, { values: { phone: value } })).undoToken;
+          expect(typeof token, "HR's change issues a token").toBe("string");
+          const reply = await who.post(`/api/v1/data/undo/${token!}`);
+          expect(reply.status, `person ${String(i)}`).toBe(403);
+          expect(await phone()).toBe(value);
+        }
+      }, 120_000);
+
+      it("undoes a person's own change, and no longer once they have lost the grant", async () => {
+        const row = (ref: string, id: string) => stand.rows(ref).then((rows) => rows.find((r) => String(r["id"]) === id)!);
+        const mine = `${stand.data("employee_private")}/${co.alice.privateId}`;
+        const before = (await row("employee_private", co.alice.privateId))["phone"];
+        const token = ok(await co.alice.caller.patch<{ undoToken: string | null }>(mine, { values: { phone: "+44 7700 900777" } })).undoToken;
+        expect((await co.alice.caller.post(`/api/v1/data/undo/${token!}`)).status).toBe(200);
+        expect((await row("employee_private", co.alice.privateId))["phone"]).toBe(before);
+
+        const bobs = `${stand.data("employee_private")}/${co.bob.privateId}`;
+        const held = ok(await co.rex.caller.patch<{ undoToken: string | null }>(bobs, { values: { phone: "+44 7700 900888" } })).undoToken;
+        const roles = ok(await stand.staff.get<{ roles: { id: string; name: string }[] }>("/api/v1/roles")).roles;
+        const hr = roles.find((r) => /^hr$/i.test(r.name))!.id;
+        const current = ok(await stand.staff.get<{ roles?: { id: string }[]; user?: { roles?: { id: string }[] } }>(`/api/v1/users/${co.rex.userId}`));
+        ok(await stand.staff.put(`/api/v1/users/${co.rex.userId}/roles`, { roleIds: (current.user?.roles ?? current.roles ?? []).map((r) => r.id).filter((id) => id !== hr) }));
+        // Rex keeps Employee's update on their OWN row, so the grant passes and the row's reach is what refuses (409).
+        expect([403, 409]).toContain((await co.rex.caller.post(`/api/v1/data/undo/${held!}`)).status);
+        expect((await row("employee_private", co.bob.privateId))["phone"]).toBe("+44 7700 900888");
+      }, 120_000);
+
       it("refuses every one of the 14 leave verbs on a sample person", async () => {
         const maya = (await stand.rows("employees")).find((p) => p["name"] === "Maya Torres")!;
         const theirs = (await stand.rows("leave_requests")).find((r) => r["employee_id"] === maya["id"])!;
@@ -182,7 +216,6 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
       }, 60_000);
 
       it.todo("decide, withdraw and the change and back-early moves by a manager or cover: waits for A8");
-      it.todo("an undo token replayed against a request: not yet written");
     });
   });
 });
