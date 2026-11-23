@@ -7,6 +7,7 @@ import { create } from "zustand";
 
 import type { Me } from "./door.ts";
 import type { NavView } from "./nav.ts";
+import type { SentRecord } from "./screens/request/model.ts";
 import type { Id } from "./wire.ts";
 
 /** A screen, or `notfound` for an address no screen answers (E08). */
@@ -42,6 +43,8 @@ export interface DeskState {
   overlay: DeskOverlay | null;
   /** Unsent reminders put away on this page. Never sent anywhere: a sent notice is not affected. */
   dismissed: string[];
+  /** The request just sent, as the server answered it: what the Sent screen draws (F10). */
+  sent: SentRecord | null;
 }
 
 export const useDesk = create<DeskState>(() => ({
@@ -52,6 +55,7 @@ export const useDesk = create<DeskState>(() => ({
   theme: null,
   overlay: null,
   dismissed: [],
+  sent: null,
 }));
 
 export function go(view: View): void {

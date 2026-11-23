@@ -13,7 +13,7 @@ import { isEmbedded } from "../embed.ts";
 import { retrySession, useEnv, useMe } from "./env.tsx";
 import { useFmt, useZone } from "./format.ts";
 import { useDeskT } from "./i18n/index.ts";
-import { barFor, canOpen, DESK_NAV, firstViewFor, labelKeyOf, navKind, sidebarFor, type NavView } from "./nav.ts";
+import { barFor, canOpen, DESK_NAV, firstViewFor, labelKeyOf, litViewOf, navKind, sidebarFor, type NavView } from "./nav.ts";
 import { JOINER_LANDING, SCREENS } from "./screens/index.tsx";
 import { OverlayHost } from "./screens/Overlays.tsx";
 import { LoadingScreen, NoAccessScreen, NotFoundScreen, OfflineScreen, UnlinkedScreen } from "./screens/Status.tsx";
@@ -51,7 +51,7 @@ function Shell() {
   const brand = me.company !== null ? t("shell.brand", { company: me.company }) : (door.facts().appName ?? t("shell.product"));
   const letter = [...(me.company ?? door.facts().appName ?? t("shell.product"))][0] ?? "";
 
-  const titleKey = screen === null || landing ? null : (screen.titleKey ?? labelKeyOf(shown));
+  const titleKey = screen === null || landing ? null : (screen.titleOf?.() ?? screen.titleKey ?? labelKeyOf(shown));
   const today = dayIn(door.now(), zone);
   const sub = screen?.sub?.({ t, fmt, me, today }) ?? null;
   const framed = isEmbedded();
@@ -63,7 +63,7 @@ function Shell() {
   const navButton = (item: NavView, className: string, iconSize: number) => {
     const entry = entryOf(item);
     return (
-      <button key={item} type="button" className={className} aria-current={!landing && shown === item ? "page" : undefined} onClick={() => go(item)}>
+      <button key={item} type="button" className={className} aria-current={!landing && litViewOf(shown) === item ? "page" : undefined} onClick={() => go(item)}>
         <Icon name={entry.icon} size={iconSize} />
         <span className={className === "pd-bar-item" ? "pd-bar-label" : undefined}>{t(entry.labelKey)}</span>
       </button>

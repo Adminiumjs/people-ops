@@ -20,8 +20,8 @@ import { backTodayDay, balanceCards, hasDueNotice, nextTimeOff, noticesToShow, s
 import { AwayBody, BalanceCard, firstNameOf, NeedsSection, NextBody, Rich, SectionFailed, SickCard } from "./home/parts.tsx";
 import { readAway, readJoiner, readMine, readNeeds, readPattern, type HomeNeeds } from "./home/reads.ts";
 
-/** Where the request form opens, until its own screen lands (E15). */
-const toRequest = () => go("timeoff");
+/** The request form (E15). */
+const toRequest = () => go("request");
 
 /** The row moved on (both stale-`seen` codes arrive as `LEAVE_MOVED`), or someone held it this moment: read it again. */
 const looksAgain = (code: string): boolean => code === "LEAVE_MOVED" || code === "WRITE_CONFLICT";

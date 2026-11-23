@@ -19,6 +19,8 @@ export type DeskNavEntry = SurfaceNavEntry<string> & {
   icon: string;
   /** The roles this screen is for. Anyone else gets "You can't open this page". */
   opens: readonly DeskRole[];
+  /** A screen on no menu of its own: the item that stays lit while it is open. */
+  lights?: string;
 };
 
 const FROM_DAY_ONE: readonly DeskRole[] = ["employee", "manager", "hr"];
@@ -27,6 +29,8 @@ const JOINERS_TOO: readonly DeskRole[] = ["starter", "employee", "manager", "hr"
 export const DESK_NAV = [
   { id: "home", path: "home", view: "home", side: "staff", icon: "house", labelKey: "shell.nav.home", opens: FROM_DAY_ONE },
   { id: "timeoff", path: "time-off", view: "timeoff", side: "staff", icon: "calendar-range", labelKey: "shell.nav.timeoff", opens: FROM_DAY_ONE },
+  { id: "request", path: "time-off/request", view: "request", side: "staff", icon: "calendar-plus", labelKey: "home.btn.request", opens: FROM_DAY_ONE, lights: "timeoff" },
+  { id: "sent", path: "time-off/sent", view: "sent", side: "staff", icon: "send", labelKey: "request.sent.title", opens: FROM_DAY_ONE, lights: "timeoff" },
   { id: "calendar", path: "calendar", view: "calendar", side: "staff", icon: "calendar-days", labelKey: "shell.nav.calendar", opens: FROM_DAY_ONE },
   { id: "people", path: "people", view: "people", side: "staff", icon: "users", labelKey: "shell.nav.people", opens: FROM_DAY_ONE },
   { id: "approvals", path: "approvals", view: "approvals", side: "staff", icon: "list-checks", labelKey: "shell.nav.approvals", opens: ["manager", "hr"] },
@@ -95,5 +99,8 @@ export function canOpen(view: string, roles: readonly DeskRole[]): boolean {
   const held: readonly DeskRole[] = roles.length === 0 ? ["employee"] : roles;
   return entry.opens.some((role) => held.includes(role));
 }
+
+/** Which menu item a screen lights: its own, or the one it belongs under (comp 1354). */
+export const litViewOf = (view: string): string => (entryOf(view) as DeskNavEntry | undefined)?.lights ?? view;
 
 export const labelKeyOf = (view: string): DeskKey | null => entryOf(view)?.labelKey ?? null;
