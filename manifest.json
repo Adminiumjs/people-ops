@@ -1354,6 +1354,7 @@
             "terms": "employment_terms",
             "patterns": "work_patterns",
             "patternDays": "pattern_days",
+            "positions": "positions",
             "locations": "locations",
             "days": "days",
             "years": "calendar_years",
