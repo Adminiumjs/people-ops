@@ -1,0 +1,30 @@
+/** The chrome: the menu, the top bar's line and the words every screen shares. */
+import { group } from "../group.ts";
+
+export const shell = group({
+  "shell.brand": ["{company} People", "{company} People", "{company} People", "{company} People", "{company} People", "{company} People", "{company} People", "{company} People"],
+  "shell.product": ["People Ops", "People Ops", "People Ops", "People Ops", "People Ops", "People Ops", "People Ops", "People Ops"],
+  "shell.nav.menu": ["Menu", "Menü", "Menu", "Nabídka", "Menu", "菜单", "選單", "القائمة"],
+  "shell.nav.home": ["Home", "Start", "Accueil", "Domů", "Hjem", "首页", "首頁", "الرئيسية"],
+  "shell.nav.timeoff": ["Time off", "Freie Tage", "Congés", "Volno", "Fridage", "休假", "休假", "الإجازات"],
+  "shell.nav.calendar": ["Calendar", "Kalender", "Calendrier", "Kalendář", "Kalender", "日历", "行事曆", "التقويم"],
+  "shell.nav.people": ["People", "Personen", "Personnes", "Lidé", "Personer", "同事", "同事", "الزملاء"],
+  "shell.nav.me": ["Me", "Ich", "Moi", "Já", "Mig", "我", "我", "أنا"],
+  "shell.nav.first": ["My first weeks", "Meine ersten Wochen", "Mes premières semaines", "Moje první týdny", "Mine første uger", "我的前几周", "我的前幾週", "أسابيعي الأولى"],
+  "shell.nav.docs": ["Documents", "Dokumente", "Documents", "Dokumenty", "Dokumenter", "文档", "文件", "المستندات"],
+  "shell.nav.approvals": ["Approvals", "Genehmigungen", "Approbations", "Schvalování", "Godkendelser", "审批", "審核", "الموافقات"],
+  "shell.group.me": ["Me", "Ich", "Moi", "Já", "Mig", "我", "我", "أنا"],
+  "shell.group.team": ["My team", "Mein Team", "Mon équipe", "Můj tým", "Mit team", "我的团队", "我的團隊", "فريقي"],
+  "shell.group.ops": ["People Ops", "People Ops", "People Ops", "People Ops", "People Ops", "People Ops", "People Ops", "People Ops"],
+  "shell.group.setup": ["Setup", "Einrichtung", "Configuration", "Nastavení", "Opsætning", "设置", "設定", "الإعداد"],
+  "shell.place": ["{date} · {place}", "{date} · {place}", "{date} · {place}", "{date} · {place}", "{date} · {place}", "{date} · {place}", "{date} · {place}", "{date} · {place}"],
+  "shell.back": ["Back", "Zurück", "Retour", "Zpět", "Tilbage", "返回", "返回", "رجوع"],
+  "shell.close": ["Close", "Schließen", "Fermer", "Zavřít", "Luk", "关闭", "關閉", "إغلاق"],
+  "shell.signOut": ["Sign out", "Abmelden", "Se déconnecter", "Odhlásit se", "Log ud", "退出登录", "登出", "تسجيل الخروج"],
+  "shell.loading": ["Loading", "Wird geladen", "Chargement", "Načítání", "Indlæser", "加载中", "載入中", "جارٍ التحميل"],
+  "shell.soon": ["This screen is on its way.", "Diese Ansicht kommt bald.", "Cet écran arrive bientôt.", "Tato obrazovka brzy přibude.", "Denne skærm kommer snart.", "此页面即将推出。", "此頁面即將推出。", "هذه الشاشة قادمة قريبًا."],
+  "shell.greet.morning": ["Good morning, {first}", "Guten Morgen, {first}", "Bonjour, {first}", "Dobré ráno, {first}", "Godmorgen, {first}", "早上好，{first}", "早安，{first}", "صباح الخير يا {first}"],
+  "shell.greet.afternoon": ["Good afternoon, {first}", "Guten Tag, {first}", "Bon après-midi, {first}", "Dobré odpoledne, {first}", "God eftermiddag, {first}", "下午好，{first}", "午安，{first}", "مساء الخير يا {first}"],
+  "shell.greet.evening": ["Good evening, {first}", "Guten Abend, {first}", "Bonsoir, {first}", "Dobrý večer, {first}", "God aften, {first}", "晚上好，{first}", "晚上好，{first}", "مساء الخير يا {first}"],
+  "shell.days": ["{count} day|{count} days", "{count} Tag|{count} Tage", "{count} jour|{count} jours", "{count} den|{count} dny|{count} dnů", "{count} dag|{count} dage", "{count} 天", "{count} 天", "{count} يوم|يوم واحد|يومان|{count} أيام|{count} يومًا|{count} يوم"],
+});

@@ -1,0 +1,12 @@
+/**
+ * Every word group of the desk. A new screen group is a file in `groups/` and
+ * one line here. Keys are prefixed with their group, and the parity test
+ * refuses a key two groups share.
+ */
+import { shell } from "./groups/shell.ts";
+import { status } from "./groups/status.ts";
+
+export const GROUPS = {
+  shell,
+  status,
+} as const;
