@@ -33,6 +33,8 @@ export interface Stand {
   /** A table's data API path, by the app's ref. */
   data(ref: string): string;
   rows(ref: string): Promise<Row[]>;
+  create(ref: string, values: Row): Promise<Row>;
+  patch(ref: string, id: unknown, values: Row): Promise<Row>;
 }
 
 /** Boot, install, set London's clock, and add the sample unless asked not to. */
@@ -83,7 +85,17 @@ export async function standUp(engine: Engine, port: number, name: string, option
         if (page.length < 200) return out;
       }
     };
-    return { server, staff, connectionId, data, rows };
+    const create = async (ref: string, values: Row) => {
+      const reply = await staff.post<{ data: Row }>(data(ref), { values });
+      if (reply.status !== 201 && reply.status !== 200) throw new Error(`create ${ref}: ${String(reply.status)} ${JSON.stringify(reply.body).slice(0, 800)}`);
+      return reply.body.data;
+    };
+    const patch = async (ref: string, id: unknown, values: Row) => {
+      const reply = await staff.patch<{ data: Row }>(`${data(ref)}/${encodeURIComponent(String(id))}`, { values });
+      if (reply.status !== 200) throw new Error(`patch ${ref} ${String(id)}: ${String(reply.status)} ${JSON.stringify(reply.body).slice(0, 800)}`);
+      return reply.body.data;
+    };
+    return { server, staff, connectionId, data, rows, create, patch };
   } catch (error) {
     await server.stop();
     throw error;

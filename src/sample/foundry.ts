@@ -191,6 +191,12 @@ function leaveTables(w: World): SampleTable[] {
       ref: "request_events",
       rows: w.requests.flatMap((r) => (r["events"] as Doc[]).map((e) => ({ request_id: request(r["code"]), kind: e["kind"], by_user_id: who(e["by"]), to_state: TO_STATE[e["kind"]] ?? null, data: eventData(e), at: moment(e["at"]) }))),
     },
+    // One notice, so that "read" has a sample person's row to refuse.
+    (() => {
+      const r = w.requests.find((x) => x["story"] === "maya")!;
+      const told = (r["events"] as Doc[]).at(-1)!;
+      return { ref: "notices", rows: [{ employee_id: person("maya"), kind: "decided", request_id: request(r["code"]), reason: "yours", post_key: `sample:decided:${String(r["code"])}:maya`, at: moment(told["at"]) }] };
+    })(),
     {
       ref: "leave_days",
       rows: w.leaveDays.map((d, i) => ({
