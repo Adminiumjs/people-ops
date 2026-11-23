@@ -36,6 +36,7 @@ export const ORG_TABLES: Table[] = [
       text("country", 2, "Country"),
       text("region", 60, "Region", opt),
       text("time_zone", 64, "Time zone"),
+      fk("policy_group_id", "policy_groups", "Leave rules", opt),
     ],
   },
   {

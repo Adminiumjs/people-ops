@@ -54,6 +54,339 @@
     "prefixed": true,
     "tables": [
       {
+        "ref": "policy_groups",
+        "label": {
+          "en-US": "Leave rule group"
+        },
+        "labelPlural": {
+          "en-US": "Leave rule groups"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Name"
+            },
+            "semantic": "name",
+            "unique": true
+          },
+          {
+            "ref": "preset",
+            "type": "enum",
+            "enum": [
+              "england-wales",
+              "germany",
+              "us"
+            ],
+            "label": {
+              "en-US": "Country rules"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "england-wales": {
+                    "en-US": "England and Wales"
+                  },
+                  "germany": {
+                    "en-US": "Germany"
+                  },
+                  "us": {
+                    "en-US": "United States"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "days_per_year",
+            "type": "int",
+            "label": {
+              "en-US": "Days a year"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "carry_rule",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Carry-over rule"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "part_time_rule",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Part-time rule"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "holiday_rule",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Public holiday rule"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "rounding",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Rounding"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "leave_types",
+        "label": {
+          "en-US": "Leave type"
+        },
+        "labelPlural": {
+          "en-US": "Leave types"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "code",
+            "type": "enum",
+            "enum": [
+              "annual",
+              "sick",
+              "parental",
+              "unpaid",
+              "toil"
+            ],
+            "label": {
+              "en-US": "What it is"
+            },
+            "unique": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "annual": {
+                    "en-US": "Annual leave"
+                  },
+                  "sick": {
+                    "en-US": "Sickness"
+                  },
+                  "parental": {
+                    "en-US": "Parental leave"
+                  },
+                  "unpaid": {
+                    "en-US": "Unpaid leave"
+                  },
+                  "toil": {
+                    "en-US": "Time in lieu"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Name"
+            },
+            "semantic": "name",
+            "unique": true
+          },
+          {
+            "ref": "short_name",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Short name"
+            }
+          },
+          {
+            "ref": "icon",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Icon"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "color",
+            "type": "text",
+            "maxLength": 7,
+            "label": {
+              "en-US": "Colour"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "balance",
+              "tracked"
+            ],
+            "label": {
+              "en-US": "Kind"
+            },
+            "default": "balance",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "balance": {
+                    "en-US": "Counts against a balance"
+                  },
+                  "tracked": {
+                    "en-US": "Tracked only"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "visibility",
+            "type": "enum",
+            "enum": [
+              "as booked",
+              "discreet"
+            ],
+            "label": {
+              "en-US": "Who sees the type"
+            },
+            "default": "as booked",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "as booked": {
+                    "en-US": "As booked"
+                  },
+                  "discreet": {
+                    "en-US": "Discreet"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "needs_approval",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Needs approval"
+            }
+          },
+          {
+            "ref": "asks_reason",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Asks for a note"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "leave_policies",
+        "label": {
+          "en-US": "Leave policy"
+        },
+        "labelPlural": {
+          "en-US": "Leave policies"
+        },
+        "unique": [
+          [
+            "policy_group_id",
+            "version"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "policy_group_id",
+            "type": "fk",
+            "references": "policy_groups",
+            "label": {
+              "en-US": "Rule group"
+            }
+          },
+          {
+            "ref": "version",
+            "type": "int",
+            "label": {
+              "en-US": "Version"
+            }
+          },
+          {
+            "ref": "valid_from",
+            "type": "date",
+            "label": {
+              "en-US": "From"
+            }
+          },
+          {
+            "ref": "threshold_days",
+            "type": "int",
+            "label": {
+              "en-US": "Second approval above (days)"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "min_notice_days",
+            "type": "int",
+            "label": {
+              "en-US": "Days' notice before leave lapses"
+            }
+          },
+          {
+            "ref": "grace_days",
+            "type": "int",
+            "label": {
+              "en-US": "Days of grace"
+            }
+          },
+          {
+            "ref": "wait_days",
+            "type": "int",
+            "label": {
+              "en-US": "Working days before it moves up"
+            }
+          },
+          {
+            "ref": "summary",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Summary"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
         "ref": "departments",
         "label": {
           "en-US": "Department"
@@ -185,6 +518,15 @@
             "label": {
               "en-US": "Time zone"
             }
+          },
+          {
+            "ref": "policy_group_id",
+            "type": "fk",
+            "references": "policy_groups",
+            "label": {
+              "en-US": "Leave rules"
+            },
+            "nullable": true
           }
         ]
       },
@@ -959,6 +1301,1831 @@
               "en-US": "Location"
             },
             "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "leave_requests",
+        "label": {
+          "en-US": "Leave request"
+        },
+        "labelPlural": {
+          "en-US": "Leave requests"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "indexes": [
+          [
+            "status",
+            "asked_at",
+            "id"
+          ]
+        ],
+        "states": {
+          "column": "status",
+          "initial": "pending",
+          "starts": [
+            "approved",
+            "reported",
+            "recorded"
+          ],
+          "moves": {
+            "pending": [
+              "approved",
+              "declined",
+              "cancelled",
+              "closed"
+            ],
+            "approved": [
+              "withdrawn",
+              "cancelled",
+              "closed"
+            ],
+            "declined": [],
+            "cancelled": [],
+            "withdrawn": [],
+            "reported": [
+              "closed",
+              "withdrawn"
+            ],
+            "recorded": [
+              "withdrawn"
+            ],
+            "closed": []
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "number",
+            "type": "int",
+            "label": {
+              "en-US": "Number"
+            },
+            "nullable": true,
+            "rules": {
+              "sequence": {
+                "start": 1001,
+                "gapless": true,
+                "sample": true
+              }
+            }
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "leave_type_id",
+            "type": "fk",
+            "references": "leave_types",
+            "label": {
+              "en-US": "Leave type"
+            }
+          },
+          {
+            "ref": "first_day",
+            "type": "date",
+            "label": {
+              "en-US": "First day"
+            }
+          },
+          {
+            "ref": "last_day",
+            "type": "date",
+            "label": {
+              "en-US": "Last day"
+            }
+          },
+          {
+            "ref": "first_part",
+            "type": "enum",
+            "enum": [
+              "full",
+              "am",
+              "pm"
+            ],
+            "label": {
+              "en-US": "First day is"
+            },
+            "default": "full",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "full": {
+                    "en-US": "Whole day"
+                  },
+                  "am": {
+                    "en-US": "Morning"
+                  },
+                  "pm": {
+                    "en-US": "Afternoon"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "last_part",
+            "type": "enum",
+            "enum": [
+              "full",
+              "am",
+              "pm"
+            ],
+            "label": {
+              "en-US": "Last day is"
+            },
+            "default": "full",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "full": {
+                    "en-US": "Whole day"
+                  },
+                  "am": {
+                    "en-US": "Morning"
+                  },
+                  "pm": {
+                    "en-US": "Afternoon"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "status",
+            "type": "enum",
+            "enum": [
+              "pending",
+              "approved",
+              "declined",
+              "cancelled",
+              "withdrawn",
+              "reported",
+              "recorded",
+              "closed"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "pending",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "pending": {
+                    "en-US": "Waiting"
+                  },
+                  "approved": {
+                    "en-US": "Approved"
+                  },
+                  "declined": {
+                    "en-US": "Declined"
+                  },
+                  "cancelled": {
+                    "en-US": "Cancelled"
+                  },
+                  "withdrawn": {
+                    "en-US": "Withdrawn"
+                  },
+                  "reported": {
+                    "en-US": "Reported"
+                  },
+                  "recorded": {
+                    "en-US": "Recorded"
+                  },
+                  "closed": {
+                    "en-US": "Closed"
+                  }
+                },
+                "tones": {
+                  "pending": "warn",
+                  "approved": "pos",
+                  "declined": "danger",
+                  "cancelled": "neutral",
+                  "withdrawn": "neutral",
+                  "reported": "info",
+                  "recorded": "info",
+                  "closed": "neutral"
+                }
+              }
+            }
+          },
+          {
+            "ref": "step",
+            "type": "int",
+            "label": {
+              "en-US": "Step"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "units",
+            "type": "int",
+            "label": {
+              "en-US": "Days"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "units_frozen",
+            "type": "int",
+            "label": {
+              "en-US": "Days when approved"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Retry key"
+            },
+            "nullable": true,
+            "unique": true,
+            "rules": {
+              "retryKey": true
+            }
+          },
+          {
+            "ref": "proposal_first_day",
+            "type": "date",
+            "label": {
+              "en-US": "Proposed first day"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "proposal_last_day",
+            "type": "date",
+            "label": {
+              "en-US": "Proposed last day"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "proposal_first_part",
+            "type": "enum",
+            "enum": [
+              "full",
+              "am",
+              "pm"
+            ],
+            "label": {
+              "en-US": "Proposed first day is"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "full": {
+                    "en-US": "Whole day"
+                  },
+                  "am": {
+                    "en-US": "Morning"
+                  },
+                  "pm": {
+                    "en-US": "Afternoon"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "proposal_last_part",
+            "type": "enum",
+            "enum": [
+              "full",
+              "am",
+              "pm"
+            ],
+            "label": {
+              "en-US": "Proposed last day is"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "full": {
+                    "en-US": "Whole day"
+                  },
+                  "am": {
+                    "en-US": "Morning"
+                  },
+                  "pm": {
+                    "en-US": "Afternoon"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "asked_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Asked"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "updated_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Updated"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "request_notes",
+        "label": {
+          "en-US": "Request note"
+        },
+        "labelPlural": {
+          "en-US": "Request notes"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "request_id",
+            "type": "fk",
+            "references": "leave_requests",
+            "label": {
+              "en-US": "Request"
+            }
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "request_id",
+                "from": "employee_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "body",
+            "type": "text",
+            "maxLength": 1000,
+            "label": {
+              "en-US": "Note"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "request_events",
+        "label": {
+          "en-US": "Request event"
+        },
+        "labelPlural": {
+          "en-US": "Request events"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "request_id",
+            "type": "fk",
+            "references": "leave_requests",
+            "label": {
+              "en-US": "Request"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "request_id",
+                "from": "person_user_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Kind"
+            }
+          },
+          {
+            "ref": "by_user_id",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "By"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "as_role",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "As"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "from_state",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "From"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "to_state",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "To"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "data",
+            "type": "json",
+            "label": {
+              "en-US": "Details"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "leave_days",
+        "label": {
+          "en-US": "Leave day"
+        },
+        "labelPlural": {
+          "en-US": "Leave days"
+        },
+        "unique": [
+          [
+            "employee_id",
+            "day",
+            "part",
+            "live"
+          ]
+        ],
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "request_id",
+            "type": "fk",
+            "references": "leave_requests",
+            "label": {
+              "en-US": "Request"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "leave_type_id",
+            "type": "fk",
+            "references": "leave_types",
+            "label": {
+              "en-US": "Leave type"
+            }
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day"
+            }
+          },
+          {
+            "ref": "part",
+            "type": "enum",
+            "enum": [
+              "full",
+              "am",
+              "pm"
+            ],
+            "label": {
+              "en-US": "Part of the day"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "full": {
+                    "en-US": "Whole day"
+                  },
+                  "am": {
+                    "en-US": "Morning"
+                  },
+                  "pm": {
+                    "en-US": "Afternoon"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "units",
+            "type": "int",
+            "label": {
+              "en-US": "Amount"
+            }
+          },
+          {
+            "ref": "live",
+            "type": "int",
+            "label": {
+              "en-US": "Holds the day"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "state",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "State"
+            }
+          },
+          {
+            "ref": "returned_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Given back"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "kind",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Kind"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "leave_balances",
+        "label": {
+          "en-US": "Leave balance"
+        },
+        "labelPlural": {
+          "en-US": "Leave balances"
+        },
+        "unique": [
+          [
+            "employee_id",
+            "leave_type_id",
+            "year"
+          ]
+        ],
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "leave_type_id",
+            "type": "fk",
+            "references": "leave_types",
+            "label": {
+              "en-US": "Leave type"
+            }
+          },
+          {
+            "ref": "year",
+            "type": "int",
+            "label": {
+              "en-US": "Year"
+            }
+          },
+          {
+            "ref": "granted",
+            "type": "int",
+            "label": {
+              "en-US": "Granted"
+            }
+          },
+          {
+            "ref": "carried",
+            "type": "int",
+            "label": {
+              "en-US": "Carried"
+            }
+          },
+          {
+            "ref": "lapsed",
+            "type": "int",
+            "label": {
+              "en-US": "Lapsed"
+            }
+          },
+          {
+            "ref": "pending",
+            "type": "int",
+            "label": {
+              "en-US": "Waiting"
+            }
+          },
+          {
+            "ref": "left",
+            "type": "int",
+            "label": {
+              "en-US": "Left"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "leave_lots",
+        "label": {
+          "en-US": "Leave lot"
+        },
+        "labelPlural": {
+          "en-US": "Leave lots"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "leave_type_id",
+            "type": "fk",
+            "references": "leave_types",
+            "label": {
+              "en-US": "Leave type"
+            }
+          },
+          {
+            "ref": "balance_id",
+            "type": "fk",
+            "references": "leave_balances",
+            "label": {
+              "en-US": "Balance"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "tier",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Tier"
+            }
+          },
+          {
+            "ref": "source_year",
+            "type": "int",
+            "label": {
+              "en-US": "Year it came from"
+            }
+          },
+          {
+            "ref": "usable_from",
+            "type": "date",
+            "label": {
+              "en-US": "Usable from"
+            }
+          },
+          {
+            "ref": "expires_on",
+            "type": "date",
+            "label": {
+              "en-US": "Expires"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "state",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "State"
+            }
+          },
+          {
+            "ref": "amount",
+            "type": "int",
+            "label": {
+              "en-US": "Amount"
+            }
+          },
+          {
+            "ref": "used",
+            "type": "int",
+            "label": {
+              "en-US": "Used"
+            },
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "leave_day_lots",
+                "via": "lot_id",
+                "sum": "units",
+                "balance": {
+                  "column": "left",
+                  "of": "amount",
+                  "minus": [
+                    "moved"
+                  ]
+                },
+                "cap": true
+              }
+            }
+          },
+          {
+            "ref": "moved",
+            "type": "int",
+            "label": {
+              "en-US": "Moved out"
+            },
+            "default": 0,
+            "rules": {
+              "rollup": {
+                "from": "leave_entries",
+                "via": "lot_id",
+                "sum": "out_units"
+              }
+            }
+          },
+          {
+            "ref": "left",
+            "type": "int",
+            "label": {
+              "en-US": "Left"
+            },
+            "default": 0
+          },
+          {
+            "ref": "earn",
+            "type": "json",
+            "label": {
+              "en-US": "How it was earned"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "post_key",
+            "type": "text",
+            "maxLength": 191,
+            "label": {
+              "en-US": "Posting key"
+            },
+            "nullable": true,
+            "unique": true
+          }
+        ]
+      },
+      {
+        "ref": "leave_day_lots",
+        "label": {
+          "en-US": "Day charge"
+        },
+        "labelPlural": {
+          "en-US": "Day charges"
+        },
+        "unique": [
+          [
+            "day_id",
+            "lot_id"
+          ]
+        ],
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "day_id",
+            "type": "fk",
+            "references": "leave_days",
+            "label": {
+              "en-US": "Day"
+            }
+          },
+          {
+            "ref": "lot_id",
+            "type": "fk",
+            "references": "leave_lots",
+            "label": {
+              "en-US": "Lot"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "day_id",
+                "from": "person_user_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "units",
+            "type": "int",
+            "label": {
+              "en-US": "Amount"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "period_runs",
+        "label": {
+          "en-US": "Period run"
+        },
+        "labelPlural": {
+          "en-US": "Period runs"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "kind",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Kind"
+            }
+          },
+          {
+            "ref": "year",
+            "type": "int",
+            "label": {
+              "en-US": "Year"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "State"
+            }
+          },
+          {
+            "ref": "policy_version",
+            "type": "int",
+            "label": {
+              "en-US": "Policy version"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "made_by",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Made by"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "period_run_lines",
+        "label": {
+          "en-US": "Run line"
+        },
+        "labelPlural": {
+          "en-US": "Run lines"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "run_id",
+            "type": "fk",
+            "references": "period_runs",
+            "label": {
+              "en-US": "Run"
+            }
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "leave_type_id",
+            "type": "fk",
+            "references": "leave_types",
+            "label": {
+              "en-US": "Leave type"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "hash",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Input hash"
+            }
+          },
+          {
+            "ref": "outcome",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Outcome"
+            }
+          },
+          {
+            "ref": "figures",
+            "type": "json",
+            "label": {
+              "en-US": "Figures"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "applied_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Applied"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "undone_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Undone"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "error",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Error"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "leave_entries",
+        "label": {
+          "en-US": "Leave entry"
+        },
+        "labelPlural": {
+          "en-US": "Leave entries"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "lot_id",
+            "type": "fk",
+            "references": "leave_lots",
+            "label": {
+              "en-US": "Lot"
+            }
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Kind"
+            }
+          },
+          {
+            "ref": "in_units",
+            "type": "int",
+            "label": {
+              "en-US": "In"
+            }
+          },
+          {
+            "ref": "out_units",
+            "type": "int",
+            "label": {
+              "en-US": "Out"
+            }
+          },
+          {
+            "ref": "reason",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Reason"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "run_line_id",
+            "type": "fk",
+            "references": "period_run_lines",
+            "label": {
+              "en-US": "Run line"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "post_key",
+            "type": "text",
+            "maxLength": 191,
+            "label": {
+              "en-US": "Posting key"
+            },
+            "unique": true
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "sick_records",
+        "label": {
+          "en-US": "Sickness record"
+        },
+        "labelPlural": {
+          "en-US": "Sickness records"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "request_id",
+            "type": "fk",
+            "references": "leave_requests",
+            "label": {
+              "en-US": "Request"
+            },
+            "unique": true
+          },
+          {
+            "ref": "certificate_on",
+            "type": "date",
+            "label": {
+              "en-US": "Certificate received"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "follow_up_on",
+            "type": "date",
+            "label": {
+              "en-US": "Follow up on"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "note",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Note"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "days",
+        "label": {
+          "en-US": "Company day"
+        },
+        "labelPlural": {
+          "en-US": "Company days"
+        },
+        "unique": [
+          [
+            "location_id",
+            "day"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "location_id",
+            "type": "fk",
+            "references": "locations",
+            "label": {
+              "en-US": "Location"
+            }
+          },
+          {
+            "ref": "day",
+            "type": "date",
+            "label": {
+              "en-US": "Day"
+            }
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Name"
+            },
+            "semantic": "name"
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "holiday",
+              "company"
+            ],
+            "label": {
+              "en-US": "Kind"
+            },
+            "default": "holiday",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "holiday": {
+                    "en-US": "Public holiday"
+                  },
+                  "company": {
+                    "en-US": "Company day"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "source",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Where it came from"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "calendar_years",
+        "label": {
+          "en-US": "Calendar year"
+        },
+        "labelPlural": {
+          "en-US": "Calendar years"
+        },
+        "unique": [
+          [
+            "location_id",
+            "year"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "location_id",
+            "type": "fk",
+            "references": "locations",
+            "label": {
+              "en-US": "Location"
+            }
+          },
+          {
+            "ref": "year",
+            "type": "int",
+            "label": {
+              "en-US": "Year"
+            }
+          },
+          {
+            "ref": "confirmed_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Confirmed by"
+            },
+            "rules": {
+              "staff": true
+            }
+          },
+          {
+            "ref": "confirmed_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Confirmed at"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "blocked_days",
+        "label": {
+          "en-US": "Blocked period"
+        },
+        "labelPlural": {
+          "en-US": "Blocked periods"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "department_id",
+            "type": "fk",
+            "references": "departments",
+            "label": {
+              "en-US": "Team"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "first_day",
+            "type": "date",
+            "label": {
+              "en-US": "First day"
+            }
+          },
+          {
+            "ref": "last_day",
+            "type": "date",
+            "label": {
+              "en-US": "Last day"
+            }
+          },
+          {
+            "ref": "reason",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Why"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "absence_limits",
+        "label": {
+          "en-US": "Absence limit"
+        },
+        "labelPlural": {
+          "en-US": "Absence limits"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "department_id",
+            "type": "fk",
+            "references": "departments",
+            "label": {
+              "en-US": "Team"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "first_day",
+            "type": "date",
+            "label": {
+              "en-US": "First day"
+            }
+          },
+          {
+            "ref": "last_day",
+            "type": "date",
+            "label": {
+              "en-US": "Last day"
+            }
+          },
+          {
+            "ref": "places",
+            "type": "int",
+            "label": {
+              "en-US": "Places"
+            }
+          },
+          {
+            "ref": "requests_close_on",
+            "type": "date",
+            "label": {
+              "en-US": "Requests close on"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "rule",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Rule"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "covers",
+        "label": {
+          "en-US": "Cover"
+        },
+        "labelPlural": {
+          "en-US": "Covers"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "for_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "For"
+            },
+            "rules": {
+              "staff": true
+            }
+          },
+          {
+            "ref": "cover_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Covered by"
+            },
+            "rules": {
+              "staff": true
+            }
+          },
+          {
+            "ref": "from_day",
+            "type": "date",
+            "label": {
+              "en-US": "From"
+            }
+          },
+          {
+            "ref": "to_day",
+            "type": "date",
+            "label": {
+              "en-US": "To"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "expiry_notices",
+        "label": {
+          "en-US": "Expiry notice"
+        },
+        "labelPlural": {
+          "en-US": "Expiry notices"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "leave_type_id",
+            "type": "fk",
+            "references": "leave_types",
+            "label": {
+              "en-US": "Leave type"
+            }
+          },
+          {
+            "ref": "source_year",
+            "type": "int",
+            "label": {
+              "en-US": "Year it came from"
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Kind"
+            }
+          },
+          {
+            "ref": "generation",
+            "type": "int",
+            "label": {
+              "en-US": "Generation"
+            }
+          },
+          {
+            "ref": "at_risk",
+            "type": "int",
+            "label": {
+              "en-US": "At risk"
+            }
+          },
+          {
+            "ref": "carry_units",
+            "type": "int",
+            "label": {
+              "en-US": "Would carry"
+            }
+          },
+          {
+            "ref": "carry_until",
+            "type": "date",
+            "label": {
+              "en-US": "Carried until"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "text",
+            "type": "text",
+            "maxLength": 1000,
+            "label": {
+              "en-US": "Text as sent"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "language",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Language"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "outbox_id",
+            "type": "int",
+            "label": {
+              "en-US": "Mail"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "relay_accepted_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Accepted by the mail relay"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "seen_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Seen"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "sent_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Sent"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "post_key",
+            "type": "text",
+            "maxLength": 191,
+            "label": {
+              "en-US": "Posting key"
+            },
+            "unique": true
           }
         ]
       }
