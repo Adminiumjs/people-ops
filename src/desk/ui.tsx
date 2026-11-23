@@ -5,25 +5,31 @@
  */
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
   CalendarPlus,
   CalendarRange,
+  CalendarX,
   Check,
   CheckCheck,
+  ChevronLeft,
   ChevronRight,
   Clock4,
   CloudOff,
+  Eye,
   FolderOpen,
   House,
   Link2Off,
   ListChecks,
   Lock,
+  Send,
   Sun,
   TentTree,
   Thermometer,
+  UserCheck,
   UserRound,
   Users,
   type LucideIcon,
@@ -32,25 +38,31 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 const ICONS: Record<string, LucideIcon> = {
   "arrow-left": ArrowLeft,
+  "arrow-right": ArrowRight,
   "book-open": BookOpen,
   check: Check,
   "check-check": CheckCheck,
+  "chevron-left": ChevronLeft,
   "chevron-right": ChevronRight,
   "calendar-check": CalendarCheck,
   "calendar-clock": CalendarClock,
   "calendar-days": CalendarDays,
   "calendar-plus": CalendarPlus,
   "calendar-range": CalendarRange,
+  "calendar-x": CalendarX,
   "clock-4": Clock4,
   "cloud-off": CloudOff,
+  eye: Eye,
   "folder-open": FolderOpen,
   house: House,
   "link-2-off": Link2Off,
   "list-checks": ListChecks,
   lock: Lock,
+  send: Send,
   sun: Sun,
   "tent-tree": TentTree,
   thermometer: Thermometer,
+  "user-check": UserCheck,
   "user-round": UserRound,
   users: Users,
 };
@@ -90,7 +102,7 @@ export function initials(name: string): string {
 }
 
 /** A person's tile, in their own tint (the comp's `tile()`). Decorative: the name is always beside it. */
-export function PersonTile({ name, tint, size }: { name: string; tint?: string | null; size: 28 | 34 | 36 | 44 }) {
+export function PersonTile({ name, tint, size }: { name: string; tint?: string | null; size: 28 | 30 | 34 | 36 | 44 }) {
   const style = { "--pd-tint": tint ?? "var(--fg-subtle)", "--pd-tile": `${String(size)}px`, "--pd-tile-r": `${String(Math.round(size * 0.3))}px`, "--pd-tile-f": `${String(Math.max(9, Math.round(size * 0.36)))}px` } as CSSProperties;
   return (
     <span className="pd-tile" style={style} aria-hidden="true">
