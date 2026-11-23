@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { LEAVE_MIN } from "../leave-core/leave-shape.ts";
 import { buildManifest, manifestText, MIN_ADMINIUM, UPDATES_FROM, VERSION } from "./build.ts";
 import { untranslated } from "./labels.ts";
+import { NOT_SWEPT, RECORD_CLASSES } from "./record-classes.ts";
 import { TABLES } from "./tables/index.ts";
 
 describe("manifest.json", () => {
@@ -65,5 +66,35 @@ describe("the rules that need no core (AP-8, AP-20)", () => {
 
   it("stamps the welcome once, on the server's clock", () => {
     expect(rules("employment", "welcomed_at")["stamp"]).toMatchObject({ set: "now", strict: true });
+  });
+});
+
+describe("named access and record classes", () => {
+  const isAboutAPerson = (t: (typeof TABLES)[number]) => t.columns.some((c) => ["employee_id", "person_user_id", "for_user_id"].includes(c.ref) || c.rules?.["personal"] === true);
+
+  it("closes every table to a wildcard grant", () => {
+    expect(TABLES.filter((t) => t.access !== "named").map((t) => t.ref)).toEqual([]);
+  });
+
+  it("logs every open of a confidential document, and of nothing else", () => {
+    expect(TABLES.filter((t) => t.readLog !== undefined).map((t) => [t.ref, t.readLog?.subject])).toEqual([["confidential_documents", "employee_id"]]);
+  });
+
+  it("marks the leave type personal wherever a table holds it", () => {
+    for (const t of TABLES) {
+      const type = t.columns.find((c) => c.ref === "leave_type_id");
+      if (type !== undefined) expect(type.rules?.["personal"], t.ref).toBe(true);
+    }
+  });
+
+  it("gives every table about a person a class, or a stated reason for none (P6-F17)", () => {
+    const classed = new Set(RECORD_CLASSES.flatMap((c) => c.tables));
+    const missing = TABLES.filter((t) => isAboutAPerson(t) && !classed.has(t.ref) && NOT_SWEPT[t.ref] === undefined).map((t) => t.ref);
+    expect(missing).toEqual([]);
+    for (const ref of Object.keys(NOT_SWEPT)) expect(classed.has(ref), ref).toBe(false);
+  });
+
+  it("keeps through an erasure only what the law keeps (P6-F21)", () => {
+    expect(RECORD_CLASSES.filter((c) => c.law !== undefined).map((c) => c.key)).toEqual(["time-off", "expiry-notices", "confidential-documents"]);
   });
 });

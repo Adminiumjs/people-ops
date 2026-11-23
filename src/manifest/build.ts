@@ -6,6 +6,7 @@
 import { LEAVE_MIN } from "../leave-core/leave-shape.ts";
 import { SAMPLE_PEOPLE } from "../sample/foundry.ts";
 import { NAV_GROUPS, pages } from "./pages.ts";
+import { RECORD_CLASSES } from "./record-classes.ts";
 import { TABLES } from "./tables/index.ts";
 
 /** The first release of the rework. The manifest alone carries an app's version (`package.json`'s is never read). */
@@ -47,6 +48,7 @@ export function buildManifest(): Record<string, unknown> {
     requiredSchema: { prefixed: true, tables: TABLES },
     seeds: SEEDS,
     pages: pages(),
+    recordClasses: RECORD_CLASSES,
     sampleData: { file: "seeds/hr.sample.json", people: SAMPLE_PEOPLE },
   };
 }

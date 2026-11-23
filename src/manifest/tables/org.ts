@@ -76,6 +76,8 @@ export const ORG_TABLES: Table[] = [
       audited(fk("location_id", "locations", "Location", opt)),
       audited(fk("manager_id", "employees", "Manager", opt)),
       bool("listed", "Listed in the directory", true),
+      // The day they left, set by the leaving run. Records kept "after the person leaves" count from it; empty is never due.
+      date("left_on", "Left on", opt),
       text("staff_ref", 40, "Staff reference", { ...opt, unique: true }),
       text("tint", 7, "Picture colour", opt),
       choice("language", "Language", LANGUAGES, opt),

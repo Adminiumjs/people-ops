@@ -149,7 +149,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "leave_types",
@@ -302,7 +303,8 @@
               "en-US": "Asks for a note"
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "leave_policies",
@@ -384,7 +386,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "departments",
@@ -423,7 +426,8 @@
               "staff": true
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "positions",
@@ -458,7 +462,8 @@
               "en-US": "Department"
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "locations",
@@ -528,7 +533,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "work_patterns",
@@ -571,7 +577,8 @@
             },
             "default": 1
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "pattern_days",
@@ -661,7 +668,8 @@
             },
             "default": 8
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "employees",
@@ -768,6 +776,14 @@
             "label": {
               "en-US": "Listed in the directory"
             }
+          },
+          {
+            "ref": "left_on",
+            "type": "date",
+            "label": {
+              "en-US": "Left on"
+            },
+            "nullable": true
           },
           {
             "ref": "staff_ref",
@@ -889,7 +905,8 @@
               }
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "employment",
@@ -1031,7 +1048,8 @@
               }
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "leaving_cases",
@@ -1116,7 +1134,8 @@
               }
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "employee_private",
@@ -1236,7 +1255,8 @@
               "personal": true
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "employment_terms",
@@ -1330,7 +1350,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "leave_requests",
@@ -1472,6 +1493,9 @@
             "references": "leave_types",
             "label": {
               "en-US": "Leave type"
+            },
+            "rules": {
+              "personal": true
             }
           },
           {
@@ -1727,7 +1751,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "request_notes",
@@ -1797,6 +1822,10 @@
             "maxLength": 1000,
             "label": {
               "en-US": "Note"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
             }
           },
           {
@@ -1813,7 +1842,8 @@
               }
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "request_events",
@@ -1910,7 +1940,10 @@
             "label": {
               "en-US": "Details"
             },
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
           },
           {
             "ref": "at",
@@ -1919,7 +1952,8 @@
               "en-US": "When"
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "notices",
@@ -2033,7 +2067,8 @@
               "en-US": "When"
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "leave_days",
@@ -2104,6 +2139,9 @@
             "references": "leave_types",
             "label": {
               "en-US": "Leave type"
+            },
+            "rules": {
+              "personal": true
             }
           },
           {
@@ -2179,7 +2217,8 @@
               "en-US": "Kind"
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "leave_balances",
@@ -2240,6 +2279,9 @@
             "references": "leave_types",
             "label": {
               "en-US": "Leave type"
+            },
+            "rules": {
+              "personal": true
             }
           },
           {
@@ -2284,7 +2326,8 @@
               "en-US": "Left"
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "leave_lots",
@@ -2338,6 +2381,9 @@
             "references": "leave_types",
             "label": {
               "en-US": "Leave type"
+            },
+            "rules": {
+              "personal": true
             }
           },
           {
@@ -2459,7 +2505,8 @@
             "nullable": true,
             "unique": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "leave_day_lots",
@@ -2527,7 +2574,8 @@
               "en-US": "Amount"
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "period_runs",
@@ -2590,7 +2638,8 @@
               "en-US": "When"
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "period_run_lines",
@@ -2630,7 +2679,10 @@
             "label": {
               "en-US": "Leave type"
             },
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
           },
           {
             "ref": "hash",
@@ -2654,7 +2706,10 @@
             "label": {
               "en-US": "Figures"
             },
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
           },
           {
             "ref": "applied_at",
@@ -2679,9 +2734,13 @@
             "label": {
               "en-US": "Error"
             },
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "leave_entries",
@@ -2766,7 +2825,10 @@
             "label": {
               "en-US": "Reason"
             },
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
           },
           {
             "ref": "run_line_id",
@@ -2793,7 +2855,8 @@
               "en-US": "When"
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "sick_records",
@@ -2819,6 +2882,22 @@
             "unique": true
           },
           {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "request_id",
+                "from": "employee_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
             "ref": "certificate_on",
             "type": "date",
             "label": {
@@ -2841,9 +2920,13 @@
             "label": {
               "en-US": "Note"
             },
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "days",
@@ -2922,7 +3005,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "calendar_years",
@@ -2979,7 +3063,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "blocked_days",
@@ -3027,7 +3112,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "absence_limits",
@@ -3090,7 +3176,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "covers",
@@ -3144,7 +3231,8 @@
               "en-US": "To"
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "expiry_notices",
@@ -3198,6 +3286,9 @@
             "references": "leave_types",
             "label": {
               "en-US": "Leave type"
+            },
+            "rules": {
+              "personal": true
             }
           },
           {
@@ -3251,7 +3342,10 @@
             "label": {
               "en-US": "Text as sent"
             },
-            "nullable": true
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
           },
           {
             "ref": "language",
@@ -3303,7 +3397,8 @@
             },
             "unique": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "asks",
@@ -3370,6 +3465,9 @@
             "maxLength": 120,
             "label": {
               "en-US": "About"
+            },
+            "rules": {
+              "personal": true
             }
           },
           {
@@ -3485,7 +3583,8 @@
               }
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "checklist_templates",
@@ -3535,7 +3634,8 @@
               }
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "template_tasks",
@@ -3609,7 +3709,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "checklists",
@@ -3739,7 +3840,8 @@
               }
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "checklist_tasks",
@@ -3838,6 +3940,9 @@
             "maxLength": 200,
             "label": {
               "en-US": "Task"
+            },
+            "rules": {
+              "personal": true
             }
           },
           {
@@ -4138,7 +4243,8 @@
               }
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "documents",
@@ -4266,7 +4372,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "confidential_documents",
@@ -4362,7 +4469,11 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named",
+        "readLog": {
+          "subject": "employee_id"
+        }
       },
       {
         "ref": "handbook",
@@ -4397,7 +4508,8 @@
             },
             "semantic": "name"
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "handbook_versions",
@@ -4523,7 +4635,8 @@
               }
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "read_receipts",
@@ -4665,7 +4778,8 @@
               }
             }
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "outbox",
@@ -4832,7 +4946,8 @@
             },
             "nullable": true
           }
-        ]
+        ],
+        "access": "named"
       },
       {
         "ref": "settings",
@@ -4948,7 +5063,8 @@
               }
             }
           }
-        ]
+        ],
+        "access": "named"
       }
     ]
   },
@@ -4979,6 +5095,294 @@
       "bindings": {
         "rows": "departments"
       }
+    }
+  ],
+  "recordClasses": [
+    {
+      "key": "time-off",
+      "label": {
+        "en-US": "Time off records"
+      },
+      "what": {
+        "en-US": "Requests, days, balance lots and ledger entries"
+      },
+      "tables": [
+        "leave_lots",
+        "leave_requests",
+        "leave_days",
+        "leave_day_lots",
+        "leave_entries",
+        "leave_balances",
+        "request_events",
+        "sick_records",
+        "period_run_lines"
+      ],
+      "person": {
+        "leave_lots": "employee_id",
+        "leave_requests": "employee_id",
+        "leave_days": "employee_id",
+        "leave_entries": "employee_id",
+        "leave_balances": "employee_id",
+        "sick_records": "employee_id",
+        "period_run_lines": "employee_id",
+        "leave_day_lots": "person_user_id",
+        "request_events": "person_user_id"
+      },
+      "keep": {
+        "n": 6,
+        "unit": "years",
+        "from": [
+          "expires_on"
+        ]
+      },
+      "then": "bundle",
+      "law": "contract"
+    },
+    {
+      "key": "request-notes",
+      "label": {
+        "en-US": "Notes on requests"
+      },
+      "what": {
+        "en-US": "Free-text notes added to time off requests"
+      },
+      "tables": [
+        "request_notes"
+      ],
+      "person": {
+        "request_notes": "employee_id"
+      },
+      "keep": {
+        "n": 12,
+        "unit": "months",
+        "from": [
+          "at"
+        ]
+      },
+      "then": "empty",
+      "empties": [
+        "body"
+      ]
+    },
+    {
+      "key": "expiry-notices",
+      "label": {
+        "en-US": "Notices about expiring days"
+      },
+      "what": {
+        "en-US": "Includes the text as sent"
+      },
+      "tables": [
+        "expiry_notices"
+      ],
+      "person": {
+        "expiry_notices": "employee_id"
+      },
+      "keep": {
+        "n": 6,
+        "unit": "years",
+        "from": [
+          "sent_at"
+        ]
+      },
+      "then": "delete",
+      "law": "contract"
+    },
+    {
+      "key": "notices",
+      "label": {
+        "en-US": "Messages in the app"
+      },
+      "what": {
+        "en-US": "What a person was told about their requests"
+      },
+      "tables": [
+        "notices"
+      ],
+      "person": {
+        "notices": "employee_id"
+      },
+      "keep": {
+        "n": 12,
+        "unit": "months",
+        "from": [
+          "read_at"
+        ]
+      },
+      "then": "delete"
+    },
+    {
+      "key": "personal-documents",
+      "label": {
+        "en-US": "Personal documents"
+      },
+      "what": {
+        "en-US": "Contracts, letters and other files on a person"
+      },
+      "tables": [
+        "documents"
+      ],
+      "person": {
+        "documents": "employee_id"
+      },
+      "keep": {
+        "n": 6,
+        "unit": "years",
+        "from": [
+          "employee_id",
+          "left_on"
+        ]
+      },
+      "then": "delete"
+    },
+    {
+      "key": "confidential-documents",
+      "label": {
+        "en-US": "Confidential documents"
+      },
+      "what": {
+        "en-US": "Right-to-work checks and medical letters"
+      },
+      "tables": [
+        "confidential_documents"
+      ],
+      "person": {
+        "confidential_documents": "employee_id"
+      },
+      "keep": {
+        "n": 2,
+        "unit": "years",
+        "from": [
+          "employee_id",
+          "left_on"
+        ]
+      },
+      "then": "delete",
+      "law": "contract"
+    },
+    {
+      "key": "employment-records",
+      "label": {
+        "en-US": "Employment records"
+      },
+      "what": {
+        "en-US": "Start date, terms, private details and the leaving case"
+      },
+      "tables": [
+        "employment",
+        "employee_private",
+        "employment_terms",
+        "leaving_cases"
+      ],
+      "person": {
+        "employment": "employee_id",
+        "employee_private": "employee_id",
+        "employment_terms": "employee_id",
+        "leaving_cases": "employee_id"
+      },
+      "keep": {
+        "n": 6,
+        "unit": "years",
+        "from": [
+          "employee_id",
+          "left_on"
+        ]
+      },
+      "then": "delete"
+    },
+    {
+      "key": "checklists",
+      "label": {
+        "en-US": "Checklists"
+      },
+      "what": {
+        "en-US": "Joining and leaving checklists"
+      },
+      "tables": [
+        "checklists",
+        "checklist_tasks"
+      ],
+      "person": {
+        "checklists": "employee_id",
+        "checklist_tasks": "employee_id"
+      },
+      "keep": {
+        "n": 2,
+        "unit": "years",
+        "from": [
+          "anchor_date"
+        ]
+      },
+      "then": "delete"
+    },
+    {
+      "key": "corrections",
+      "label": {
+        "en-US": "Correction requests"
+      },
+      "what": {
+        "en-US": "What a person asked HR to change, and the answer"
+      },
+      "tables": [
+        "asks"
+      ],
+      "person": {
+        "asks": "employee_id"
+      },
+      "keep": {
+        "n": 2,
+        "unit": "years",
+        "from": [
+          "answered_at"
+        ]
+      },
+      "then": "delete"
+    },
+    {
+      "key": "policy-reads",
+      "label": {
+        "en-US": "Policy read receipts"
+      },
+      "what": {
+        "en-US": "Who has read which version of a policy"
+      },
+      "tables": [
+        "read_receipts"
+      ],
+      "person": {
+        "read_receipts": "employee_id"
+      },
+      "keep": {
+        "n": 6,
+        "unit": "years",
+        "from": [
+          "read_at"
+        ]
+      },
+      "then": "delete"
+    },
+    {
+      "key": "covers",
+      "label": {
+        "en-US": "Covers"
+      },
+      "what": {
+        "en-US": "Who decided for whom, and when"
+      },
+      "tables": [
+        "covers"
+      ],
+      "person": {
+        "covers": "for_user_id"
+      },
+      "keep": {
+        "n": 2,
+        "unit": "years",
+        "from": [
+          "to_day"
+        ]
+      },
+      "then": "delete"
     }
   ],
   "sampleData": {

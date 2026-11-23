@@ -37,6 +37,8 @@ export interface Table {
   states?: Record<string, unknown>;
   belongs?: Record<string, unknown>[];
   leave?: Record<string, unknown>;
+  access?: "named";
+  readLog?: { subject: string };
   columns: Column[];
 }
 

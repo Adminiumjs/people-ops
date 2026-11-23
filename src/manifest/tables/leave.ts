@@ -291,7 +291,8 @@ export const LEAVE_TABLES: Table[] = [
       // Its own link to the person, so the account can follow them: a copy follows one level.
       fk("employee_id", "employees", "Person", { ...opt, rules: { copy: { via: "request_id", from: "employee_id", mode: "always" } } }),
       personOf(),
-      text("body", 1000, "Note"),
+      // Empty once its period ends: the note's row stays and its words go.
+      text("body", 1000, "Note", opt),
       at("at", "When", { rules: { stamp: { set: "now", on: "create", strict: true } } }),
     ],
   },
@@ -311,6 +312,8 @@ export const LEAVE_TABLES: Table[] = [
     columns: [
       id,
       fk("request_id", "leave_requests", "Request", { unique: true }),
+      // Its own link to the person, so a hold or an erasure can find the row.
+      fk("employee_id", "employees", "Person", { ...opt, rules: { copy: { via: "request_id", from: "employee_id", mode: "always" } } }),
       date("certificate_on", "Certificate received", opt),
       date("follow_up_on", "Follow up on", opt),
       text("note", 500, "Note", opt),
