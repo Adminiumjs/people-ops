@@ -1,0 +1,108 @@
+/**
+ * The sample file, its source, the tables and the generator agree. It fails
+ * when the file drifts, when a row names a column the table doesn't have or
+ * one Adminium decides, and when the rows no longer add up to the generator's.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { describe, expect, it } from "vitest";
+
+import { sampleText } from "../../scripts/write-sample.ts";
+import { buildManifest } from "../manifest/build.ts";
+import { TABLES } from "../manifest/tables/index.ts";
+import { londonToUtc, sampleBundle, storedStatus, WORLD } from "./foundry.ts";
+
+const bundle = sampleBundle();
+const rowsOf = (ref: string) => bundle.tables.find((t) => t.ref === ref)!.rows;
+const labelOf = (value: unknown) => (value as { "@ref": string })["@ref"];
+const ENGINE = process.env["ADMINIUM_REPO"];
+const DIST = ENGINE === undefined ? undefined : join(ENGINE, "packages/manifest/dist/index.js");
+
+describe("the sample file", () => {
+  it("is what its source writes", () => {
+    expect(readFileSync(new URL("../../seeds/hr.sample.json", import.meta.url), "utf8")).toBe(sampleText());
+  });
+
+  it("names only columns its tables have, and none Adminium works out", () => {
+    for (const t of bundle.tables) {
+      const table = TABLES.find((x) => x.ref === t.ref);
+      expect(table, t.ref).toBeDefined();
+      const known = new Map(table!.columns.map((c) => [c.ref, c]));
+      for (const name of new Set(t.rows.flatMap((row) => Object.keys(row).filter((k) => !k.startsWith("@"))))) {
+        const column = known.get(name);
+        expect(column, `${t.ref}.${name}`).toBeDefined();
+        expect(["formula", "rollup", "copy"].filter((rule) => column!.rules?.[rule] !== undefined), `${t.ref}.${name}`).toEqual([]);
+      }
+    }
+  });
+
+  it("keeps literal dates: nothing moves with the day it is added", () => {
+    expect(readFileSync(new URL("../../seeds/hr.sample.json", import.meta.url), "utf8")).not.toMatch(/"@(day|week|month|ago|in|byClock)"/);
+  });
+
+  it.skipIf(DIST === undefined || !existsSync(DIST))("is a bundle the engine accepts for this manifest", async () => {
+    const { sampleBundleIssues, sampleBundleSchema } = (await import(/* @vite-ignore */ pathToFileURL(DIST as string).href)) as {
+      sampleBundleIssues: (bundle: unknown, manifest: unknown) => unknown[];
+      sampleBundleSchema: { parse: (value: unknown) => unknown };
+    };
+    expect(sampleBundleIssues(sampleBundleSchema.parse(bundle), buildManifest())).toEqual([]);
+  });
+});
+
+describe("Foundry, as the generator wrote it", () => {
+  it("holds the 48 people, 455 requests and 2,514 day rows the figures quote", () => {
+    expect([rowsOf("employees").length, rowsOf("leave_requests").length, rowsOf("leave_days").length]).toEqual([48, 455, 2514]);
+  });
+
+  it("stores no `taken`, on a request or a day (LV8)", () => {
+    for (const ref of ["leave_requests", "leave_days"]) {
+      expect(rowsOf(ref).filter((r) => r["status"] === "taken" || r["state"] === "taken"), ref).toEqual([]);
+    }
+  });
+
+  it("charges every lot to the figure the generator worked out", () => {
+    const out = new Map<string, number>();
+    const add = (label: string, units: number) => out.set(label, (out.get(label) ?? 0) + units);
+    for (const c of rowsOf("leave_day_lots")) add(labelOf(c["lot_id"]), c["units"] as number);
+    for (const e of rowsOf("leave_entries")) add(labelOf(e["lot_id"]), e["out_units"] as number);
+    for (const lot of WORLD.lots) expect((lot["amount"] as number) - (out.get(`lot:${lot["id"]}`) ?? 0), lot["id"] as string).toBe(lot["left"]);
+  });
+
+  it("gives a displaced day back only where HR confirmed it (LV1)", () => {
+    const displaced = rowsOf("leave_days").filter((d) => d["state"] === "displaced");
+    expect(displaced).toHaveLength(4);
+    for (const d of displaced) expect([d["live"], d["returned_at"]]).toEqual([null, "2026-07-13T08:30:00.000Z"]);
+  });
+
+  it("keeps the HR step as a step, and a change as a proposal on an approved row", () => {
+    const of = (state: string) => WORLD.requests.find((r) => r["state"] === state)!;
+    expect(storedStatus(of("hr"))).toBe("pending");
+    expect(storedStatus(of("change"))).toBe("approved");
+    const row = rowsOf("leave_requests").find((r) => r["@label"] === `request:${of("change")["code"]}`)!;
+    expect(row["proposal_first_day"]).toBe("2026-12-15");
+  });
+
+  it("proves a carried day with a yearly notice (LV4)", () => {
+    const marcus = rowsOf("expiry_notices").find((n) => n["source_year"] === 2025)!;
+    expect([marcus["kind"], marcus["at_risk"], marcus["carry_units"], marcus["carry_until"]]).toEqual(["yearly", 0, 3000, "2026-03-31"]);
+  });
+
+  it("hides a task until its day, and has announced Callum's leaving", () => {
+    const tasks = rowsOf("checklist_tasks");
+    expect(tasks.filter((t) => t["visibility"] === "hidden").every((t) => (t["visible_from"] as string) > WORLD.now.iso)).toBe(true);
+    expect(rowsOf("checklists").filter((c) => c["announced"] === "yes").map((c) => c["kind"])).toEqual(["leaving"]);
+  });
+
+  it("makes a receipt for everyone a policy version reaches", () => {
+    const version = (slug: string, v: number) => rowsOf("read_receipts").filter((r) => labelOf(r["version_id"]) === `version:${slug}:${String(v)}`);
+    const latest = WORLD.handbook.find((h) => h["id"] === "time-off")!["versions"][1];
+    expect(version("time-off", 3)).toHaveLength(latest["audience"]);
+    expect(version("time-off", 3).filter((r) => r["state"] === "unread")).toHaveLength(9);
+  });
+
+  it("reads a Sheffield wall time across the clock change", () => {
+    expect([londonToUtc("2026-07-13T09:30"), londonToUtc("2026-11-17T09:40")]).toEqual(["2026-07-13T08:30:00.000Z", "2026-11-17T09:40:00.000Z"]);
+  });
+});

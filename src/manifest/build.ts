@@ -4,6 +4,7 @@
  * together.
  */
 import { LEAVE_MIN } from "../leave-core/leave-shape.ts";
+import { SAMPLE_PEOPLE } from "../sample/foundry.ts";
 import { NAV_GROUPS, pages } from "./pages.ts";
 import { TABLES } from "./tables/index.ts";
 
@@ -46,7 +47,7 @@ export function buildManifest(): Record<string, unknown> {
     requiredSchema: { prefixed: true, tables: TABLES },
     seeds: SEEDS,
     pages: pages(),
-    sampleData: { file: "seeds/hr.sample.json" },
+    sampleData: { file: "seeds/hr.sample.json", people: SAMPLE_PEOPLE },
   };
 }
 

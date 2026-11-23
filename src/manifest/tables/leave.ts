@@ -129,7 +129,7 @@ const LOOSE: Readonly<Partial<Record<LeaveKeptKey, readonly string[]>>> = {
 const REQUIRED: Readonly<Record<LeaveKeptKey, readonly string[]>> = {
   leaveDays: ["day", "part", "units", "state", "kind"],
   charges: ["units"],
-  lots: ["tier", "source_year", "usable_from", "state", "amount"],
+  lots: ["source_year", "usable_from", "state", "amount"],
   entries: ["kind", "in_units", "out_units", "post_key", "at"],
   balances: ["year", "granted", "carried", "lapsed", "pending", "left"],
   events: ["kind", "at"],

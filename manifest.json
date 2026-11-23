@@ -2355,7 +2355,8 @@
             "maxLength": 40,
             "label": {
               "en-US": "Tier"
-            }
+            },
+            "nullable": true
           },
           {
             "ref": "source_year",
@@ -4981,6 +4982,247 @@
     }
   ],
   "sampleData": {
-    "file": "seeds/hr.sample.json"
+    "file": "seeds/hr.sample.json",
+    "people": [
+      {
+        "key": "arthur",
+        "name": "Arthur Boone",
+        "email": "arthur.boone@foundry.example"
+      },
+      {
+        "key": "jonas",
+        "name": "Jonas Wilde",
+        "email": "jonas.wilde@foundry.example"
+      },
+      {
+        "key": "henrik",
+        "name": "Henrik Voss",
+        "email": "henrik.voss@foundry.example"
+      },
+      {
+        "key": "priya",
+        "name": "Priya Nair",
+        "email": "priya.nair@foundry.example"
+      },
+      {
+        "key": "sam",
+        "name": "Sam Whitfield",
+        "email": "sam.whitfield@foundry.example"
+      },
+      {
+        "key": "maya",
+        "name": "Maya Torres",
+        "email": "maya.torres@foundry.example"
+      },
+      {
+        "key": "dana",
+        "name": "Dana Okafor",
+        "email": "dana.okafor@foundry.example"
+      },
+      {
+        "key": "iris",
+        "name": "Iris Chen",
+        "email": "iris.chen@foundry.example"
+      },
+      {
+        "key": "leo",
+        "name": "Leo Marchetti",
+        "email": "leo.marchetti@foundry.example"
+      },
+      {
+        "key": "sana",
+        "name": "Sana Qureshi",
+        "email": "sana.qureshi@foundry.example"
+      },
+      {
+        "key": "felix",
+        "name": "Felix Braun",
+        "email": "felix.braun@foundry.example"
+      },
+      {
+        "key": "wren",
+        "name": "Wren Kowalski",
+        "email": "wren.kowalski@foundry.example"
+      },
+      {
+        "key": "elif",
+        "name": "Elif Demir",
+        "email": "elif.demir@foundry.example"
+      },
+      {
+        "key": "kofi",
+        "name": "Kofi Mensah",
+        "email": "kofi.mensah@foundry.example"
+      },
+      {
+        "key": "rosa",
+        "name": "Rosa Delgado",
+        "email": "rosa.delgado@foundry.example"
+      },
+      {
+        "key": "jules",
+        "name": "Jules Perrin",
+        "email": "jules.perrin@foundry.example"
+      },
+      {
+        "key": "anya",
+        "name": "Anya Sokolova",
+        "email": "anya.sokolova@foundry.example"
+      },
+      {
+        "key": "marcus",
+        "name": "Marcus Reed",
+        "email": "marcus.reed@foundry.example"
+      },
+      {
+        "key": "bea",
+        "name": "Bea Fontaine",
+        "email": "bea.fontaine@foundry.example"
+      },
+      {
+        "key": "omar",
+        "name": "Omar Haddad",
+        "email": "omar.haddad@foundry.example"
+      },
+      {
+        "key": "tom",
+        "name": "Tom Alvarez",
+        "email": "tom.alvarez@foundry.example"
+      },
+      {
+        "key": "grace",
+        "name": "Grace Liu",
+        "email": "grace.liu@foundry.example"
+      },
+      {
+        "key": "nadia",
+        "name": "Nadia Petrova",
+        "email": "nadia.petrova@foundry.example"
+      },
+      {
+        "key": "yuki",
+        "name": "Yuki Tanaka",
+        "email": "yuki.tanaka@foundry.example"
+      },
+      {
+        "key": "owen",
+        "name": "Owen Gallagher",
+        "email": "owen.gallagher@foundry.example"
+      },
+      {
+        "key": "noa",
+        "name": "Noa Lindqvist"
+      },
+      {
+        "key": "mateusz",
+        "name": "Mateusz Wrona",
+        "email": "mateusz.wrona@foundry.example"
+      },
+      {
+        "key": "thandi",
+        "name": "Thandi Mokoena",
+        "email": "thandi.mokoena@foundry.example"
+      },
+      {
+        "key": "declan",
+        "name": "Declan Furey",
+        "email": "declan.furey@foundry.example"
+      },
+      {
+        "key": "aisling",
+        "name": "Aisling Moran",
+        "email": "aisling.moran@foundry.example"
+      },
+      {
+        "key": "gethin",
+        "name": "Gethin Bevan",
+        "email": "gethin.bevan@foundry.example"
+      },
+      {
+        "key": "hamid",
+        "name": "Hamid Sadeghi",
+        "email": "hamid.sadeghi@foundry.example"
+      },
+      {
+        "key": "greta",
+        "name": "Greta Köhler",
+        "email": "greta.koehler@foundry.example"
+      },
+      {
+        "key": "lotte",
+        "name": "Lotte Behrens",
+        "email": "lotte.behrens@foundry.example"
+      },
+      {
+        "key": "tobias",
+        "name": "Tobias Harms",
+        "email": "tobias.harms@foundry.example"
+      },
+      {
+        "key": "sibel",
+        "name": "Sibel Aydin",
+        "email": "sibel.aydin@foundry.example"
+      },
+      {
+        "key": "luca",
+        "name": "Luca Ferrante",
+        "email": "luca.ferrante@foundry.example"
+      },
+      {
+        "key": "ines",
+        "name": "Ines Falk",
+        "email": "ines.falk@foundry.example"
+      },
+      {
+        "key": "chloe",
+        "name": "Chloe Ashworth",
+        "email": "chloe.ashworth@foundry.example"
+      },
+      {
+        "key": "piotr",
+        "name": "Piotr Zielak",
+        "email": "piotr.zielak@foundry.example"
+      },
+      {
+        "key": "meera",
+        "name": "Meera Kurup",
+        "email": "meera.kurup@foundry.example"
+      },
+      {
+        "key": "beatriz",
+        "name": "Beatriz Couto",
+        "email": "beatriz.couto@foundry.example"
+      },
+      {
+        "key": "callum",
+        "name": "Callum Priestley",
+        "email": "callum.priestley@foundry.example"
+      },
+      {
+        "key": "joanna",
+        "name": "Joanna Thackray",
+        "email": "joanna.thackray@foundry.example"
+      },
+      {
+        "key": "adaeze",
+        "name": "Adaeze Nwosu",
+        "email": "adaeze.nwosu@foundry.example"
+      },
+      {
+        "key": "imran",
+        "name": "Imran Baig",
+        "email": "imran.baig@foundry.example"
+      },
+      {
+        "key": "hana",
+        "name": "Hana Kolarova",
+        "email": "hana.kolarova@foundry.example"
+      },
+      {
+        "key": "mihai",
+        "name": "Mihai Cernat",
+        "email": "mihai.cernat@foundry.example"
+      }
+    ]
   }
 }

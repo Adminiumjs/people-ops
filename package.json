@@ -13,7 +13,8 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "manifest": "vite-node scripts/write-manifest.ts",
-    "manifest:check": "vite-node scripts/check-manifest.ts"
+    "manifest:check": "vite-node scripts/check-manifest.ts",
+    "sample": "vite-node scripts/write-sample.ts"
   },
   "dependencies": {
     "lucide-react": "^0.462.0",
