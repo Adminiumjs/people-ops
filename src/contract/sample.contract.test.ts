@@ -1,0 +1,115 @@
+/**
+ * FOUNDRY GOES IN, ADDS UP, AND COMES OUT AGAIN (AP-2, AP-22).
+ *
+ * On each engine: the sample added at the moment it is written for, every
+ * table's rows counted, the figures Adminium works out itself compared with the
+ * generator's, then removed, leaving only the seeded settings row. Add and
+ * remove are timed. The leave verbs' refusal of a sample person needs lane A's
+ * verbs, so it is not here yet.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { TABLES } from "../manifest/tables/index.ts";
+import { sampleBundle, WORLD } from "../sample/foundry.ts";
+import { addSample, ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
+import { CLOCK, num, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
+
+const why = missing();
+if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the sample contract must run here, and cannot: ${why}`);
+
+const bundle = sampleBundle();
+const expected = new Map(bundle.tables.map((t) => [t.ref, t.rows.length]));
+const key = (value: unknown) => String(value);
+
+describe.skipIf(why !== null)(`Foundry's sample on a built Adminium${why === null ? "" : ` — skipped: ${why}`}`, () => {
+  ENGINES.forEach(([engine, available], index) => {
+    describe.skipIf(!available)(`on ${engine}`, () => {
+      let stand: Stand;
+      let people: Row[];
+      let addMs = 0;
+      let accountsBefore = 0;
+      const accounts = async () => ok(await stand.staff.get<{ counts: Record<string, number> }>("/api/v1/users?limit=1")).counts;
+      const total = (counts: Record<string, number>) => counts["total"] ?? Object.values(counts).reduce((a, b) => a + b, 0);
+
+      beforeAll(async () => {
+        stand = await standUp(engine as Engine, PORT_BASE + 40 + index * PORTS_PER_ENGINE, "sample", { sample: false });
+        accountsBefore = total(await accounts());
+        await stand.server.setClock(CLOCK, true);
+        const started = performance.now();
+        await addSample(stand.staff);
+        addMs = performance.now() - started;
+        await stand.server.setClock(CLOCK);
+        people = await stand.rows("employees");
+      }, 1_200_000);
+
+      afterAll(async () => {
+        await stand?.server.stop();
+      });
+
+      it("holds every row of the bundle, in every table", async () => {
+        console.info(`[timing] ${engine} sample add: ${(addMs / 1000).toFixed(1)} s, ${String([...expected.values()].reduce((a, b) => a + b, 0))} rows`);
+        for (const table of TABLES) expect((await stand.rows(table.ref)).length, table.ref).toBe(table.ref === "settings" ? 1 : (expected.get(table.ref) ?? 0));
+      }, 300_000);
+
+      it("makes each sample person an account, and follows it onto their rows", async () => {
+        const linked = new Set(people.map((p) => key(p["user_id"])));
+        expect(people.every((p) => p["user_id"] !== null)).toBe(true);
+        expect(linked.size).toBe(48);
+        expect(total(await accounts())).toBe(accountsBefore + 48);
+        const accountOf = new Map(people.map((p) => [key(p["id"]), key(p["user_id"])]));
+        for (const ref of ["employment", "employee_private", "employment_terms", "leave_requests", "leave_days", "leave_lots", "leave_entries", "leave_balances", "expiry_notices", "documents", "read_receipts"]) {
+          for (const row of await stand.rows(ref)) expect(key(row["person_user_id"]), ref).toBe(accountOf.get(key(row["employee_id"])));
+        }
+        const managers = new Map(people.map((p) => [key(p["id"]), p]));
+        for (const p of people) {
+          if (p["manager_id"] === null) expect(p["manager_user_id"]).toBeNull();
+          else expect(key(p["manager_user_id"])).toBe(key(managers.get(key(p["manager_id"]))?.["user_id"]));
+        }
+      }, 300_000);
+
+      it("copies the account onto the rows that have only a parent", async () => {
+        const days = new Map((await stand.rows("leave_days")).map((d) => [key(d["id"]), d]));
+        for (const charge of await stand.rows("leave_day_lots")) expect(key(charge["person_user_id"])).toBe(key(days.get(key(charge["day_id"]))?.["person_user_id"]));
+        const requests = new Map((await stand.rows("leave_requests")).map((r) => [key(r["id"]), r]));
+        for (const event of await stand.rows("request_events")) expect(key(event["person_user_id"])).toBe(key(requests.get(key(event["request_id"]))?.["person_user_id"]));
+      }, 300_000);
+
+      it("works every lot's used, moved and left out to the generator's figures", async () => {
+        const lots = new Map((await stand.rows("leave_lots")).map((l) => [key(l["post_key"]), l]));
+        expect(lots.size).toBe(WORLD.lots.length);
+        for (const lot of WORLD.lots) {
+          const row = lots.get(key(lot["postKey"]))!;
+          expect([num(row["used"]), num(row["moved"]), num(row["left"])], key(lot["id"])).toEqual([lot["used"], lot["lapsed"], lot["left"]]);
+        }
+      }, 120_000);
+
+      it("shows a task only once its day has come and, on a leaving list, once it is announced", async () => {
+        const tasks = await stand.rows("checklist_tasks");
+        expect(tasks.length).toBe(expected.get("checklist_tasks"));
+        for (const task of tasks) {
+          const open = task["visibility"] === "visible" && (task["list_kind"] === "joining" || task["announced"] === "yes");
+          expect(num(task["shown"]), key(task["title"])).toBe(open ? 1 : 0);
+        }
+        expect(tasks.filter((t) => t["list_kind"] === "leaving").every((t) => t["announced"] === "yes")).toBe(true);
+      }, 120_000);
+
+      it("removes the sample and leaves only the seeded row", async () => {
+        const plan = ok(await stand.staff.post<{ kept: unknown[]; changed: unknown[]; total: number }>("/api/v1/apps/hr/sample-data/remove-plan"));
+        expect([plan.kept.length, plan.changed.length]).toEqual([0, 0]);
+        const started = performance.now();
+        const removed = ok(await stand.staff.post<{ removed: number; kept: number }>("/api/v1/apps/hr/sample-data/remove", { keepChanged: false }));
+        console.info(`[timing] ${engine} sample remove: ${((performance.now() - started) / 1000).toFixed(1)} s, ${String(removed.removed)} rows`);
+        expect(removed.kept).toBe(0);
+        expect(total(await accounts()), "the sample people's accounts go with their rows").toBe(accountsBefore);
+        for (const table of TABLES) expect((await stand.rows(table.ref)).length, table.ref).toBe(table.ref === "settings" ? 1 : 0);
+      }, 900_000);
+
+      it("can be added again after it is removed", async () => {
+        await stand.server.setClock(CLOCK, true);
+        await addSample(stand.staff);
+        await stand.server.setClock(CLOCK);
+        expect((await stand.rows("employees")).length).toBe(48);
+      }, 900_000);
+    });
+  });
+});

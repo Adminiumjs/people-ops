@@ -14,7 +14,8 @@
     "typecheck": "tsc -b",
     "manifest": "vite-node scripts/write-manifest.ts",
     "manifest:check": "vite-node scripts/check-manifest.ts",
-    "sample": "vite-node scripts/write-sample.ts"
+    "sample": "vite-node scripts/write-sample.ts",
+    "contract": "CONTRACT=1 vitest run --no-file-parallelism src/contract/"
   },
   "dependencies": {
     "lucide-react": "^0.462.0",
