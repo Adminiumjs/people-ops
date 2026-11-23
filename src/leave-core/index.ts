@@ -9,6 +9,18 @@
 /**
  * The pure leave core: no zod, no I/O, and no import but its own files and
  * `../leave-shape.js`, so an app can vendor it and its demo can never disagree
- * with the engine.
+ * with the engine. Flat on purpose: the app's sync copies `leave/*.ts`.
  */
 export * from './leave-shape.ts';
+export * from './units.ts';
+export * from './civil.ts';
+export * from './count.ts';
+export * from './entitlement.ts';
+export { englandWales } from './preset-england-wales.ts';
+export { germany, germanEntitlement, holdLimitDay } from './preset-germany.ts';
+export { unitedStates, US_DEFAULT_DAYS } from './preset-us.ts';
+export * from './replay.ts';
+export * from './state.ts';
+export * from './deciders.ts';
+export * from './told.ts';
+export * from './away.ts';
