@@ -1,14 +1,15 @@
 /**
  * WHO READS WHAT, THROUGH EVERY GENERIC DOOR (T04, invariant 3).
  *
- * Thirteen identities, signed in as themselves. Source engines only: the
- * contract's server keeps its meta store on SQLite.
+ * Thirteen identities, signed in as themselves, at the list, row, history,
+ * search, export, lookup, file, live-frame and widget doors. Source engines
+ * only: the contract's server keeps its meta store on SQLite.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { TABLES } from "../manifest/tables/index.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
-import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
+import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
 const why = missing();
@@ -29,6 +30,8 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
       let co: Company;
       let request: Row;
       let secretDoc: Row;
+      let plainFile = "";
+      let secretFile = "";
 
       const list = async (who: Caller, ref: string) => {
         const out: Row[] = [];
@@ -38,6 +41,45 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
           out.push(...reply.body.data);
           if (reply.body.data.length < 200) return { status: 200, rows: out };
         }
+      };
+      /** A file on a row, as the desk uploads one. */
+      const attach = async (who: Caller, ref: string, row: Row, name: string): Promise<string> => {
+        const query = new URLSearchParams({ filename: name, connectionId: stand.connectionId, table: `hr_${ref}`, recordId: String(row["id"]), column: "file" });
+        const file = ok(await who.post<{ data: { id: string }; ref: unknown }>(`/api/v1/files?${query.toString()}`, Buffer.from(`%PDF-1.4\n% ${name}\n%%EOF\n`)), 201);
+        ok(await who.patch(`${stand.data(ref)}/${String(row["id"])}`, { values: { file: file.ref } }));
+        return file.data.id;
+      };
+      /** What a person's live stream of a table carries while `act` runs. Refused at the door: `status` says so. */
+      const listen = async (who: Caller, ref: string) => {
+        const channel = `widget-data:${stand.connectionId}:${co.tableIds[ref]!}`;
+        const stop = new AbortController();
+        const reply = await who.fetchAs()(`/api/v1/events?channels=${encodeURIComponent(channel)}`, { headers: { accept: "text/event-stream" }, signal: stop.signal });
+        const frames: string[] = [];
+        if (reply.status === 200 && reply.body !== null) {
+          const reader = reply.body.pipeThrough(new TextDecoderStream()).getReader();
+          void (async () => {
+            let held = "";
+            try {
+              for (;;) {
+                const { value, done } = await reader.read();
+                if (done) return;
+                held += value;
+                const lines = held.split("\n");
+                held = lines.pop() ?? "";
+                for (const line of lines) if (line.startsWith("data: ")) frames.push(line.slice(6));
+              }
+            } catch {
+              // stopped
+            }
+          })();
+        }
+        return { status: reply.status, frames, stop: () => stop.abort() };
+      };
+      const count = async (who: Caller, ref: string) => {
+        const reply = await who.post<{ result: { value?: number | string | null } }>("/api/v1/widget-data/query", {
+          descriptor: { kind: "table-query", connectionId: stand.connectionId, source: { name: `hr_${ref}`, type: "table" }, shape: "single-metric", aggregations: [{ fn: "count", alias: "n" }] },
+        });
+        return { status: reply.status, value: reply.status === 200 ? Number(reply.body.result.value ?? 0) : null, body: reply.body };
       };
       const onlyOwn = (rows: Row[], column: string, me: Person) => rows.filter((row) => String(row[column]) !== me.employeeId);
 
@@ -49,6 +91,9 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
         if (made.status !== 201) throw new Error(`Alice's request: ${String(made.status)} ${JSON.stringify(made.body).slice(0, 600)}`);
         request = made.body.data;
         secretDoc = ok(await co.hazel.caller.post<{ data: Row }>(stand.data("confidential_documents"), { values: { employee_id: co.alice.employeeId, title: "Right to work", kind: "right-to-work", added_on: "2026-11-01" } }), 201).data;
+        secretFile = await attach(co.hazel.caller, "confidential_documents", secretDoc, "right-to-work.pdf");
+        const plainDoc = ok(await co.hana.caller.post<{ data: Row }>(stand.data("documents"), { values: { employee_id: co.alice.employeeId, title: "Contract", kind: "contract", added_on: "2026-11-01" } }), 201).data;
+        plainFile = await attach(co.hana.caller, "documents", plainDoc, "contract.pdf");
       }, 1_500_000);
 
       afterAll(async () => {
@@ -164,7 +209,102 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
       it.todo("a manager's team card, and a discreet type only from manager_since: waits for A8");
       it.todo("a cover's and the next person's fixed card, with no type or balance: waits for A8");
       it.todo("the away answer to a colleague: waits for A8");
-      it.todo("lookups, file content, live frames and widget data for each identity: not yet written");
+      it("reads a request through no notice: a lookup across the link gives a person told nothing of it", async () => {
+        const query = ["type:request_id.leave_type_id", "first:request_id.first_day", "units:request_id.units", "who:request_id.person_user_id"].map((l) => `lookup=${encodeURIComponent(l)}`).join("&");
+        const reply = await co.mia.caller.get<{ data: Row[] }>(`${stand.data("notices")}?limit=50&${query}`);
+        if (reply.status === 200) {
+          const told = reply.body.data.filter((n) => String(n["request_id"]) === String(request["id"]));
+          expect(told.length).toBeGreaterThan(0);
+          for (const n of told) for (const alias of ["type", "first", "units", "who"]) expect(n[alias] ?? null, alias).toBeNull();
+        } else expect(REFUSED.concat(400, 422)).toContain(reply.status);
+        // The same lookup does answer someone who reads requests, so the nulls above are a refusal and not a bad query.
+        const hr = ok(await co.hana.caller.get<{ data: Row[] }>(`${stand.data("notices")}?limit=200&${query}`)).data.filter((n) => String(n["request_id"]) === String(request["id"]));
+        expect(hr.length).toBeGreaterThan(0);
+        for (const n of hr) expect(n["first"] ?? null).not.toBeNull();
+      }, 60_000);
+
+      it("reads no colleague's hidden column through a lookup, and still reads a directory one", async () => {
+        const hidden = NEVER_A_COLLEAGUES.map((name) => `h_${name}:manager_id.${name}`);
+        const query = [...hidden, "boss:manager_id.name"].map((l) => `lookup=${encodeURIComponent(l)}`).join("&");
+        for (const key of ["alice", "bob", "mia"]) {
+          const reply = await co.people[key]!.caller.get<{ data: Row[] }>(`${stand.data("employees")}?limit=200&${query}`);
+          if (reply.status !== 200) {
+            expect(REFUSED.concat(400, 422), key).toContain(reply.status);
+            continue;
+          }
+          for (const row of reply.body.data) for (const name of NEVER_A_COLLEAGUES) expect(row[`h_${name}`] ?? null, `${key} ${name}`).toBeNull();
+        }
+        const named = ok(await co.bob.caller.get<{ data: Row[] }>(`${stand.data("employees")}?limit=200&lookup=${encodeURIComponent("boss:manager_id.name")}`)).data;
+        expect(named.find((r) => String(r["id"]) === co.alice.employeeId)?.["boss"]).toBe("Mia Real");
+      }, 60_000);
+
+      it("reads nobody's private row through a lookup from their own", async () => {
+        for (const who of [co.alice, co.bob]) {
+          const reply = await who.caller.get<{ data: Row[] }>(`${stand.data("employment")}?limit=50&lookup=${encodeURIComponent("since:employee_id.manager_since")}&lookup=${encodeURIComponent("ref:employee_id.staff_ref")}`);
+          if (reply.status === 200) for (const row of reply.body.data) expect([row["since"] ?? null, row["ref"] ?? null]).toEqual([null, null]);
+          else expect(REFUSED.concat(400, 422)).toContain(reply.status);
+        }
+      }, 60_000);
+
+      it("serves a person's document to them and HR, and to nobody else", async () => {
+        const content = (who: Caller) => who.get(`/api/v1/files/${plainFile}/content`);
+        for (const who of [co.alice, co.hana, co.rex]) expect((await content(who.caller)).status).toBe(200);
+        for (const who of [co.bob, co.mia, co.carl, co.sue, co.cora]) expect(REFUSED).toContain((await content(who.caller)).status);
+        for (const who of Object.values(co.outsiders)) expect(REFUSED).toContain((await content(who)).status);
+      }, 120_000);
+
+      it("serves a confidential file to the Confidential role alone, its own person included", async () => {
+        const content = (who: Caller) => who.get(`/api/v1/files/${secretFile}/content`);
+        for (const who of [co.cora, co.hazel]) expect((await content(who.caller)).status).toBe(200);
+        for (const who of [co.alice, co.bob, co.mia, co.carl, co.sue, co.hana, co.rex]) expect(REFUSED).toContain((await content(who.caller)).status);
+        for (const who of Object.values(co.outsiders)) expect(REFUSED).toContain((await content(who)).status);
+      }, 120_000);
+
+      it("sends a live frame of a row only to whoever reaches it, and never its personal columns", async () => {
+        const annual = (await stand.rows("leave_types")).find((t) => t["code"] === "annual")!;
+        const everyone: [string, Caller][] = [...Object.entries(co.people).map(([k, p]) => [k, p.caller] as [string, Caller]), ...Object.entries(co.outsiders)];
+        for (const ref of ["employee_private", "leave_requests"]) {
+          const streams = await Promise.all(everyone.map(async ([key, who]) => [key, await listen(who, ref)] as const));
+          const of = (key: string) => streams.find(([k]) => k === key)![1];
+          try {
+            const before = Object.fromEntries(streams.map(([key, stream]) => [key, stream.frames.length]));
+            if (ref === "employee_private") ok(await co.hana.caller.patch(`${stand.data(ref)}/${co.alice.privateId}`, { values: { phone: "+44 7700 900123" } }));
+            else ok(await co.alice.caller.post(stand.data(ref), { values: { employee_id: co.alice.employeeId, leave_type_id: annual["id"], first_day: "2026-12-21", last_day: "2026-12-21" } }), 201);
+            await until(async () => (of("alice").frames.length > before["alice"]! && of("hana").frames.length > before["hana"]! ? true : undefined), `${ref}'s frame`, 20_000);
+            await new Promise((resolve) => setTimeout(resolve, 1_000));
+            for (const key of ["bob", "mia", "carl", "sue", "cora"]) expect(of(key).frames.length - before[key]!, `${key} ${ref}`).toBe(0);
+            for (const key of Object.keys(co.outsiders)) expect(of(key).status === 200 ? of(key).frames.length - before[key]! : 0, `${key} ${ref}`).toBe(0);
+            for (const [key, stream] of streams) for (const frame of stream.frames) {
+              expect(frame, `${key} ${ref}`).not.toContain("+44 7700 900123");
+              // A frame nulls every personal column for everyone, the row's own person included.
+              expect(frame, `${key} ${ref}`).not.toMatch(/"leave_type_id":(?!null)/);
+            }
+          } finally {
+            for (const [, stream] of streams) stream.stop();
+          }
+        }
+      }, 180_000);
+
+      it("keeps the widget door from a screens-only account, and counts HR's rows for one that opens the console", async () => {
+        for (const key of ["alice", "bob", "mia", "carl", "sue", "hana", "cora", "hazel"]) {
+          for (const ref of ["leave_requests", "employee_private", "sick_records", "confidential_documents"]) {
+            const answer = await count(co.people[key]!.caller, ref);
+            expect([answer.status, (answer.body as { error?: { code?: string } }).error?.code], `${key} ${ref}`).toEqual([403, "APP_SCREENS_ONLY"]);
+          }
+        }
+        // HR + Record keeper opens the console, so this door answers them, as HR.
+        const rex = await count(co.rex.caller, "leave_requests");
+        expect(rex.status, JSON.stringify(rex.body).slice(0, 300)).toBe(200);
+        expect(rex.value).toBeGreaterThanOrEqual(455);
+        expect(REFUSED).toContain((await count(co.rex.caller, "confidential_documents")).status);
+        for (const who of Object.values(co.outsiders)) {
+          for (const ref of ["leave_requests", "employee_private", "employees"]) {
+            const answer = await count(who, ref);
+            if (answer.status === 200) expect(answer.value, ref).toBe(0);
+            else expect(REFUSED, ref).toContain(answer.status);
+          }
+        }
+      }, 180_000);
     });
   });
 });
