@@ -13,7 +13,7 @@ import { isEmbedded } from "../embed.ts";
 import { retrySession, useEnv, useMe } from "./env.tsx";
 import { useFmt, useZone } from "./format.ts";
 import { useDeskT } from "./i18n/index.ts";
-import { barFor, canOpen, DESK_NAV, firstViewFor, labelKeyOf, sidebarFor, type NavView } from "./nav.ts";
+import { barFor, canOpen, DESK_NAV, firstViewFor, labelKeyOf, navKind, sidebarFor, type NavView } from "./nav.ts";
 import { SCREENS } from "./screens/index.tsx";
 import { LoadingScreen, NoAccessScreen, NotFoundScreen, OfflineScreen, UnlinkedScreen } from "./screens/Status.tsx";
 import { go, useDesk, type View } from "./store.ts";
@@ -52,6 +52,10 @@ function Shell() {
   const today = dayIn(door.now(), zone);
   const sub = screen?.sub?.({ t, fmt, me, today }) ?? null;
   const framed = isEmbedded();
+  const joiner = navKind(roles) === "joiner";
+  const start = text(me.employment?.["start_date"]);
+  const startDay = start === null ? null : fmt.date(start);
+  const home = () => go(firstViewFor(roles));
 
   const navButton = (item: NavView, className: string, iconSize: number) => {
     const entry = entryOf(item);
@@ -115,7 +119,7 @@ function Shell() {
         </header>
         <main className="pd-main" id="main">
           <div className="pd-main-inner">
-            {shown === "notfound" ? <NotFoundScreen /> : barred ? <NoAccessScreen joiner={firstViewFor(roles) === "first"} /> : screen!.render()}
+            {shown === "notfound" ? <NotFoundScreen joiner={joiner} onHome={home} /> : barred ? <NoAccessScreen joiner={joiner} startDay={startDay} onHome={home} /> : screen!.render()}
           </div>
         </main>
         {!framed && (
