@@ -7,6 +7,7 @@ import { create } from "zustand";
 
 import type { Me } from "./door.ts";
 import type { NavView } from "./nav.ts";
+import type { Id } from "./wire.ts";
 
 /** A screen, or `notfound` for an address no screen answers (E08). */
 export type View = NavView | "notfound";
@@ -24,6 +25,12 @@ export interface Toast {
   text: string;
 }
 
+/**
+ * A sheet over the current screen. `sick` is "I'm off sick": `reportId` is the
+ * report running today, if there is one, so the sheet can ask "still off?".
+ */
+export type DeskOverlay = { kind: "sick"; reportId: Id | null };
+
 export interface DeskState {
   /** Null until the address or the person picks one: the person's own first screen. */
   view: View | null;
@@ -32,6 +39,9 @@ export interface DeskState {
   /** What the one polite live region last said. */
   said: string;
   theme: "light" | "dark" | null;
+  overlay: DeskOverlay | null;
+  /** Unsent reminders put away on this page. Never sent anywhere: a sent notice is not affected. */
+  dismissed: string[];
 }
 
 export const useDesk = create<DeskState>(() => ({
@@ -40,10 +50,24 @@ export const useDesk = create<DeskState>(() => ({
   toasts: [],
   said: "",
   theme: null,
+  overlay: null,
+  dismissed: [],
 }));
 
 export function go(view: View): void {
   useDesk.setState({ view });
+}
+
+export function openOverlay(overlay: DeskOverlay): void {
+  useDesk.setState({ overlay });
+}
+
+export function closeOverlay(): void {
+  useDesk.setState({ overlay: null });
+}
+
+export function dismissReminder(id: string): void {
+  useDesk.setState((s) => (s.dismissed.includes(id) ? s : { dismissed: [...s.dismissed, id] }));
 }
 
 /** The view the address bar reflects. Empty until there is one, so the first screen doesn't rewrite the URL. */

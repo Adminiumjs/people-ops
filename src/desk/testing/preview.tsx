@@ -67,6 +67,8 @@ function Bar() {
 
 async function start(mount: HTMLElement): Promise<void> {
   const world = (await (await fetch(worldUrl)).json()) as FakeWorld;
+  // `story=back`: E14, the morning after a sick report was ended.
+  if (params.get("story") === "back") world.requests = world.requests.filter((r) => r.state !== "reported");
   const door = new FakeDoor({ world, viewer, state });
   if (theme === "light" || theme === "dark") useDesk.setState({ theme });
   if (viewPath !== null && viewPath !== "") {

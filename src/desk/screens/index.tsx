@@ -13,6 +13,7 @@ import { useDeskT, type DeskKey, type DeskT } from "../i18n/index.ts";
 import type { NavView } from "../nav.ts";
 import { DateFig, Latin } from "../ui.tsx";
 import { text } from "../wire.ts";
+import { Home, JoinerHome } from "./Home.tsx";
 
 export interface TopLineFacts {
   t: DeskT;
@@ -54,8 +55,14 @@ function Soon() {
 }
 const soon = (more: Partial<ScreenDef> = {}): ScreenDef => ({ render: () => <Soon />, ...more });
 
+/**
+ * E13: where a joiner lands before day one. It is on no menu (comp 1352-1354
+ * lights no item for it), so it is the desk's first screen and no address.
+ */
+export const JOINER_LANDING: ScreenDef = { render: () => <JoinerHome />, sub: dateAndPlace };
+
 export const SCREENS: Record<NavView, ScreenDef> = {
-  home: soon({ sub: dateAndPlace }),
+  home: { render: () => <Home />, sub: dateAndPlace },
   timeoff: soon(),
   calendar: soon(),
   people: soon(),

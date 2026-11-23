@@ -14,7 +14,8 @@ import { retrySession, useEnv, useMe } from "./env.tsx";
 import { useFmt, useZone } from "./format.ts";
 import { useDeskT } from "./i18n/index.ts";
 import { barFor, canOpen, DESK_NAV, firstViewFor, labelKeyOf, navKind, sidebarFor, type NavView } from "./nav.ts";
-import { SCREENS } from "./screens/index.tsx";
+import { JOINER_LANDING, SCREENS } from "./screens/index.tsx";
+import { OverlayHost } from "./screens/Overlays.tsx";
 import { LoadingScreen, NoAccessScreen, NotFoundScreen, OfflineScreen, UnlinkedScreen } from "./screens/Status.tsx";
 import { go, useDesk, type View } from "./store.ts";
 import { dayIn } from "./time.ts";
@@ -39,8 +40,10 @@ function Shell() {
 
   const { roles } = door.who();
   const shown: View = view ?? firstViewFor(roles);
+  // A joiner with no address yet lands on E13, which no menu item stands for.
+  const landing = view === null && navKind(roles) === "joiner";
   const barred = shown !== "notfound" && !canOpen(shown, roles);
-  const screen = shown === "notfound" || barred ? null : SCREENS[shown];
+  const screen = landing ? JOINER_LANDING : shown === "notfound" || barred ? null : SCREENS[shown];
 
   const name = text(me.employee["name"]) ?? door.who().name;
   const tint = text(me.employee["tint"]);
@@ -48,7 +51,7 @@ function Shell() {
   const brand = me.company !== null ? t("shell.brand", { company: me.company }) : (door.facts().appName ?? t("shell.product"));
   const letter = [...(me.company ?? door.facts().appName ?? t("shell.product"))][0] ?? "";
 
-  const titleKey = screen === null ? null : (screen.titleKey ?? labelKeyOf(shown));
+  const titleKey = screen === null || landing ? null : (screen.titleKey ?? labelKeyOf(shown));
   const today = dayIn(door.now(), zone);
   const sub = screen?.sub?.({ t, fmt, me, today }) ?? null;
   const framed = isEmbedded();
@@ -60,7 +63,7 @@ function Shell() {
   const navButton = (item: NavView, className: string, iconSize: number) => {
     const entry = entryOf(item);
     return (
-      <button key={item} type="button" className={className} aria-current={shown === item ? "page" : undefined} onClick={() => go(item)}>
+      <button key={item} type="button" className={className} aria-current={!landing && shown === item ? "page" : undefined} onClick={() => go(item)}>
         <Icon name={entry.icon} size={iconSize} />
         <span className={className === "pd-bar-item" ? "pd-bar-label" : undefined}>{t(entry.labelKey)}</span>
       </button>
@@ -119,7 +122,7 @@ function Shell() {
         </header>
         <main className="pd-main" id="main">
           <div className="pd-main-inner">
-            {shown === "notfound" ? <NotFoundScreen joiner={joiner} onHome={home} /> : barred ? <NoAccessScreen joiner={joiner} startDay={startDay} onHome={home} /> : screen!.render()}
+            {landing ? screen!.render() : shown === "notfound" ? <NotFoundScreen joiner={joiner} onHome={home} /> : barred ? <NoAccessScreen joiner={joiner} startDay={startDay} onHome={home} /> : screen!.render()}
           </div>
         </main>
         {!framed && (
@@ -128,6 +131,7 @@ function Shell() {
           </nav>
         )}
       </div>
+      <OverlayHost />
     </>
   );
 }

@@ -1,0 +1,191 @@
+/**
+ * Home (comp E09-E12, E14; markup 255-373, script 1370-1417) and the joiner's
+ * page before day one (E13, 375-397).
+ *
+ * THE CLIENT DECIDES NOTHING. Balances are `GET …/state`, who is away is the
+ * door's `away`, and each section reads for itself: one that fails says so in
+ * its own card, and never reads as "nothing booked" or "full house".
+ */
+import { useId } from "react";
+
+import { useEnv, useMe, useRead, useRun } from "../env.tsx";
+import { greetingKey, useFmt, useZone } from "../format.ts";
+import { useDeskT, type DeskKey } from "../i18n/index.ts";
+import type { LeaveStanding } from "../leave.ts";
+import { go, openOverlay, toast, useDesk } from "../store.ts";
+import { dayIn } from "../time.ts";
+import { DateFig, Icon, PersonTile, Skeleton } from "../ui.tsx";
+import { text, type Row } from "../wire.ts";
+import { backTodayDay, balanceCards, hasDueNotice, nextTimeOff, noticesToShow, seenOf } from "./home/model.ts";
+import { AwayBody, BalanceCard, firstNameOf, NeedsSection, NextBody, Rich, SectionFailed, SickCard } from "./home/parts.tsx";
+import { readAway, readJoiner, readMine, readNeeds, readPattern, type HomeNeeds } from "./home/reads.ts";
+
+/** Where the request form opens, until its own screen lands (E15). */
+const toRequest = () => go("timeoff");
+
+const MOVED_CODES: readonly string[] = ["LEAVE_MOVED", "ROW_CHANGED", "STATE_MOVE_REFUSED", "WRITE_CONFLICT"];
+
+function refusalKey(code: string): DeskKey {
+  if (code === "LEAVE_SAMPLE_PERSON") return "home.refused.sample";
+  return MOVED_CODES.includes(code) ? "home.refused.moved" : "shell.failed";
+}
+
+export function Home() {
+  const { door } = useEnv();
+  const me = useMe();
+  const t = useDeskT();
+  const zone = useZone();
+  const today = dayIn(door.now(), zone);
+  const employeeId = me.employee.id;
+  const dismissed = useDesk((s) => s.dismissed);
+  const { busy, run } = useRun();
+  const nextId = useId();
+  const awayId = useId();
+
+  const standing = useRead((d) => d.leave.state(), []);
+  const mine = useRead((d) => readMine(d, employeeId, today), [employeeId, today]);
+  const needs = useRead((d) => readNeeds(d, employeeId), [employeeId]);
+  const pattern = useRead((d) => readPattern(d, employeeId, today).catch(() => null), [employeeId, today]);
+  const types = useRead((d) => d.rows("leave_types").catch(() => [] as Row[]), []);
+  const away = useRead((d) => readAway(d, today), [today]);
+
+  const sick = mine.state === "ready" ? mine.value.sick : null;
+
+  const backToday = async (report: Row) => {
+    const result = await run((d) => d.leave.sickEnd(report.id, backTodayDay(report, today), seenOf(report)));
+    if (result === undefined) return;
+    if (!result.ok) {
+      toast(t(refusalKey(result.refusal.wireCode)), "danger");
+      if (MOVED_CODES.includes(result.refusal.wireCode)) mine.reload();
+      return;
+    }
+    // The comp adds "We've told your manager". Ending a report tells nobody, so it isn't said (P1a-F21).
+    toast(t("home.sick.backDone"));
+    mine.reload();
+    standing.reload();
+  };
+
+  const figures = standing.state === "ready" ? standing.value : null;
+  const typeName = (typeId: string): string | null => (types.state === "ready" ? text(types.value.find((row) => String(row.id) === typeId)?.["name"]) : null);
+  const patternNow = pattern.state === "ready" ? pattern.value : null;
+
+  return (
+    <div className="pd-home">
+      {sick !== null && mine.state === "ready" && <SickCard reportedAt={sick["asked_at"]} told={mine.value.told} busy={busy} onBack={() => void backToday(sick)} />}
+      <h2 className="pd-h-greet">{t(greetingKey(door.now(), zone), { first: firstNameOf(me.employee) })}</h2>
+      <div className="pd-h-big">
+        <button type="button" className="pd-h-bigbtn pd-h-bigbtn--primary" onClick={toRequest}>
+          <Icon name="calendar-plus" size={19} />
+          {t("home.btn.request")}
+        </button>
+        <button type="button" className="pd-h-bigbtn" onClick={() => openOverlay({ kind: "sick", reportId: sick?.id ?? null })}>
+          <span className="pd-h-sick-ic">
+            <Icon name="thermometer" size={19} />
+          </span>
+          {t("home.btn.sick")}
+        </button>
+      </div>
+
+      {needs.state === "loading" || standing.state === "loading" ? (
+        <Skeleton height={60} />
+      ) : needs.state === "failed" ? (
+        <SectionFailed onRetry={needs.reload} />
+      ) : (
+        <NeedsView needs={needs.value} figures={figures} dismissed={dismissed} unknownDue={standing.state === "failed" && hasDueNotice(needs.value.notices)} />
+      )}
+
+      {standing.state === "loading" ? (
+        <Skeleton height={190} />
+      ) : standing.state === "failed" ? (
+        <SectionFailed onRetry={standing.reload} />
+      ) : (
+        figures !== null && (
+          <div className="pd-h-grid">
+            {balanceCards(figures).map((b) => (
+              <BalanceCard key={b.key} b={b} typeName={typeName(b.typeId)} pattern={patternNow} onWhy={() => go("timeoff")} />
+            ))}
+          </div>
+        )
+      )}
+
+      <div className="pd-h-grid">
+        <section aria-labelledby={nextId} className="pd-h-card">
+          <h3 id={nextId} className="pd-h-card-title">
+            {t("home.next.title")}
+          </h3>
+          {mine.state === "loading" ? <Skeleton height={80} /> : mine.state === "failed" ? <SectionFailed onRetry={mine.reload} /> : <NextBody row={nextTimeOff(mine.value.requests, today)} />}
+        </section>
+        <section aria-labelledby={awayId} className="pd-h-card">
+          <h3 id={awayId} className="pd-h-card-title">
+            {t("home.away.title")}
+          </h3>
+          {away.state === "loading" ? <Skeleton height={60} /> : away.state === "failed" ? <SectionFailed onRetry={away.reload} /> : <AwayBody refused={away.value.refused} tiles={away.value.tiles} />}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function NeedsView({ needs, figures, dismissed, unknownDue }: { needs: HomeNeeds; figures: LeaveStanding | null; dismissed: readonly string[]; unknownDue: boolean }) {
+  const notices = noticesToShow(needs.notices, figures, dismissed);
+  const empty = needs.policies.length === 0 && notices.length === 0;
+  // With the balance unread, a due reminder can't be drawn, and "nothing needs you" could be untrue.
+  return <NeedsSection policies={needs.policies} notices={notices} clear={empty && !unknownDue} onPolicy={() => go("docs")} onBook={toRequest} />;
+}
+
+/**
+ * E13, before the first day: three cards and nothing else. The ring is never
+ * drawn complete, because most of their tasks aren't visible yet (P1a-F14).
+ */
+export function JoinerHome() {
+  const { door } = useEnv();
+  const me = useMe();
+  const t = useDeskT();
+  const fmt = useFmt();
+  const employeeId = me.employee.id;
+  const facts = useRead((d) => readJoiner(d, employeeId), [employeeId]);
+  const name = text(me.employee["name"]) ?? door.who().name;
+  const company = me.company ?? door.facts().appName ?? t("shell.product");
+  const start = text(me.employment?.["start_date"]);
+  const known = facts.state === "ready" ? facts.value : null;
+  return (
+    <div className="pd-home pd-home--joiner">
+      <h2 className="pd-h-greet">{t("home.joiner.title", { company, first: firstNameOf(me.employee) })}</h2>
+      <p className="pd-h-joiner-sub">{start === null ? t("home.joiner.subNoDate") : <Rich words={t("home.joiner.sub")} fill={{ date: <DateFig>{fmt.dayNear(start)}</DateFig> }} />}</p>
+      <div className="pd-h-joiner-grid">
+        <button type="button" className="pd-h-joiner-card" onClick={() => go("first")}>
+          <span className="pd-h-ring">
+            <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
+              <circle cx="26" cy="26" r="21" fill="none" stroke="var(--surface-3)" strokeWidth="6" />
+            </svg>
+          </span>
+          <span className="pd-h-grow">
+            <span className="pd-h-joiner-name">{t("shell.nav.first")}</span>
+            {known !== null && known.total > 0 && <span className="pd-h-joiner-count">{t("home.joiner.done", { done: known.done, total: known.total })}</span>}
+            {known?.buddy != null && <span className="pd-h-joiner-note">{t("home.joiner.buddy", { name: known.buddy })}</span>}
+          </span>
+        </button>
+        <button type="button" className="pd-h-joiner-card" onClick={() => go("docs")}>
+          <span className="pd-h-ic44">
+            <Icon name="folder-open" size={20} />
+          </span>
+          <span>
+            <span className="pd-h-joiner-name">{t("shell.nav.docs")}</span>
+            <span className="pd-h-joiner-note pd-h-joiner-note--first">{t("home.joiner.docs")}</span>
+          </span>
+        </button>
+        <button type="button" className="pd-h-joiner-card" onClick={() => go("me")}>
+          <PersonTile name={name} tint={text(me.employee["tint"])} size={44} />
+          <span>
+            <span className="pd-h-joiner-name">{t("shell.nav.me")}</span>
+            <span className="pd-h-joiner-note pd-h-joiner-note--first">{t("home.joiner.me")}</span>
+          </span>
+        </button>
+      </div>
+      <p className="pd-h-joiner-more">
+        <Icon name="calendar-check" size={15} />
+        {t("home.joiner.more")}
+      </p>
+    </div>
+  );
+}

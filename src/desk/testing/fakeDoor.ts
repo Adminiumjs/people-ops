@@ -15,6 +15,7 @@ import { addDays, weekdayOf } from "../../leave-core/civil.ts";
 import { awayFor, type AwayFacts, type AwayPerson } from "../../leave-core/away.ts";
 import type { DeskDoor, DeskFacts, DeskRole, Me, OwnTable, OwnWrite, Person, RowQuery, Standing, Table } from "../door.ts";
 import type { LeaveDoor, LeaveQuote, LeaveRefusal, LeaveResult, LeaveStanding } from "../leave.ts";
+import type { ListCondition } from "../transport/snapshotPort.ts";
 import type { Id, Row } from "../wire.ts";
 
 type Doc = Record<string, unknown>;
@@ -33,6 +34,10 @@ export interface FakeWorld {
   lots: { person: string; type: string; tier: string | null; usableFrom: string; expiresOn: string | null; amount: number; used: number; left: number }[];
   leaveDays: { request: string | null; person: string; type: string; day: string; part: string; state: string; live: boolean }[];
   covers: { for: string; by: string; from: string; to: string }[];
+  requests: { code: string; person: string; type: string; from: string; to: string; firstPart: string; lastPart: string; units: number; state: string; step: number | null; asked: string; events: { at: string; kind: string; by: string }[] }[];
+  notices: { id: string; person: string; year: number; kind: string; expires: string; sentAt: string | null; seenAt: string | null; state: string; language: string; text: string; atRisk: number; carryUnits: number; carryUntil: string | null }[];
+  handbook: { id: string; title: string; versions: { v: number; on: string; summary: string; readBy: string[] }[] }[];
+  checklists: { id: string; person: string; kind: string; starts: string; buddy: string | null; tasks: { id: string; group: string; label: string; due: string; done: boolean; visibleFrom: string }[] }[];
 }
 
 export type FakeState = "ready" | "unlinked" | "offline";
@@ -51,6 +56,32 @@ const refusal = <C extends string>(code: C, message: string): { ok: false; refus
 const sample = (): { ok: false; refusal: LeaveRefusal<"LEAVE_SAMPLE_PERSON"> } => refusal("LEAVE_SAMPLE_PERSON", "This person is part of the sample data, so their leave cannot change.");
 
 const ROLES: readonly DeskRole[] = ["starter", "employee", "manager", "hr", "confidential"];
+
+/** The `where` a real read would send, so a screen that forgets to ask for its own rows shows it here too. */
+function matches(row: Row, where: ListCondition): boolean {
+  if ("and" in where) return where.and.every((one) => matches(row, one));
+  if ("or" in where) return where.or.some((one) => matches(row, one));
+  const value = row[where.column];
+  const key = (v: unknown) => String(v);
+  switch (where.op) {
+    case "eq":
+      return key(value) === key(where.value);
+    case "neq":
+      return key(value) !== key(where.value);
+    case "in":
+      return (where.value as unknown[]).map(key).includes(key(value));
+    case "is_null":
+      return value === null || value === undefined;
+    case "not_null":
+      return value !== null && value !== undefined;
+    default:
+      throw new Error(`The fake door does not read "${where.op}" yet.`);
+  }
+}
+
+/** The sample writes two waiting states and one past one the server stores otherwise (CONTRACT S8). */
+const STORED_STATE: Readonly<Record<string, string>> = { hr: "pending", change: "approved", taken: "approved" };
+const moment = (at: string | null): string | null => (at === null ? null : `${at}:00Z`);
 
 export class FakeDoor implements DeskDoor {
   readonly leave: LeaveDoor;
@@ -119,8 +150,24 @@ export class FakeDoor implements DeskDoor {
       positions: () => w.positions.map((p) => ({ id: p.id, name: p.name, department_id: p["department"] })),
       leave_types: () => w.types.map((t) => ({ id: t.id, code: t.id, name: t.name, short_name: t["short"], icon: t["icon"], color: t["color"], kind: t["kind"], visibility: t.visibility, asks_reason: t["reasonField"] })),
       settings: () => [{ id: 1, company_name: w.company.name, away_scope: "team" }],
+      leave_requests: () =>
+        w.requests.map((r) => ({ id: r.code, number: Number(r.code.slice(3)), employee_id: r.person, leave_type_id: r.type, first_day: r.from, last_day: r.to, first_part: r.firstPart, last_part: r.lastPart, status: STORED_STATE[r.state] ?? r.state, step: r.step, units: r.units, proposal_first_day: r.state === "change" ? r.from : null, proposal_last_day: r.state === "change" ? r.to : null, asked_at: moment(r.asked), updated_at: moment(r.asked) })),
+      // The engine does not send `told` yet (progress-e, Not proved). The sample's one report went to the manager (P1a-F21).
+      request_events: () => w.requests.flatMap((r) => r.events.map((e, index) => ({ id: `${r.code}:${String(index)}`, request_id: r.code, kind: e.kind === "reported" ? "sick-reported" : e.kind, at: moment(e.at), data: e.kind === "reported" ? { units: r.units, told: ["manager"] } : {} }))),
+      expiry_notices: () =>
+        w.notices.map((n) => ({ id: n.id, employee_id: n.person, person_user_id: `user-${n.person}`, leave_type_id: "annual", source_year: n.year, kind: n.kind, generation: 1, at_risk: n.atRisk, carry_units: n.carryUnits, carry_until: n.carryUntil, text: n.text, language: n.language, sent_at: moment(n.sentAt), seen_at: moment(n.seenAt) })),
+      handbook: () => w.handbook.map((h) => ({ id: h.id, slug: h.id, title: h.title })),
+      handbook_versions: () => w.handbook.flatMap((h) => h.versions.map((v) => ({ id: `${h.id}:${String(v.v)}`, handbook_id: h.id, version: v.v, summary: v.summary, state: "published", published_on: v.on }))),
+      // A receipt row per person IS the audience (AP-20). The workshop's rules are for the workshop (comp 1738).
+      read_receipts: () => w.handbook.flatMap((h) => h.versions.flatMap((v) => w.people.filter((p) => h.id !== "workshop-safety" || p.dept === "workshop").map((p) => ({ id: `${h.id}:${String(v.v)}:${p.id}`, version_id: `${h.id}:${String(v.v)}`, employee_id: p.id, state: v.readBy.includes(p.id) ? "read" : "unread" })))),
+      employment_terms: () => w.people.flatMap((p) => p.terms.map((term, index) => ({ id: `${p.id}:${String(index)}`, employee_id: p.id, valid_from: term.from, valid_to: term.to, pattern_id: term.pattern, share: (term as { share?: number }).share ?? 1000 }))),
+      work_patterns: () => w.patterns.map((p) => ({ id: p.id, name: p["name"], share: p["share"], weeks: 1 })),
+      pattern_days: () => w.patterns.flatMap((p) => p.days.map((day) => ({ id: `${p.id}:${day}`, pattern_id: p.id, week: 1, weekday: day }))),
+      checklists: () => w.checklists.map((c) => ({ id: c.id, employee_id: c.person, kind: c.kind, anchor_date: c.starts, buddy_id: c.buddy })),
+      checklist_tasks: () => w.checklists.flatMap((c) => c.tasks.map((task) => ({ id: task.id, checklist_id: c.id, employee_id: c.person, group_name: task.group, title: task.label, due_on: task.due, visible_from: task.visibleFrom, done: task.done, shown: task.visibleFrom <= w.now.iso ? 1 : 0 }))),
     };
-    const rows = mapped[table]?.() ?? [];
+    const all = mapped[table]?.() ?? [];
+    const rows = query.where === undefined ? all : all.filter((row) => matches(row, query.where!));
     return Promise.resolve(query.limit === undefined ? rows : rows.slice(0, query.limit));
   }
 
