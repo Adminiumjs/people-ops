@@ -18,6 +18,9 @@ export const UPDATES_FROM = ">=0.2.0";
 
 export const STAFF_ROUTES = { home: "/" };
 
+/** The one row a new company starts with. Who sees an absence starts narrow (Q16). */
+const SEEDS = [{ table: "settings", rows: [{ away_scope: "team" }] }];
+
 export function buildManifest(): Record<string, unknown> {
   return {
     kind: "app",
@@ -41,6 +44,7 @@ export function buildManifest(): Record<string, unknown> {
     frontends: [{ side: "staff", kind: "spa", entry: "index.html", placement: "internal", routes: STAFF_ROUTES }],
     navGroups: NAV_GROUPS,
     requiredSchema: { prefixed: true, tables: TABLES },
+    seeds: SEEDS,
     pages: pages(),
     sampleData: { file: "seeds/hr.sample.json" },
   };

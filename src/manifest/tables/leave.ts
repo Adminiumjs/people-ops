@@ -17,6 +17,7 @@ import {
   LEAVE_POST_KEYED,
   LEAVE_STARTS,
   LEAVE_STATES,
+  LEAVE_TABLE_KEYS,
   LEAVE_UNIQUE_SETS,
   type LeaveColumnKind,
   type LeaveKeptKey,
@@ -204,10 +205,49 @@ for (const key of LEAVE_POST_KEYED) if (!("post_key" in LEAVE_COLUMNS[key])) thr
 
 // ── the tables ──────────────────────────────────────────────────────────────
 
+/** Each table the `leave` word names, by its key. Read through the shape's own list, so a key the engine adds can't be missed. */
+const LEAVE_REFS: Readonly<Record<string, string>> = {
+  people: "employees",
+  employment: "employment",
+  terms: "employment_terms",
+  patterns: "work_patterns",
+  patternDays: "pattern_days",
+  positions: "positions",
+  locations: "locations",
+  days: "days",
+  years: "calendar_years",
+  groups: "policy_groups",
+  types: "leave_types",
+  policies: "leave_policies",
+  blocked: "blocked_days",
+  limits: "absence_limits",
+  sick: "sick_records",
+  notes: "request_notes",
+  leaveDays: "leave_days",
+  charges: "leave_day_lots",
+  lots: "leave_lots",
+  entries: "leave_entries",
+  balances: "leave_balances",
+  events: "request_events",
+  notices: "notices",
+  covers: "covers",
+  runs: "period_runs",
+  runLines: "period_run_lines",
+  expiry: "expiry_notices",
+};
+
+/** The day Foundry's rows were written for: a sample person's figures read as of this day, for ever (S11). */
+export const SAMPLE_AS_OF = "2026-11-17";
+
 const REQUESTS: Table = {
   ref: "leave_requests",
   ...named("Leave request", "Leave requests"),
   belongs: MINE,
+  leave: {
+    version: 1,
+    tables: Object.fromEntries(LEAVE_TABLE_KEYS.map((key) => [key, LEAVE_REFS[key]])),
+    sampleAsOf: SAMPLE_AS_OF,
+  },
   indexes: [["status", "asked_at", "id"]],
   states: {
     column: "status",
@@ -256,6 +296,8 @@ export const LEAVE_TABLES: Table[] = [
     ],
   },
   kept("events", "request_events", "Request event", "Request events"),
+  // One row per person told. It holds no leave type, so whoever is told can't learn it.
+  kept("notices", "notices", "Notice", "Notices"),
   kept("leaveDays", "leave_days", "Leave day", "Leave days"),
   kept("balances", "leave_balances", "Leave balance", "Leave balances"),
   kept("lots", "leave_lots", "Leave lot", "Leave lots"),

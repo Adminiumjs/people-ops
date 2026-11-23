@@ -1318,6 +1318,38 @@
             "identity": true
           }
         ],
+        "leave": {
+          "version": 1,
+          "tables": {
+            "people": "employees",
+            "employment": "employment",
+            "terms": "employment_terms",
+            "patterns": "work_patterns",
+            "patternDays": "pattern_days",
+            "locations": "locations",
+            "days": "days",
+            "years": "calendar_years",
+            "groups": "policy_groups",
+            "types": "leave_types",
+            "policies": "leave_policies",
+            "blocked": "blocked_days",
+            "limits": "absence_limits",
+            "sick": "sick_records",
+            "notes": "request_notes",
+            "leaveDays": "leave_days",
+            "charges": "leave_day_lots",
+            "lots": "leave_lots",
+            "entries": "leave_entries",
+            "balances": "leave_balances",
+            "events": "request_events",
+            "notices": "notices",
+            "covers": "covers",
+            "runs": "period_runs",
+            "runLines": "period_run_lines",
+            "expiry": "expiry_notices"
+          },
+          "sampleAsOf": "2026-11-17"
+        },
         "indexes": [
           [
             "status",
@@ -1848,6 +1880,120 @@
             "type": "json",
             "label": {
               "en-US": "Details"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "When"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "notices",
+        "label": {
+          "en-US": "Notice"
+        },
+        "labelPlural": {
+          "en-US": "Notices"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Kind"
+            }
+          },
+          {
+            "ref": "request_id",
+            "type": "fk",
+            "references": "leave_requests",
+            "label": {
+              "en-US": "Request"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "step",
+            "type": "int",
+            "label": {
+              "en-US": "Step"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "reason",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Reason"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "post_key",
+            "type": "text",
+            "maxLength": 191,
+            "label": {
+              "en-US": "Posting key"
+            },
+            "unique": true
+          },
+          {
+            "ref": "outbox_id",
+            "type": "int",
+            "label": {
+              "en-US": "Mail"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "read_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Read"
             },
             "nullable": true
           },
@@ -3128,9 +3274,1325 @@
             "unique": true
           }
         ]
+      },
+      {
+        "ref": "asks",
+        "label": {
+          "en-US": "Correction request"
+        },
+        "labelPlural": {
+          "en-US": "Correction requests"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "states": {
+          "column": "state",
+          "initial": "open",
+          "moves": {
+            "open": [
+              "answered"
+            ],
+            "answered": [
+              "closed"
+            ],
+            "closed": []
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "about",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "About"
+            }
+          },
+          {
+            "ref": "body",
+            "type": "text",
+            "maxLength": 1000,
+            "label": {
+              "en-US": "What should change"
+            },
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "open",
+              "answered",
+              "closed"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "open",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "open": {
+                    "en-US": "Open"
+                  },
+                  "answered": {
+                    "en-US": "Answered"
+                  },
+                  "closed": {
+                    "en-US": "Closed"
+                  }
+                },
+                "tones": {
+                  "open": "warn",
+                  "answered": "info",
+                  "closed": "neutral"
+                }
+              }
+            }
+          },
+          {
+            "ref": "answer",
+            "type": "text",
+            "maxLength": 1000,
+            "label": {
+              "en-US": "Answer"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "asked_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Asked"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "answered_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Answered by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "answered"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "answered_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Answered"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "answered"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "checklist_templates",
+        "label": {
+          "en-US": "Checklist template"
+        },
+        "labelPlural": {
+          "en-US": "Checklist templates"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Name"
+            },
+            "semantic": "name",
+            "unique": true
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "joining",
+              "leaving"
+            ],
+            "label": {
+              "en-US": "For"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "joining": {
+                    "en-US": "Joining"
+                  },
+                  "leaving": {
+                    "en-US": "Leaving"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "template_tasks",
+        "label": {
+          "en-US": "Template task"
+        },
+        "labelPlural": {
+          "en-US": "Template tasks"
+        },
+        "keyField": "title",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "template_id",
+            "type": "fk",
+            "references": "checklist_templates",
+            "label": {
+              "en-US": "Template"
+            }
+          },
+          {
+            "ref": "group_name",
+            "type": "text",
+            "maxLength": 60,
+            "label": {
+              "en-US": "Group"
+            }
+          },
+          {
+            "ref": "title",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Task"
+            }
+          },
+          {
+            "ref": "assignee_role",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Who does it"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "position",
+            "type": "int",
+            "label": {
+              "en-US": "Order"
+            },
+            "default": 0
+          },
+          {
+            "ref": "offset_days",
+            "type": "int",
+            "label": {
+              "en-US": "Days from the date"
+            },
+            "default": 0
+          },
+          {
+            "ref": "visible_offset_days",
+            "type": "int",
+            "label": {
+              "en-US": "Shown from, in days from the date"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "checklists",
+        "label": {
+          "en-US": "Checklist"
+        },
+        "labelPlural": {
+          "en-US": "Checklists"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "template_id",
+            "type": "fk",
+            "references": "checklist_templates",
+            "label": {
+              "en-US": "Template"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "joining",
+              "leaving"
+            ],
+            "label": {
+              "en-US": "For"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "joining": {
+                    "en-US": "Joining"
+                  },
+                  "leaving": {
+                    "en-US": "Leaving"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "anchor_date",
+            "type": "date",
+            "label": {
+              "en-US": "Start or last day"
+            }
+          },
+          {
+            "ref": "buddy_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Buddy"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "announced",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Announced"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "checklist_tasks",
+        "label": {
+          "en-US": "Checklist task"
+        },
+        "labelPlural": {
+          "en-US": "Checklist tasks"
+        },
+        "keyField": "title",
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "checklist_id",
+            "type": "fk",
+            "references": "checklists",
+            "label": {
+              "en-US": "Checklist"
+            }
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "checklist_id",
+                "from": "employee_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "group_name",
+            "type": "text",
+            "maxLength": 60,
+            "label": {
+              "en-US": "Group"
+            }
+          },
+          {
+            "ref": "title",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Task"
+            }
+          },
+          {
+            "ref": "position",
+            "type": "int",
+            "label": {
+              "en-US": "Order"
+            },
+            "default": 0
+          },
+          {
+            "ref": "assignee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Who does it"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "assignee_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Assignee's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "assignee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "done",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Done"
+            }
+          },
+          {
+            "ref": "done_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Done at"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "done",
+                  "values": [
+                    true
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "done_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Done by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": {
+                  "column": "done",
+                  "values": [
+                    true
+                  ]
+                },
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "documents",
+        "label": {
+          "en-US": "Document"
+        },
+        "labelPlural": {
+          "en-US": "Documents"
+        },
+        "keyField": "title",
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "title",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Title"
+            },
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "contract",
+              "certificate",
+              "form",
+              "letter"
+            ],
+            "label": {
+              "en-US": "Kind"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "contract": {
+                    "en-US": "Contract"
+                  },
+                  "certificate": {
+                    "en-US": "Certificate"
+                  },
+                  "form": {
+                    "en-US": "Form"
+                  },
+                  "letter": {
+                    "en-US": "Letter"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "file",
+            "type": "text",
+            "maxLength": 255,
+            "label": {
+              "en-US": "File"
+            },
+            "nullable": true,
+            "rules": {
+              "file": {
+                "accept": [
+                  "pdf",
+                  "png",
+                  "jpeg",
+                  "webp",
+                  "office",
+                  "text"
+                ],
+                "maxBytes": 26214400
+              }
+            }
+          },
+          {
+            "ref": "added_on",
+            "type": "date",
+            "label": {
+              "en-US": "Added"
+            }
+          },
+          {
+            "ref": "expires_on",
+            "type": "date",
+            "label": {
+              "en-US": "Expires"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "confidential_documents",
+        "label": {
+          "en-US": "Confidential document"
+        },
+        "labelPlural": {
+          "en-US": "Confidential documents"
+        },
+        "keyField": "title",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "title",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Title"
+            },
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "right-to-work",
+              "medical-letter"
+            ],
+            "label": {
+              "en-US": "Kind"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "right-to-work": {
+                    "en-US": "Right to work"
+                  },
+                  "medical-letter": {
+                    "en-US": "Medical letter"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "file",
+            "type": "text",
+            "maxLength": 255,
+            "label": {
+              "en-US": "File"
+            },
+            "nullable": true,
+            "rules": {
+              "file": {
+                "accept": [
+                  "pdf",
+                  "png",
+                  "jpeg",
+                  "webp",
+                  "office",
+                  "text"
+                ],
+                "maxBytes": 26214400
+              }
+            }
+          },
+          {
+            "ref": "added_on",
+            "type": "date",
+            "label": {
+              "en-US": "Added"
+            }
+          },
+          {
+            "ref": "expires_on",
+            "type": "date",
+            "label": {
+              "en-US": "Expires"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "handbook",
+        "label": {
+          "en-US": "Policy"
+        },
+        "labelPlural": {
+          "en-US": "Policies"
+        },
+        "keyField": "title",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "slug",
+            "type": "text",
+            "maxLength": 60,
+            "label": {
+              "en-US": "Short key"
+            },
+            "unique": true
+          },
+          {
+            "ref": "title",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Title"
+            },
+            "semantic": "name"
+          }
+        ]
+      },
+      {
+        "ref": "handbook_versions",
+        "label": {
+          "en-US": "Policy version"
+        },
+        "labelPlural": {
+          "en-US": "Policy versions"
+        },
+        "unique": [
+          [
+            "handbook_id",
+            "version"
+          ]
+        ],
+        "states": {
+          "column": "state",
+          "initial": "draft",
+          "moves": {
+            "draft": [
+              "published"
+            ],
+            "published": []
+          }
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "handbook_id",
+            "type": "fk",
+            "references": "handbook",
+            "label": {
+              "en-US": "Policy"
+            }
+          },
+          {
+            "ref": "version",
+            "type": "int",
+            "label": {
+              "en-US": "Version"
+            }
+          },
+          {
+            "ref": "summary",
+            "type": "text",
+            "maxLength": 300,
+            "label": {
+              "en-US": "What changed"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "file",
+            "type": "text",
+            "maxLength": 255,
+            "label": {
+              "en-US": "File"
+            },
+            "nullable": true,
+            "rules": {
+              "file": {
+                "accept": [
+                  "pdf",
+                  "png",
+                  "jpeg",
+                  "webp",
+                  "office",
+                  "text"
+                ],
+                "maxBytes": 26214400
+              }
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "draft",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "draft": {
+                    "en-US": "Draft"
+                  },
+                  "published": {
+                    "en-US": "Published"
+                  }
+                },
+                "tones": {
+                  "draft": "neutral",
+                  "published": "pos"
+                }
+              }
+            }
+          },
+          {
+            "ref": "published_on",
+            "type": "date",
+            "label": {
+              "en-US": "Published"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "today",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "published"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "read_receipts",
+        "label": {
+          "en-US": "Read receipt"
+        },
+        "labelPlural": {
+          "en-US": "Read receipts"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "unique": [
+          [
+            "version_id",
+            "employee_id"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "version_id",
+            "type": "fk",
+            "references": "handbook_versions",
+            "label": {
+              "en-US": "Policy version"
+            }
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "outbox",
+        "label": {
+          "en-US": "E-mail"
+        },
+        "labelPlural": {
+          "en-US": "E-mails"
+        },
+        "keyField": "kind",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "kind",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Kind"
+            }
+          },
+          {
+            "ref": "status",
+            "type": "enum",
+            "enum": [
+              "queued",
+              "sent",
+              "failed",
+              "skipped"
+            ],
+            "label": {
+              "en-US": "Status"
+            },
+            "default": "queued",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "queued": {
+                    "en-US": "Going out"
+                  },
+                  "sent": {
+                    "en-US": "Sent"
+                  },
+                  "failed": {
+                    "en-US": "Not sent"
+                  },
+                  "skipped": {
+                    "en-US": "Skipped"
+                  }
+                },
+                "tones": {
+                  "queued": "info",
+                  "sent": "pos",
+                  "failed": "danger",
+                  "skipped": "neutral"
+                }
+              }
+            }
+          },
+          {
+            "ref": "to_address",
+            "type": "text",
+            "maxLength": 254,
+            "label": {
+              "en-US": "Sent to"
+            },
+            "nullable": true,
+            "semantic": "email"
+          },
+          {
+            "ref": "language",
+            "type": "text",
+            "maxLength": 16,
+            "label": {
+              "en-US": "Language"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "notice_id",
+            "type": "fk",
+            "references": "notices",
+            "label": {
+              "en-US": "Notice"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "request_id",
+            "type": "fk",
+            "references": "leave_requests",
+            "label": {
+              "en-US": "Request"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "due_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Due"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "created_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Created"
+            },
+            "nullable": true,
+            "role": "created_at",
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "sent_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Sent"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "error",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "What went wrong"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "repeat_key",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Resend key"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "skip_reason",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Why it was skipped"
+            },
+            "nullable": true
+          }
+        ]
+      },
+      {
+        "ref": "settings",
+        "label": {
+          "en-US": "Settings"
+        },
+        "labelPlural": {
+          "en-US": "Settings"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "company_name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Company name"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "reply_to",
+            "type": "text",
+            "maxLength": 254,
+            "label": {
+              "en-US": "Reply-to address"
+            },
+            "nullable": true,
+            "semantic": "email"
+          },
+          {
+            "ref": "help_line",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "Who to ask for help"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "default_language",
+            "type": "enum",
+            "enum": [
+              "en-US",
+              "de-DE",
+              "fr-FR",
+              "da-DK",
+              "cs-CZ",
+              "ar-EG",
+              "zh-CN",
+              "zh-TW"
+            ],
+            "label": {
+              "en-US": "Default language"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "en-US": {
+                    "en-US": "en-US"
+                  },
+                  "de-DE": {
+                    "en-US": "de-DE"
+                  },
+                  "fr-FR": {
+                    "en-US": "fr-FR"
+                  },
+                  "da-DK": {
+                    "en-US": "da-DK"
+                  },
+                  "cs-CZ": {
+                    "en-US": "cs-CZ"
+                  },
+                  "ar-EG": {
+                    "en-US": "ar-EG"
+                  },
+                  "zh-CN": {
+                    "en-US": "zh-CN"
+                  },
+                  "zh-TW": {
+                    "en-US": "zh-TW"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "away_scope",
+            "type": "enum",
+            "enum": [
+              "team",
+              "everyone"
+            ],
+            "label": {
+              "en-US": "Who sees that a colleague is away"
+            },
+            "default": "team",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "team": {
+                    "en-US": "Same team or location"
+                  },
+                  "everyone": {
+                    "en-US": "Everyone"
+                  }
+                }
+              }
+            }
+          }
+        ]
       }
     ]
   },
+  "seeds": [
+    {
+      "table": "settings",
+      "rows": [
+        {
+          "away_scope": "team"
+        }
+      ]
+    }
+  ],
   "pages": [
     {
       "ref": "hr-departments",
