@@ -6,7 +6,7 @@
 import { Fragment, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { useI18n } from "../../../i18n/index.tsx";
-import { useEnv, useRun } from "../../env.tsx";
+import { useRun } from "../../env.tsx";
 import { useFmt } from "../../format.ts";
 import { useDeskT, type DeskKey } from "../../i18n/index.ts";
 import { say, toast } from "../../store.ts";
@@ -171,7 +171,6 @@ export function NoticeCard({ notice, seenOn, busy, onBook, onSeen }: { notice: N
 }
 
 export function NeedsSection({ policies, notices, clear, onPolicy, onBook }: { policies: readonly PolicyToRead[]; notices: readonly NoticeView[]; clear: boolean; onPolicy: () => void; onBook: () => void }) {
-  const { door } = useEnv();
   const t = useDeskT();
   const fmt = useFmt();
   const { busy, run } = useRun();
@@ -181,16 +180,16 @@ export function NeedsSection({ policies, notices, clear, onPolicy, onBook }: { p
   const [seen, setSeen] = useState<Readonly<Record<string, number>>>({});
 
   const onSeen = async (notice: NoticeView) => {
-    const outcome = await run((d) => pressSeen(d, notice));
-    if (outcome === "seen") {
-      const at = door.now();
+    const pressed = await run((d) => pressSeen(d, notice));
+    if (pressed?.outcome === "seen") {
+      const { at } = pressed;
       setSeen((held) => ({ ...held, [String(notice.id)]: at }));
       say(t("home.notice.seenDone", { date: fmt.dayNear(at) }));
-    } else if (outcome === "dismissed") {
+    } else if (pressed?.outcome === "dismissed") {
       // The card is gone, so focus moves to what is still there.
       heading.current?.focus();
       say(t("home.notice.dismissed"));
-    } else if (outcome === "refused") {
+    } else if (pressed?.outcome === "refused") {
       toast(t("home.notice.notSaved"), "danger");
     }
   };

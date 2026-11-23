@@ -158,7 +158,7 @@ describe("the notice (BN-07, P1a-F2, F3, F4)", () => {
   it("a due reminder's button writes nothing to the server", async () => {
     const expirySeen = vi.fn();
     const notice: NoticeView = { sent: false, id: "n1", year: 2026, left: 3000, until: null };
-    expect(await pressSeen({ leave: { expirySeen } as unknown as DeskDoor["leave"] }, notice)).toBe("dismissed");
+    expect(await pressSeen({ leave: { expirySeen } as unknown as DeskDoor["leave"] }, notice)).toEqual({ outcome: "dismissed" });
     expect(expirySeen).not.toHaveBeenCalled();
     expect(useDesk.getState().dismissed).toEqual(["n1"]);
     expect(noticesToShow([dueRow()], standing(), useDesk.getState().dismissed)).toEqual([]);
@@ -169,9 +169,9 @@ describe("the notice (BN-07, P1a-F2, F3, F4)", () => {
   });
 
   it("a sent notice's button records it on the server, once, by its id", async () => {
-    const expirySeen = vi.fn().mockResolvedValue({ ok: true, value: null });
+    const expirySeen = vi.fn().mockResolvedValue({ ok: true, value: { id: "n9", seen_at: "2026-09-02T09:15:00.000Z" } });
     const notice: NoticeView = { sent: true, id: "n9", year: 2026, text: "x", language: "en", sentAt: "2026-09-01T08:30:00Z" };
-    expect(await pressSeen({ leave: { expirySeen } as unknown as DeskDoor["leave"] }, notice)).toBe("seen");
+    expect(await pressSeen({ leave: { expirySeen } as unknown as DeskDoor["leave"] }, notice)).toEqual({ outcome: "seen", at: Date.parse("2026-09-02T09:15:00.000Z") });
     expect(expirySeen).toHaveBeenCalledTimes(1);
     expect(expirySeen).toHaveBeenCalledWith("n9");
     expect(useDesk.getState().dismissed).toEqual([]);
@@ -180,7 +180,7 @@ describe("the notice (BN-07, P1a-F2, F3, F4)", () => {
   it("says so when the server refuses", async () => {
     const expirySeen = vi.fn().mockResolvedValue({ ok: false, refusal: { code: "FORBIDDEN", wireCode: "FORBIDDEN", status: 403, message: "", details: {} } });
     const notice: NoticeView = { sent: true, id: "n9", year: 2026, text: "x", language: "en", sentAt: "2026-09-01T08:30:00Z" };
-    expect(await pressSeen({ leave: { expirySeen } as unknown as DeskDoor["leave"] }, notice)).toBe("refused");
+    expect(await pressSeen({ leave: { expirySeen } as unknown as DeskDoor["leave"] }, notice)).toEqual({ outcome: "refused" });
   });
 });
 
@@ -265,10 +265,10 @@ describe("who is away (BN-01, D5, R1)", () => {
 });
 
 describe("off sick today (E11, P1a-F21)", () => {
-  it("finds Felix's report and who the server says was told", async () => {
+  it("finds Felix's report, and claims nobody was told: the engine's event holds no `told`", async () => {
     const mine = await readMine(door("felix"), "felix", TODAY);
     expect(mine.sick?.id).toBe("LR-1454");
-    expect(mine.told).toBe("manager");
+    expect(mine.told).toBeNull();
   });
 
   it("nobody else is off sick", async () => {

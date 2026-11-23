@@ -11,10 +11,14 @@
  * `away` is the one colleague read: a name, "Away" and the days. Its type holds
  * no leave type and no return date, because the server sends neither (D5, R1).
  *
- * ON THE ENGINE NOW: `state`, the dry-run and the single create, whose shapes
- * are copied from its route schemas. Every other route is written to leave.md
- * and held by the typed fake until lane A lands C24-C35. None of this has run
- * against a live engine yet.
+ * ON THE ENGINE (`3bedb26c7`): `state`, the dry-run, the single create and every
+ * employee verb below, matched to `routes/leave/index.ts` and proved by
+ * `contract/desk-verbs.contract.test.ts`. NOT ON IT YET: `away` and the covers,
+ * still written to leave.md §3.4 and held by the typed fake until A8 lands.
+ *
+ * A STALE `seen` IS ONE OUTCOME. The engine answers 409 with `LEAVE_MOVED` when
+ * a verb judges it and `STATE_MOVE_REFUSED` when the row's state guard does, so
+ * both arrive here as `code: "LEAVE_MOVED"`, with `wireCode` saying which.
  */
 import type { AwayAnswer } from "../leave-core/away.ts";
 import type { Table } from "./door.ts";
@@ -79,13 +83,31 @@ export interface LeaveQuote {
   refusal: LeaveQuoteRefusal | null;
 }
 
-/** What every verb answers: the row's fixed card. A field the person may not see is absent. */
+/** What every move answers, whoever asks: the row's fixed card. It holds no type (`cardReply` in the leave routes). */
 export interface LeaveCard {
-  id: Id;
+  id: string;
   status: LeaveState;
-  step?: number | null;
-  updated_at?: string;
-  [field: string]: unknown;
+  step: number | null;
+  first_day: string | null;
+  last_day: string | null;
+  first_part: string | null;
+  last_part: string | null;
+  units: number;
+  proposal_first_day: string | null;
+  proposal_last_day: string | null;
+  updated_at: string | null;
+}
+
+/** `notices/:id/read`: when it was read. Asked again, the first time. */
+export interface LeaveNoticeRead {
+  id: string;
+  read_at: string;
+}
+
+/** `expiry/:id/seen`: when it was seen. Asked again, the first time. */
+export interface LeaveExpirySeen {
+  id: string;
+  seen_at: string;
 }
 
 /** A cover, as the door stores it. */
@@ -99,31 +121,38 @@ export interface LeaveCover {
 
 // ── refusals ────────────────────────────────────────────────────────────────
 
-const MOVED = ["LEAVE_MOVED", "ROW_CHANGED", "STATE_MOVE_REFUSED", "WRITE_CONFLICT"] as const;
-const DOOR = ["LEAVE_DOOR_ONLY", "LEAVE_SAMPLE_PERSON", "NOT_FOUND", "FORBIDDEN"] as const;
+/** Every route that takes a person's request: it isn't there, isn't theirs, is a sample person's, or is locked this moment. */
+const ROUTE = ["NOT_FOUND", "FORBIDDEN", "LEAVE_SAMPLE_PERSON", "WRITE_CONFLICT"] as const;
+/** A move of one request. `LEAVE_MOVED` stands for both stale-`seen` codes (see `LOOK_AGAIN`). */
+const MOVE = [...ROUTE, "LEAVE_MOVED", "LEAVE_NOT_DECIDER"] as const;
 const JUDGED = ["LEAVE_OVERLAP", "LEAVE_LIMIT", "LEAVE_SHORT", "LEAVE_BLOCKED", "LEAVE_NOTHING_TO_BOOK", "LEAVE_CALENDAR_UNCONFIRMED"] as const;
 
-/** The codes each verb can be refused with (leave.md §3.0, §3.3, §3.4). */
+/** The two answers to a stale `seen`. Callers get one outcome for them. */
+const LOOK_AGAIN: readonly string[] = ["LEAVE_MOVED", "STATE_MOVE_REFUSED"];
+
+/** The codes each verb can be refused with, as the engine's routes and verbs answer them at `3bedb26c7`. */
 export const REFUSALS = {
-  request: [...DOOR, ...MOVED, ...JUDGED],
-  cancel: [...DOOR, ...MOVED],
-  changeAsk: [...DOOR, ...MOVED, ...JUDGED],
-  backEarlyAsk: [...DOOR, ...MOVED],
-  /** A report always lands: only the door itself, or a retry in flight, stops it. */
-  sick: [...DOOR, "WRITE_CONFLICT"],
-  sickExtend: [...DOOR, ...MOVED],
-  sickEnd: [...DOOR, ...MOVED],
-  noticeRead: ["NOT_FOUND", "FORBIDDEN"],
+  request: [...ROUTE, "LEAVE_DOOR_ONLY", "VALIDATION_FAILED", ...JUDGED],
+  cancel: MOVE,
+  /** Holds no days, so only the count can refuse it. Overlap, limit and balance are judged when it is decided. */
+  changeAsk: [...MOVE, "VALIDATION_FAILED", "LEAVE_CALENDAR_UNCONFIRMED", "LEAVE_NOTHING_TO_BOOK"],
+  backEarlyAsk: [...MOVE, "VALIDATION_FAILED"],
+  /** A report always lands, unless that day is already a sick day or hasn't come. */
+  sick: [...ROUTE, "LEAVE_OVERLAP", "VALIDATION_FAILED"],
+  sickExtend: [...MOVE, "LEAVE_OVERLAP", "VALIDATION_FAILED"],
+  sickEnd: [...MOVE, "VALIDATION_FAILED"],
+  noticeRead: ["NOT_FOUND", "FORBIDDEN", "LEAVE_SAMPLE_PERSON"],
   /** `seen_at` lands only on a sent notice (BN-07). */
-  expirySeen: ["NOT_FOUND", "FORBIDDEN", "LEAVE_MOVED"],
-  coverSet: [...DOOR, "WRITE_CONFLICT"],
+  expirySeen: ["NOT_FOUND", "FORBIDDEN", "LEAVE_SAMPLE_PERSON", "LEAVE_NOT_SENT"],
+  /** Written to leave.md §3.4; not on the engine yet. */
+  coverSet: ["LEAVE_DOOR_ONLY", "LEAVE_SAMPLE_PERSON", "NOT_FOUND", "FORBIDDEN", "WRITE_CONFLICT"],
   coverRemove: ["NOT_FOUND", "FORBIDDEN", "WRITE_CONFLICT"],
 } as const;
 
 type CodesOf<V extends keyof typeof REFUSALS> = (typeof REFUSALS)[V][number];
 
 export type RequestRefusalCode = CodesOf<"request">;
-export type QuoteRefusalCode = (typeof JUDGED)[number] | "LEAVE_SAMPLE_PERSON";
+export type QuoteRefusalCode = (typeof JUDGED)[number] | "LEAVE_SAMPLE_PERSON" | "VALIDATION_FAILED";
 export type CancelRefusalCode = CodesOf<"cancel">;
 export type ChangeAskRefusalCode = CodesOf<"changeAsk">;
 export type BackEarlyAskRefusalCode = CodesOf<"backEarlyAsk">;
@@ -152,10 +181,10 @@ export type LeaveResult<T, C extends string> = { ok: true; value: T } | { ok: fa
 
 // ── inputs ──────────────────────────────────────────────────────────────────
 
-/** What the row saw: a request that moved on since is refused (409). */
+/** What the row saw: a request that moved on since is refused (409). A row with no `updated_at` is held to its status alone. */
 export interface LeaveSeen {
   status: string;
-  updated_at: string;
+  updated_at: string | null;
 }
 
 /** The columns of a request the person fills in. The state, count and step are never sent. */
@@ -205,8 +234,8 @@ export interface LeaveDoor {
   sick(report: SickReport): Promise<LeaveResult<LeaveCard, SickRefusalCode>>;
   sickExtend(id: Id, day: string, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, SickExtendRefusalCode>>;
   sickEnd(id: Id, day: string, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, SickEndRefusalCode>>;
-  noticeRead(id: Id): Promise<LeaveResult<null, NoticeReadRefusalCode>>;
-  expirySeen(id: Id): Promise<LeaveResult<null, ExpirySeenRefusalCode>>;
+  noticeRead(id: Id): Promise<LeaveResult<LeaveNoticeRead, NoticeReadRefusalCode>>;
+  expirySeen(id: Id): Promise<LeaveResult<LeaveExpirySeen, ExpirySeenRefusalCode>>;
   /** Who is away in a window, as this viewer may be told. */
   away(from: string, to: string): Promise<AwayAnswer>;
   coverSet(cover: CoverInput): Promise<LeaveResult<LeaveCover, CoverSetRefusalCode>>;
@@ -234,8 +263,9 @@ async function refusable<T, V extends keyof typeof REFUSALS>(verb: V, work: () =
     return { ok: true, value: await work() };
   } catch (error) {
     if (!isRefusal(error) || !isApiError(error)) throw error;
-    const known = (REFUSALS[verb] as readonly string[]).includes(error.code);
-    return { ok: false, refusal: { code: known ? (error.code as CodesOf<V>) : "OTHER", wireCode: error.code, status: error.status, message: error.message, details: error.params } };
+    const said = LOOK_AGAIN.includes(error.code) ? "LEAVE_MOVED" : error.code;
+    const known = (REFUSALS[verb] as readonly string[]).includes(said);
+    return { ok: false, refusal: { code: known ? (said as CodesOf<V>) : "OTHER", wireCode: error.code, status: error.status, message: error.message, details: error.params } };
   }
 }
 
@@ -282,16 +312,8 @@ export function makeLeave(wire: LeaveWire): LeaveDoor {
     sickExtend: (id, day, seen) => refusable("sickExtend", async () => card(await onRow(id, "sick/extend"), { day, seen })),
     sickEnd: (id, day, seen) => refusable("sickEnd", async () => card(await onRow(id, "sick/end"), { day, seen })),
 
-    noticeRead: (id) =>
-      refusable("noticeRead", async () => {
-        await wire.send("POST", `${await base()}/notices/${seg(String(id))}/read`);
-        return null;
-      }),
-    expirySeen: (id) =>
-      refusable("expirySeen", async () => {
-        await wire.send("POST", `${await base()}/expiry/${seg(String(id))}/seen`);
-        return null;
-      }),
+    noticeRead: (id) => refusable("noticeRead", async () => (await wire.send<{ data: LeaveNoticeRead }>("POST", `${await base()}/notices/${seg(String(id))}/read`)).data),
+    expirySeen: (id) => refusable("expirySeen", async () => (await wire.send<{ data: LeaveExpirySeen }>("POST", `${await base()}/expiry/${seg(String(id))}/seen`)).data),
 
     async away(from, to) {
       return (await wire.get<{ data: AwayAnswer }>(await onTable(`/away?from=${seg(from)}&to=${seg(to)}`))).data;

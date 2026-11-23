@@ -1,11 +1,11 @@
 /**
  * Every leave call: its method, its path, its body, and how each refusal comes
- * back. `state` and the dry-run are on the engine now; the verbs are written to
- * leave.md and proved here against the typed fake until lane A lands them.
+ * back, on the typed fake. The same client against the real routes is
+ * `contract/desk-verbs.contract.test.ts`; `away` and the covers are on the fake only.
  */
 import { describe, expect, it } from "vitest";
 
-import { makeLeave, REFUSALS, type LeaveAsk, type LeaveDoor, type LeaveQuote, type LeaveResult, type LeaveSeen } from "./leave.ts";
+import { makeLeave, REFUSALS, type LeaveAsk, type LeaveCard, type LeaveDoor, type LeaveQuote, type LeaveResult, type LeaveSeen } from "./leave.ts";
 import { FakeLeaveWire } from "./testing/fakeLeaveWire.ts";
 import { ApiError } from "./wire.ts";
 
@@ -17,7 +17,7 @@ const ask: LeaveAsk = { employee_id: 7, leave_type_id: 1, first_day: "2026-12-22
 const change = { first_day: "2026-12-22", last_day: "2026-12-23", first_part: "full" as const, last_part: "am" as const };
 const report = { first_day: "2026-11-17", first_part: "full" as const, client_key: "k-1" };
 const cover = { for_user_id: "u-jonas", cover_user_id: "u-priya", from_day: "2026-11-20", to_day: "2026-11-27" };
-const card = { id: 12, status: "approved" };
+const card: LeaveCard = { id: "12", status: "approved", step: null, first_day: "2026-12-22", last_day: "2026-12-24", first_part: "full", last_part: "full", units: 3000, proposal_first_day: null, proposal_last_day: null, updated_at: "2026-11-17T09:40:00.000Z" };
 
 const setup = () => {
   const wire = new FakeLeaveWire();
@@ -41,8 +41,8 @@ const VERBS: VerbCase[] = [
   { name: "sick", method: "POST", path: `${TABLE}/sick`, body: report, reply: { data: card }, value: card, run: (l) => l.sick(report) },
   { name: "sickExtend", method: "POST", path: `${TABLE}/12/sick/extend`, body: { day: "2026-11-18", seen }, reply: { data: card }, value: card, run: (l) => l.sickExtend(12, "2026-11-18", seen) },
   { name: "sickEnd", method: "POST", path: `${TABLE}/12/sick/end`, body: { day: "2026-11-18", seen }, reply: { data: card }, value: card, run: (l) => l.sickEnd(12, "2026-11-18", seen) },
-  { name: "noticeRead", method: "POST", path: `${LEAVE}/notices/5/read`, body: undefined, reply: {}, value: null, run: (l) => l.noticeRead(5) },
-  { name: "expirySeen", method: "POST", path: `${LEAVE}/expiry/9/seen`, body: undefined, reply: {}, value: null, run: (l) => l.expirySeen(9) },
+  { name: "noticeRead", method: "POST", path: `${LEAVE}/notices/5/read`, body: undefined, reply: { data: { id: "5", read_at: "2026-11-17T09:41:00.000Z" } }, value: { id: "5", read_at: "2026-11-17T09:41:00.000Z" }, run: (l) => l.noticeRead(5) },
+  { name: "expirySeen", method: "POST", path: `${LEAVE}/expiry/9/seen`, body: undefined, reply: { data: { id: "9", seen_at: "2026-11-17T09:41:00.000Z" } }, value: { id: "9", seen_at: "2026-11-17T09:41:00.000Z" }, run: (l) => l.expirySeen(9) },
   { name: "coverSet", method: "POST", path: `${LEAVE}/covers`, body: cover, reply: { data: { id: 3, ...cover } }, value: { id: 3, ...cover }, run: (l) => l.coverSet(cover) },
   { name: "coverRemove", method: "DELETE", path: `${LEAVE}/covers/3`, body: undefined, reply: {}, value: null, run: (l) => l.coverRemove(3) },
 ];
@@ -73,6 +73,31 @@ describe.each(VERBS)("$name", (verb) => {
     const { wire, leave } = setup();
     wire.answer(verb.method, verb.path, { refuse: { status, code: "NOPE" } });
     await expect(verb.run(leave)).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("a stale seen", () => {
+  const moves = VERBS.filter((verb) => (REFUSALS[verb.name] as readonly string[]).includes("LEAVE_MOVED"));
+
+  it("is every verb that carries a seen", () => {
+    expect(moves.map((verb) => verb.name)).toEqual(["cancel", "changeAsk", "backEarlyAsk", "sickExtend", "sickEnd"]);
+  });
+
+  describe.each(moves)("$name", (verb) => {
+    it.each(["LEAVE_MOVED", "STATE_MOVE_REFUSED"])("answers %s as the one look-again outcome", async (wireCode) => {
+      const { wire, leave } = setup();
+      wire.answer(verb.method, verb.path, { refuse: { status: 409, code: wireCode, message: "Moved." } });
+      const got = await verb.run(leave);
+      expect(got.ok === false && got.refusal.code).toBe("LEAVE_MOVED");
+      expect(got.ok === false && got.refusal.wireCode).toBe(wireCode);
+    });
+  });
+
+  it("says LEAVE_NOT_SENT by name on an unsent notice", async () => {
+    const { wire, leave } = setup();
+    wire.answer("POST", `${LEAVE}/expiry/9/seen`, { refuse: { status: 409, code: "LEAVE_NOT_SENT" } });
+    const got = await leave.expirySeen(9);
+    expect(got.ok === false && got.refusal.code).toBe("LEAVE_NOT_SENT");
   });
 });
 

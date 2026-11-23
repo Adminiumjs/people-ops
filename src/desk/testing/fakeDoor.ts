@@ -152,8 +152,8 @@ export class FakeDoor implements DeskDoor {
       settings: () => [{ id: 1, company_name: w.company.name, away_scope: "team" }],
       leave_requests: () =>
         w.requests.map((r) => ({ id: r.code, number: Number(r.code.slice(3)), employee_id: r.person, leave_type_id: r.type, first_day: r.from, last_day: r.to, first_part: r.firstPart, last_part: r.lastPart, status: STORED_STATE[r.state] ?? r.state, step: r.step, units: r.units, proposal_first_day: r.state === "change" ? r.from : null, proposal_last_day: r.state === "change" ? r.to : null, asked_at: moment(r.asked), updated_at: moment(r.asked) })),
-      // The engine does not send `told` yet (progress-e, Not proved). The sample's one report went to the manager (P1a-F21).
-      request_events: () => w.requests.flatMap((r) => r.events.map((e, index) => ({ id: `${r.code}:${String(index)}`, request_id: r.code, kind: e.kind === "reported" ? "sick-reported" : e.kind, at: moment(e.at), data: e.kind === "reported" ? { units: r.units, told: ["manager"] } : {} }))),
+      // As the engine writes it at `3bedb26c7`: `sick-reported` holds `{ units }` and no `told` (progress-e, Found 5).
+      request_events: () => w.requests.flatMap((r) => r.events.map((e, index) => ({ id: `${r.code}:${String(index)}`, request_id: r.code, kind: e.kind === "reported" ? "sick-reported" : e.kind, at: moment(e.at), data: e.kind === "reported" ? { units: r.units } : {} }))),
       expiry_notices: () =>
         w.notices.map((n) => ({ id: n.id, employee_id: n.person, person_user_id: `user-${n.person}`, leave_type_id: "annual", source_year: n.year, kind: n.kind, generation: 1, at_risk: n.atRisk, carry_units: n.carryUnits, carry_until: n.carryUntil, text: n.text, language: n.language, sent_at: moment(n.sentAt), seen_at: moment(n.seenAt) })),
       handbook: () => w.handbook.map((h) => ({ id: h.id, slug: h.id, title: h.title })),
@@ -237,8 +237,8 @@ export class FakeDoor implements DeskDoor {
       sick: () => refused(),
       sickExtend: () => refused(),
       sickEnd: () => refused(),
-      noticeRead: () => Promise.resolve(refusal("FORBIDDEN", "The preview writes nothing.")),
-      expirySeen: () => Promise.resolve(refusal("FORBIDDEN", "The preview writes nothing.")),
+      noticeRead: () => refused(),
+      expirySeen: () => refused(),
       away: (from, to) => Promise.resolve(awayFor(this.viewer.id, from, to, this.awayFacts())),
       coverSet: () => refused(),
       coverRemove: () => Promise.resolve(refusal("FORBIDDEN", "The preview writes nothing.")),

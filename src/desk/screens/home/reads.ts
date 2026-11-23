@@ -91,11 +91,12 @@ export async function readJoiner(door: DeskDoor, employeeId: Id): Promise<Joiner
  * due one nothing was sent, so nothing is recorded and the reminder only goes
  * away on this device (BN-07, P1a-F3).
  */
-export async function pressSeen(door: Pick<DeskDoor, "leave">, notice: NoticeView): Promise<"seen" | "dismissed" | "refused"> {
+export async function pressSeen(door: Pick<DeskDoor, "leave">, notice: NoticeView): Promise<{ outcome: "seen"; at: number } | { outcome: "dismissed" } | { outcome: "refused" }> {
   if (!notice.sent) {
     dismissReminder(String(notice.id));
-    return "dismissed";
+    return { outcome: "dismissed" };
   }
   const result = await door.leave.expirySeen(notice.id);
-  return result.ok ? "seen" : "refused";
+  // The server's moment: pressed twice, it is still the first time.
+  return result.ok ? { outcome: "seen", at: Date.parse(result.value.seen_at) } : { outcome: "refused" };
 }

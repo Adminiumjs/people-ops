@@ -23,11 +23,12 @@ import { readAway, readJoiner, readMine, readNeeds, readPattern, type HomeNeeds 
 /** Where the request form opens, until its own screen lands (E15). */
 const toRequest = () => go("timeoff");
 
-const MOVED_CODES: readonly string[] = ["LEAVE_MOVED", "ROW_CHANGED", "STATE_MOVE_REFUSED", "WRITE_CONFLICT"];
+/** The row moved on (both stale-`seen` codes arrive as `LEAVE_MOVED`), or someone held it this moment: read it again. */
+const looksAgain = (code: string): boolean => code === "LEAVE_MOVED" || code === "WRITE_CONFLICT";
 
 function refusalKey(code: string): DeskKey {
   if (code === "LEAVE_SAMPLE_PERSON") return "home.refused.sample";
-  return MOVED_CODES.includes(code) ? "home.refused.moved" : "shell.failed";
+  return looksAgain(code) ? "home.refused.moved" : "shell.failed";
 }
 
 export function Home() {
@@ -55,8 +56,8 @@ export function Home() {
     const result = await run((d) => d.leave.sickEnd(report.id, backTodayDay(report, today), seenOf(report)));
     if (result === undefined) return;
     if (!result.ok) {
-      toast(t(refusalKey(result.refusal.wireCode)), "danger");
-      if (MOVED_CODES.includes(result.refusal.wireCode)) mine.reload();
+      toast(t(refusalKey(result.refusal.code)), "danger");
+      if (looksAgain(result.refusal.code)) mine.reload();
       return;
     }
     // The comp adds "We've told your manager". Ending a report tells nobody, so it isn't said (P1a-F21).

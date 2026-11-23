@@ -151,7 +151,7 @@ export function backTodayDay(report: Row, today: Day): Day {
   return yesterday < first ? first : yesterday;
 }
 
-export const seenOf = (row: Row): LeaveSeen => ({ status: String(row["status"]), updated_at: text(row["updated_at"]) ?? "" });
+export const seenOf = (row: Row): LeaveSeen => ({ status: String(row["status"]), updated_at: text(row["updated_at"]) });
 
 /** Who was told of a sick report. Only the server knows (it depends on who is away); with no answer, no claim is made (P1a-F21). */
 export type ToldWho = "manager" | "hr" | null;
