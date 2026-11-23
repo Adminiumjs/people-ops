@@ -70,7 +70,6 @@ export class AdminiumDesk implements DeskDoor {
           await this.t.port.config();
           return this.t.mutate(path, method, body);
         }),
-      relation: (child, column) => this.run(() => this.t.relation(this.real(child), column)),
       shaped: (table, row) => this.shaped(table, row),
     });
   }

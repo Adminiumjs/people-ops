@@ -231,6 +231,7 @@ export class FakeDoor implements DeskDoor {
           quote?.(ask) ?? { days: "0", skipped: [], balanceBefore: null, balanceAfter: null, shortBy: null, year: null, deciders: [], refusal: { code: "LEAVE_NOTHING_TO_BOOK", message: "The preview answers no quote." } },
         ),
       request: () => refused(),
+      addNote: () => Promise.resolve(refusal("FORBIDDEN", "The preview writes nothing.")),
       cancel: () => refused(),
       changeAsk: () => refused(),
       backEarlyAsk: () => refused(),

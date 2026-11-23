@@ -163,21 +163,39 @@ describe("the single create", () => {
     expect(wire.calls[0]).toEqual({ method: "POST", path: DATA, body: { values: ask, clientKey: "key-1" } });
   });
 
-  it("carries a note as a child row, and leaves a blank one out", async () => {
-    const { wire, leave } = setup();
-    wire.answer("POST", DATA, { data: { data: { id: 44, status: "pending" } } });
-    await leave.request(ask, "key-1", "  Back for the stock take.  ");
-    await leave.request(ask, "key-2", "   ");
-    expect(wire.calls[0]?.body).toEqual({ values: ask, clientKey: "key-1", children: { "rel:request_notes.request_id": [{ values: { body: "Back for the stock take." } }] } });
-    expect(wire.calls[1]?.body).toEqual({ values: ask, clientKey: "key-2" });
-  });
-
   it.each(REFUSALS.request as readonly string[])("returns %s as a typed refusal", async (code) => {
     const { wire, leave } = setup();
     wire.answer("POST", DATA, { refuse: { status: 422, code, details: { shortBy: "1" } } });
     const got = await leave.request(ask, "key-1");
     expect(got.ok === false && got.refusal.code).toBe(code);
     expect(got.ok === false && got.refusal.details).toEqual({ shortBy: "1" });
+  });
+});
+
+describe("a note on a request", () => {
+  const NOTES = "/api/v1/data/c1/hr_request_notes";
+
+  it("is its own write, naming the request, and the create carries no rows below it", async () => {
+    const { wire, leave } = setup();
+    wire.answer("POST", DATA, { data: { data: { id: 44, status: "pending" } } });
+    wire.answer("POST", NOTES, { data: { data: { id: 3, request_id: 44, body: "Back for the stock take." } } });
+    await leave.request(ask, "key-1");
+    await expect(leave.addNote(44, "  Back for the stock take.  ")).resolves.toEqual({ ok: true, value: { id: 3, request_id: 44, body: "Back for the stock take." } });
+    expect(wire.calls[0]?.body).toEqual({ values: ask, clientKey: "key-1" });
+    expect(wire.calls[1]).toEqual({ method: "POST", path: NOTES, body: { values: { request_id: 44, body: "Back for the stock take." } } });
+  });
+
+  it("sends nothing for a blank one", async () => {
+    const { wire, leave } = setup();
+    await expect(leave.addNote(44, "   ")).resolves.toEqual({ ok: true, value: null });
+    expect(wire.calls).toEqual([]);
+  });
+
+  it.each(REFUSALS.addNote as readonly string[])("returns %s as a typed refusal", async (code) => {
+    const { wire, leave } = setup();
+    wire.answer("POST", NOTES, { refuse: { status: 403, code } });
+    const got = await leave.addNote(44, "A note.");
+    expect(got.ok === false && got.refusal.code).toBe(code);
   });
 });
 

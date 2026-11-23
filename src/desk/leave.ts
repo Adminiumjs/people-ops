@@ -133,6 +133,7 @@ const LOOK_AGAIN: readonly string[] = ["LEAVE_MOVED", "STATE_MOVE_REFUSED"];
 /** The codes each verb can be refused with, as the engine's routes and verbs answer them at `3bedb26c7`. */
 export const REFUSALS = {
   request: [...ROUTE, "LEAVE_DOOR_ONLY", "VALIDATION_FAILED", ...JUDGED],
+  addNote: ["NOT_FOUND", "FORBIDDEN", "VALIDATION_FAILED"],
   cancel: MOVE,
   /** Holds no days, so only the count can refuse it. Overlap, limit and balance are judged when it is decided. */
   changeAsk: [...MOVE, "VALIDATION_FAILED", "LEAVE_CALENDAR_UNCONFIRMED", "LEAVE_NOTHING_TO_BOOK"],
@@ -153,6 +154,7 @@ type CodesOf<V extends keyof typeof REFUSALS> = (typeof REFUSALS)[V][number];
 
 export type RequestRefusalCode = CodesOf<"request">;
 export type QuoteRefusalCode = (typeof JUDGED)[number] | "LEAVE_SAMPLE_PERSON" | "VALIDATION_FAILED";
+export type AddNoteRefusalCode = CodesOf<"addNote">;
 export type CancelRefusalCode = CodesOf<"cancel">;
 export type ChangeAskRefusalCode = CodesOf<"changeAsk">;
 export type BackEarlyAskRefusalCode = CodesOf<"backEarlyAsk">;
@@ -209,6 +211,7 @@ export interface SickReport {
   employee_id?: Id;
   first_day: string;
   first_part: LeavePart;
+  /** 22 to 64 letters, digits, `-` or `_`, as `request`'s key. */
   client_key: string;
 }
 
@@ -226,8 +229,17 @@ export interface LeaveDoor {
   state(): Promise<LeaveStanding | null>;
   /** The dry-run: writes nothing, takes no lock. A refusal is in the answer's `refusal`. */
   quote(ask: LeaveAsk): Promise<LeaveQuote>;
-  /** Sends the request. A retry with the same key answers the first row. */
-  request(ask: LeaveAsk, clientKey: string, note?: string): Promise<LeaveResult<Row, RequestRefusalCode>>;
+  /**
+   * Sends the request. A retry with the same key answers the first row. The key
+   * is 22 to 64 letters, digits, `-` or `_` (a UUID fits), or the engine refuses it.
+   */
+  request(ask: LeaveAsk, clientKey: string): Promise<LeaveResult<Row, RequestRefusalCode>>;
+  /**
+   * A note on a request already made. The engine takes no rows below a leave
+   * request, so this is its own write, after `request`: if it fails, the request
+   * still stands. Blank, nothing is sent and the answer is null.
+   */
+  addNote(requestId: Id, body: string): Promise<LeaveResult<Row | null, AddNoteRefusalCode>>;
   cancel(id: Id, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, CancelRefusalCode>>;
   changeAsk(id: Id, change: LeaveChange, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, ChangeAskRefusalCode>>;
   backEarlyAsk(id: Id, lastDay: string, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, BackEarlyAskRefusalCode>>;
@@ -249,8 +261,6 @@ export interface LeaveWire {
   table(table: Table): string;
   get<T>(path: string): Promise<T>;
   send<T>(method: "POST" | "DELETE", path: string, body?: unknown): Promise<T>;
-  /** The id the data API names a child link by, in a write's `children`. */
-  relation(child: Table, column: string): Promise<string>;
   /** A row read back in the desk's spelling. */
   shaped(table: Table, row: Row): Row;
 }
@@ -295,15 +305,20 @@ export function makeLeave(wire: LeaveWire): LeaveDoor {
       return reply.leave;
     },
 
-    request(ask, clientKey, note) {
-      return refusable("request", async () => {
-        const trimmed = note?.trim();
-        const children = trimmed === undefined || trimmed === "" ? undefined : { [await wire.relation("request_notes", "request_id")]: [{ values: { body: trimmed } }] };
-        const body = { values: { ...ask }, clientKey, ...(children === undefined ? {} : { children }) };
-        const reply = await wire.send<{ data: Row }>("POST", await data(), body);
+    request: (ask, clientKey) =>
+      refusable("request", async () => {
+        const reply = await wire.send<{ data: Row }>("POST", await data(), { values: { ...ask }, clientKey });
         return wire.shaped("leave_requests", reply.data);
-      });
-    },
+      }),
+
+    addNote: (requestId, body) =>
+      refusable("addNote", async () => {
+        const trimmed = body.trim();
+        if (trimmed === "") return null;
+        const path = `/api/v1/data/${await conn()}/${seg(wire.table("request_notes"))}`;
+        const reply = await wire.send<{ data: Row }>("POST", path, { values: { request_id: requestId, body: trimmed } });
+        return wire.shaped("request_notes", reply.data);
+      }),
 
     cancel: (id, seen) => refusable("cancel", async () => card(await onRow(id, "cancel"), { seen })),
     changeAsk: (id, change, seen) => refusable("changeAsk", async () => card(await onRow(id, "change/ask"), { ...change, seen })),

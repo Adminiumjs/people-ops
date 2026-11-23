@@ -52,9 +52,6 @@ export class FakeLeaveWire implements LeaveWire {
   send<T>(method: "POST" | "DELETE", path: string, body?: unknown): Promise<T> {
     return Promise.resolve().then(() => this.reply<T>(method, path, body));
   }
-  relation(child: Table, column: string): Promise<string> {
-    return Promise.resolve(`rel:${child}.${column}`);
-  }
   shaped(_table: Table, row: Row): Row {
     return row;
   }
