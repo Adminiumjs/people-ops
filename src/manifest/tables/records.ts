@@ -67,6 +67,7 @@ export const RECORD_TABLES: Table[] = [
     ref: "checklists",
     ...named("Checklist", "Checklists"),
     belongs: MINE,
+    // `open` is what a reader's reach reads.
     // One way: once a leaving is announced it can't be taken back. A joining list has nothing to announce.
     states: { column: "announced", initial: "no", moves: { no: ["yes"], yes: [] } },
     columns: [
@@ -78,13 +79,14 @@ export const RECORD_TABLES: Table[] = [
       date("anchor_date", "Start or last day"),
       fk("buddy_id", "employees", "Buddy", opt),
       choice("announced", "Announced", ANNOUNCED, { default: "no" }),
+      int("open", "Open to the people on it", { ...opt, rules: { formula: { if: [{ or: [{ eq: ["kind", "joining"] }, { eq: ["announced", "yes"] }] }, 1, 0] } } }),
     ],
   },
   {
     ref: "checklist_tasks",
     ...named("Checklist task", "Checklist tasks"),
     keyField: "title",
-    belongs: MINE,
+    belongs: [...MINE, { column: "assignee_user_id" }],
     // Shown from its day by a timed move, so a late timer shows less, never more (AP-8).
     states: { column: "visibility", initial: "hidden", moves: { hidden: ["visible"], visible: [] }, timed: [{ from: "hidden", to: "visible", at: { column: "visible_from", time: "00:00" } }] },
     columns: [
@@ -107,6 +109,7 @@ export const RECORD_TABLES: Table[] = [
       choice("list_kind", "For", { joining: "Joining", leaving: "Leaving" }, { ...opt, rules: { copy: { via: "checklist_id", from: "kind", mode: "always" } } }),
       // What a role's reach reads: this task's day has come, and a leaving list has been announced.
       int("shown", "Shown to the person", { ...opt, rules: { formula: SHOWN } }),
+      int("open", "Open to whoever does it", { ...opt, rules: { formula: { if: [{ or: [{ eq: ["list_kind", "joining"] }, { eq: ["announced", "yes"] }] }, 1, 0] } } }),
       bool("done", "Done", false),
       at("done_at", "Done at", { ...opt, rules: once("now", { column: "done", values: [true] }) }),
       staff("done_by", "Done by", { rules: once("user-id", { column: "done", values: [true] }) }),

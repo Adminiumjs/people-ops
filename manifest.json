@@ -766,6 +766,14 @@
             },
             "nullable": true,
             "rules": {
+              "changes": [
+                {
+                  "notBy": [
+                    "user_id"
+                  ],
+                  "notLoop": true
+                }
+              ],
               "history": "audit"
             }
           },
@@ -879,7 +887,8 @@
                 "via": "manager_id",
                 "from": "user_id",
                 "mode": "always",
-                "follow": true
+                "follow": true,
+                "clearsWithLink": true
               }
             }
           },
@@ -920,6 +929,9 @@
           {
             "column": "person_user_id",
             "identity": true
+          },
+          {
+            "via": "employee_id"
           }
         ],
         "columns": [
@@ -1270,6 +1282,9 @@
           {
             "column": "person_user_id",
             "identity": true
+          },
+          {
+            "via": "employee_id"
           }
         ],
         "unique": [
@@ -3187,6 +3202,16 @@
         "labelPlural": {
           "en-US": "Covers"
         },
+        "belongs": [
+          {
+            "column": "for_user_id",
+            "identity": true
+          },
+          {
+            "column": "cover_user_id",
+            "identity": true
+          }
+        ],
         "columns": [
           {
             "ref": "id",
@@ -3839,6 +3864,38 @@
                 }
               }
             }
+          },
+          {
+            "ref": "open",
+            "type": "int",
+            "label": {
+              "en-US": "Open to the people on it"
+            },
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "kind",
+                          "joining"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "announced",
+                          "yes"
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
           }
         ],
         "access": "named"
@@ -3856,6 +3913,9 @@
           {
             "column": "person_user_id",
             "identity": true
+          },
+          {
+            "column": "assignee_user_id"
           }
         ],
         "states": {
@@ -4183,6 +4243,38 @@
                               "yes"
                             ]
                           }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "open",
+            "type": "int",
+            "label": {
+              "en-US": "Open to whoever does it"
+            },
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "list_kind",
+                          "joining"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "announced",
+                          "yes"
                         ]
                       }
                     ]
@@ -5097,6 +5189,810 @@
       }
     }
   ],
+  "roles": [
+    {
+      "key": "starter",
+      "name": "New starter",
+      "screensOnly": true,
+      "invitedByApp": "before-start",
+      "permissions": [
+        "app:@:staff",
+        "table:@departments:read",
+        "table:@positions:read",
+        "table:@locations:read",
+        "table:@settings:read",
+        "table:@employees:read",
+        "table:@employees:read_pii",
+        "table:@employment:read",
+        "table:@employment:read_pii",
+        "table:@employment:update",
+        "table:@employee_private:read",
+        "table:@employee_private:read_pii",
+        "table:@employee_private:update",
+        "table:@employment_terms:read",
+        "table:@checklists:read",
+        "table:@checklist_tasks:read",
+        "table:@checklist_tasks:read_pii",
+        "table:@checklist_tasks:update",
+        "table:@documents:read",
+        "table:@documents:read_pii"
+      ],
+      "limits": {
+        "settings": {
+          "readable": [
+            "id",
+            "company_name",
+            "help_line",
+            "default_language"
+          ]
+        },
+        "employment": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            },
+            "update": {
+              "reach": "own"
+            }
+          },
+          "writable": [
+            "welcomed"
+          ],
+          "writableValues": {
+            "welcomed": [
+              true
+            ]
+          }
+        },
+        "employee_private": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            },
+            "update": {
+              "reach": "own"
+            }
+          },
+          "writable": [
+            "phone",
+            "personal_email",
+            "home_address",
+            "emergency_relation",
+            "emergency_phone"
+          ]
+        },
+        "employment_terms": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "checklists": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "by": "person_user_id",
+              "while": {
+                "column": "open",
+                "in": [
+                  1
+                ]
+              }
+            }
+          }
+        },
+        "checklist_tasks": {
+          "rows": {
+            "read": [
+              {
+                "reach": "own",
+                "by": "person_user_id",
+                "while": {
+                  "column": "shown",
+                  "in": [
+                    1
+                  ]
+                }
+              },
+              {
+                "reach": "own",
+                "by": "assignee_user_id",
+                "while": {
+                  "column": "open",
+                  "in": [
+                    1
+                  ]
+                }
+              }
+            ],
+            "update": {
+              "reach": "own",
+              "by": "assignee_user_id",
+              "while": {
+                "column": "open",
+                "in": [
+                  1
+                ]
+              }
+            }
+          },
+          "writable": [
+            "done"
+          ]
+        },
+        "documents": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "departments": {
+          "readable": [
+            "id",
+            "name"
+          ]
+        },
+        "employees": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          },
+          "readable": [
+            "id",
+            "name",
+            "preferred_name",
+            "work_email",
+            "position_id",
+            "location_id",
+            "manager_id",
+            "listed",
+            "tint"
+          ]
+        }
+      }
+    },
+    {
+      "key": "employee",
+      "name": "Employee",
+      "screensOnly": true,
+      "invitedByApp": "from-start",
+      "permissions": [
+        "app:@:staff",
+        "table:@departments:read",
+        "table:@positions:read",
+        "table:@locations:read",
+        "table:@settings:read",
+        "table:@employees:read",
+        "table:@employees:read_pii",
+        "table:@employment:read",
+        "table:@employment:read_pii",
+        "table:@employment:update",
+        "table:@employee_private:read",
+        "table:@employee_private:read_pii",
+        "table:@employee_private:update",
+        "table:@employment_terms:read",
+        "table:@checklists:read",
+        "table:@checklist_tasks:read",
+        "table:@checklist_tasks:read_pii",
+        "table:@checklist_tasks:update",
+        "table:@documents:read",
+        "table:@documents:read_pii",
+        "table:@work_patterns:read",
+        "table:@pattern_days:read",
+        "table:@policy_groups:read",
+        "table:@leave_types:read",
+        "table:@leave_policies:read",
+        "table:@days:read",
+        "table:@calendar_years:read",
+        "table:@handbook:read",
+        "table:@handbook_versions:read",
+        "table:@covers:read",
+        "table:@leave_requests:read",
+        "table:@request_notes:read",
+        "table:@request_events:read",
+        "table:@leave_days:read",
+        "table:@leave_day_lots:read",
+        "table:@leave_lots:read",
+        "table:@leave_entries:read",
+        "table:@leave_balances:read",
+        "table:@notices:read",
+        "table:@expiry_notices:read",
+        "table:@leave_requests:read_pii",
+        "table:@request_notes:read_pii",
+        "table:@request_events:read_pii",
+        "table:@leave_days:read_pii",
+        "table:@leave_lots:read_pii",
+        "table:@leave_entries:read_pii",
+        "table:@leave_balances:read_pii",
+        "table:@expiry_notices:read_pii",
+        "table:@leave_requests:create",
+        "table:@request_notes:create",
+        "table:@read_receipts:read",
+        "table:@read_receipts:update",
+        "table:@asks:read",
+        "table:@asks:read_pii",
+        "table:@asks:create"
+      ],
+      "limits": {
+        "settings": {
+          "readable": [
+            "id",
+            "company_name",
+            "help_line",
+            "default_language"
+          ]
+        },
+        "employment": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            },
+            "update": {
+              "reach": "own"
+            }
+          },
+          "writable": [
+            "welcomed"
+          ],
+          "writableValues": {
+            "welcomed": [
+              true
+            ]
+          }
+        },
+        "employee_private": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            },
+            "update": {
+              "reach": "own"
+            }
+          },
+          "writable": [
+            "phone",
+            "personal_email",
+            "home_address",
+            "emergency_relation",
+            "emergency_phone"
+          ]
+        },
+        "employment_terms": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "checklists": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "by": "person_user_id",
+              "while": {
+                "column": "open",
+                "in": [
+                  1
+                ]
+              }
+            }
+          }
+        },
+        "checklist_tasks": {
+          "rows": {
+            "read": [
+              {
+                "reach": "own",
+                "by": "person_user_id",
+                "while": {
+                  "column": "shown",
+                  "in": [
+                    1
+                  ]
+                }
+              },
+              {
+                "reach": "own",
+                "by": "assignee_user_id",
+                "while": {
+                  "column": "open",
+                  "in": [
+                    1
+                  ]
+                }
+              }
+            ],
+            "update": {
+              "reach": "own",
+              "by": "assignee_user_id",
+              "while": {
+                "column": "open",
+                "in": [
+                  1
+                ]
+              }
+            }
+          },
+          "writable": [
+            "done"
+          ]
+        },
+        "documents": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "employees": {
+          "rows": {
+            "read": [
+              {
+                "reach": "own"
+              },
+              {
+                "reach": "all",
+                "while": {
+                  "column": "listed",
+                  "in": [
+                    true
+                  ]
+                }
+              }
+            ]
+          },
+          "readable": [
+            "id",
+            "name",
+            "preferred_name",
+            "work_email",
+            "position_id",
+            "location_id",
+            "manager_id",
+            "listed",
+            "tint"
+          ]
+        },
+        "handbook_versions": {
+          "rows": {
+            "read": {
+              "reach": "all",
+              "while": {
+                "column": "state",
+                "in": [
+                  "published"
+                ]
+              }
+            }
+          }
+        },
+        "covers": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "leave_requests": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          },
+          "readable": [
+            "id",
+            "number",
+            "employee_id",
+            "person_user_id",
+            "leave_type_id",
+            "first_day",
+            "last_day",
+            "first_part",
+            "last_part",
+            "status",
+            "step",
+            "units",
+            "units_frozen",
+            "proposal_first_day",
+            "proposal_last_day",
+            "proposal_first_part",
+            "proposal_last_part",
+            "asked_at",
+            "updated_at"
+          ],
+          "creatable": [
+            "employee_id",
+            "leave_type_id",
+            "first_day",
+            "last_day",
+            "first_part",
+            "last_part",
+            "client_key"
+          ]
+        },
+        "request_notes": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          },
+          "creatable": [
+            "request_id",
+            "body"
+          ]
+        },
+        "request_events": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "leave_days": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "leave_day_lots": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "leave_lots": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          },
+          "readable": [
+            "id",
+            "employee_id",
+            "person_user_id",
+            "leave_type_id",
+            "balance_id",
+            "tier",
+            "source_year",
+            "usable_from",
+            "expires_on",
+            "state",
+            "amount",
+            "earn",
+            "post_key"
+          ]
+        },
+        "leave_entries": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "leave_balances": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "notices": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "expiry_notices": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          }
+        },
+        "read_receipts": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            },
+            "update": {
+              "reach": "own"
+            }
+          },
+          "writable": [
+            "state"
+          ],
+          "writableValues": {
+            "state": [
+              "read"
+            ]
+          }
+        },
+        "asks": {
+          "rows": {
+            "read": {
+              "reach": "own"
+            }
+          },
+          "creatable": [
+            "employee_id",
+            "about",
+            "body"
+          ]
+        }
+      }
+    },
+    {
+      "key": "manager",
+      "name": "Manager",
+      "screensOnly": true,
+      "followsFrom": {
+        "table": "employees",
+        "column": "manager_user_id",
+        "while": {
+          "column": "listed",
+          "in": [
+            true
+          ]
+        }
+      },
+      "permissions": [
+        "app:@:staff",
+        "table:@employment:read",
+        "table:@employment:read_pii",
+        "table:@employment_terms:read"
+      ],
+      "limits": {
+        "employment": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "employee_id",
+              "by": "manager_user_id"
+            }
+          }
+        },
+        "employment_terms": {
+          "rows": {
+            "read": {
+              "reach": "own",
+              "via": "employee_id",
+              "by": "manager_user_id"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "hr",
+      "name": "HR",
+      "screensOnly": true,
+      "permissions": [
+        "app:@:staff",
+        "people:@:manage",
+        "table:@leave_days:read",
+        "table:@leave_day_lots:read",
+        "table:@leave_lots:read",
+        "table:@leave_entries:read",
+        "table:@leave_balances:read",
+        "table:@request_events:read",
+        "table:@notices:read",
+        "table:@covers:read",
+        "table:@period_runs:read",
+        "table:@period_run_lines:read",
+        "table:@expiry_notices:read",
+        "table:@outbox:read",
+        "table:@employees:read",
+        "table:@employees:create",
+        "table:@employees:update",
+        "table:@employment:read",
+        "table:@employment:create",
+        "table:@employment:update",
+        "table:@leaving_cases:read",
+        "table:@leaving_cases:create",
+        "table:@leaving_cases:update",
+        "table:@employee_private:read",
+        "table:@employee_private:create",
+        "table:@employee_private:update",
+        "table:@employment_terms:read",
+        "table:@employment_terms:create",
+        "table:@employment_terms:update",
+        "table:@documents:read",
+        "table:@documents:create",
+        "table:@documents:update",
+        "table:@checklists:read",
+        "table:@checklists:create",
+        "table:@checklists:update",
+        "table:@checklist_tasks:read",
+        "table:@checklist_tasks:create",
+        "table:@checklist_tasks:update",
+        "table:@handbook:read",
+        "table:@handbook:create",
+        "table:@handbook:update",
+        "table:@handbook_versions:read",
+        "table:@handbook_versions:create",
+        "table:@handbook_versions:update",
+        "table:@departments:read",
+        "table:@departments:create",
+        "table:@departments:update",
+        "table:@positions:read",
+        "table:@positions:create",
+        "table:@positions:update",
+        "table:@locations:read",
+        "table:@locations:create",
+        "table:@locations:update",
+        "table:@work_patterns:read",
+        "table:@work_patterns:create",
+        "table:@work_patterns:update",
+        "table:@policy_groups:read",
+        "table:@policy_groups:create",
+        "table:@policy_groups:update",
+        "table:@leave_types:read",
+        "table:@leave_types:create",
+        "table:@leave_types:update",
+        "table:@leave_policies:read",
+        "table:@leave_policies:create",
+        "table:@leave_policies:update",
+        "table:@calendar_years:read",
+        "table:@calendar_years:create",
+        "table:@calendar_years:update",
+        "table:@sick_records:read",
+        "table:@sick_records:create",
+        "table:@sick_records:update",
+        "table:@pattern_days:read",
+        "table:@pattern_days:create",
+        "table:@pattern_days:update",
+        "table:@pattern_days:delete",
+        "table:@days:read",
+        "table:@days:create",
+        "table:@days:update",
+        "table:@days:delete",
+        "table:@blocked_days:read",
+        "table:@blocked_days:create",
+        "table:@blocked_days:update",
+        "table:@blocked_days:delete",
+        "table:@absence_limits:read",
+        "table:@absence_limits:create",
+        "table:@absence_limits:update",
+        "table:@absence_limits:delete",
+        "table:@checklist_templates:read",
+        "table:@checklist_templates:create",
+        "table:@checklist_templates:update",
+        "table:@checklist_templates:delete",
+        "table:@template_tasks:read",
+        "table:@template_tasks:create",
+        "table:@template_tasks:update",
+        "table:@template_tasks:delete",
+        "table:@leave_requests:read",
+        "table:@leave_requests:create",
+        "table:@request_notes:read",
+        "table:@request_notes:create",
+        "table:@asks:read",
+        "table:@asks:update",
+        "table:@read_receipts:read",
+        "table:@read_receipts:create",
+        "table:@settings:read",
+        "table:@settings:update",
+        "table:@employees:read_pii",
+        "table:@employment:read_pii",
+        "table:@leaving_cases:read_pii",
+        "table:@employee_private:read_pii",
+        "table:@documents:read_pii",
+        "table:@checklist_tasks:read_pii",
+        "table:@leave_requests:read_pii",
+        "table:@request_notes:read_pii",
+        "table:@request_events:read_pii",
+        "table:@leave_days:read_pii",
+        "table:@leave_lots:read_pii",
+        "table:@leave_entries:read_pii",
+        "table:@leave_balances:read_pii",
+        "table:@period_run_lines:read_pii",
+        "table:@sick_records:read_pii",
+        "table:@expiry_notices:read_pii",
+        "table:@asks:read_pii",
+        "table:@outbox:read_pii",
+        "page:@hr-departments:view"
+      ],
+      "limits": {
+        "employees": {
+          "writable": [
+            "name",
+            "preferred_name",
+            "work_email",
+            "position_id",
+            "location_id",
+            "manager_id",
+            "listed",
+            "staff_ref",
+            "tint",
+            "language"
+          ],
+          "creatable": [
+            "name",
+            "preferred_name",
+            "work_email",
+            "position_id",
+            "location_id",
+            "manager_id",
+            "listed",
+            "staff_ref",
+            "tint",
+            "language"
+          ]
+        },
+        "leave_requests": {
+          "readable": [
+            "id",
+            "number",
+            "employee_id",
+            "person_user_id",
+            "leave_type_id",
+            "first_day",
+            "last_day",
+            "first_part",
+            "last_part",
+            "status",
+            "step",
+            "units",
+            "units_frozen",
+            "proposal_first_day",
+            "proposal_last_day",
+            "proposal_first_part",
+            "proposal_last_part",
+            "asked_at",
+            "updated_at"
+          ],
+          "creatable": [
+            "employee_id",
+            "leave_type_id",
+            "first_day",
+            "last_day",
+            "first_part",
+            "last_part",
+            "client_key"
+          ]
+        },
+        "asks": {
+          "writable": [
+            "answer",
+            "state"
+          ]
+        }
+      }
+    },
+    {
+      "key": "confidential",
+      "name": "Confidential records",
+      "screensOnly": true,
+      "permissions": [
+        "app:@:staff",
+        "table:@confidential_documents:read",
+        "table:@confidential_documents:read_pii",
+        "table:@confidential_documents:create",
+        "table:@confidential_documents:update"
+      ]
+    }
+  ],
+  "staffAccounts": {
+    "table": "employees",
+    "identity": "user_id",
+    "address": "work_email",
+    "start": {
+      "table": "employment",
+      "via": "employee_id",
+      "column": "start_date"
+    },
+    "zone": {
+      "via": "location_id",
+      "table": "locations",
+      "column": "time_zone"
+    }
+  },
   "recordClasses": [
     {
       "key": "time-off",
@@ -5391,241 +6287,289 @@
       {
         "key": "arthur",
         "name": "Arthur Boone",
-        "email": "arthur.boone@foundry.example"
+        "email": "arthur.boone@foundry.example",
+        "role": "employee"
       },
       {
         "key": "jonas",
         "name": "Jonas Wilde",
-        "email": "jonas.wilde@foundry.example"
+        "email": "jonas.wilde@foundry.example",
+        "role": "employee"
       },
       {
         "key": "henrik",
         "name": "Henrik Voss",
-        "email": "henrik.voss@foundry.example"
+        "email": "henrik.voss@foundry.example",
+        "role": "employee"
       },
       {
         "key": "priya",
         "name": "Priya Nair",
-        "email": "priya.nair@foundry.example"
+        "email": "priya.nair@foundry.example",
+        "role": "hr"
       },
       {
         "key": "sam",
         "name": "Sam Whitfield",
-        "email": "sam.whitfield@foundry.example"
+        "email": "sam.whitfield@foundry.example",
+        "role": "employee"
       },
       {
         "key": "maya",
         "name": "Maya Torres",
-        "email": "maya.torres@foundry.example"
+        "email": "maya.torres@foundry.example",
+        "role": "employee"
       },
       {
         "key": "dana",
         "name": "Dana Okafor",
-        "email": "dana.okafor@foundry.example"
+        "email": "dana.okafor@foundry.example",
+        "role": "employee"
       },
       {
         "key": "iris",
         "name": "Iris Chen",
-        "email": "iris.chen@foundry.example"
+        "email": "iris.chen@foundry.example",
+        "role": "employee"
       },
       {
         "key": "leo",
         "name": "Leo Marchetti",
-        "email": "leo.marchetti@foundry.example"
+        "email": "leo.marchetti@foundry.example",
+        "role": "employee"
       },
       {
         "key": "sana",
         "name": "Sana Qureshi",
-        "email": "sana.qureshi@foundry.example"
+        "email": "sana.qureshi@foundry.example",
+        "role": "employee"
       },
       {
         "key": "felix",
         "name": "Felix Braun",
-        "email": "felix.braun@foundry.example"
+        "email": "felix.braun@foundry.example",
+        "role": "employee"
       },
       {
         "key": "wren",
         "name": "Wren Kowalski",
-        "email": "wren.kowalski@foundry.example"
+        "email": "wren.kowalski@foundry.example",
+        "role": "employee"
       },
       {
         "key": "elif",
         "name": "Elif Demir",
-        "email": "elif.demir@foundry.example"
+        "email": "elif.demir@foundry.example",
+        "role": "employee"
       },
       {
         "key": "kofi",
         "name": "Kofi Mensah",
-        "email": "kofi.mensah@foundry.example"
+        "email": "kofi.mensah@foundry.example",
+        "role": "employee"
       },
       {
         "key": "rosa",
         "name": "Rosa Delgado",
-        "email": "rosa.delgado@foundry.example"
+        "email": "rosa.delgado@foundry.example",
+        "role": "employee"
       },
       {
         "key": "jules",
         "name": "Jules Perrin",
-        "email": "jules.perrin@foundry.example"
+        "email": "jules.perrin@foundry.example",
+        "role": "employee"
       },
       {
         "key": "anya",
         "name": "Anya Sokolova",
-        "email": "anya.sokolova@foundry.example"
+        "email": "anya.sokolova@foundry.example",
+        "role": "employee"
       },
       {
         "key": "marcus",
         "name": "Marcus Reed",
-        "email": "marcus.reed@foundry.example"
+        "email": "marcus.reed@foundry.example",
+        "role": "employee"
       },
       {
         "key": "bea",
         "name": "Bea Fontaine",
-        "email": "bea.fontaine@foundry.example"
+        "email": "bea.fontaine@foundry.example",
+        "role": "employee"
       },
       {
         "key": "omar",
         "name": "Omar Haddad",
-        "email": "omar.haddad@foundry.example"
+        "email": "omar.haddad@foundry.example",
+        "role": "employee"
       },
       {
         "key": "tom",
         "name": "Tom Alvarez",
-        "email": "tom.alvarez@foundry.example"
+        "email": "tom.alvarez@foundry.example",
+        "role": "employee"
       },
       {
         "key": "grace",
         "name": "Grace Liu",
-        "email": "grace.liu@foundry.example"
+        "email": "grace.liu@foundry.example",
+        "role": "employee"
       },
       {
         "key": "nadia",
         "name": "Nadia Petrova",
-        "email": "nadia.petrova@foundry.example"
+        "email": "nadia.petrova@foundry.example",
+        "role": "employee"
       },
       {
         "key": "yuki",
         "name": "Yuki Tanaka",
-        "email": "yuki.tanaka@foundry.example"
+        "email": "yuki.tanaka@foundry.example",
+        "role": "employee"
       },
       {
         "key": "owen",
         "name": "Owen Gallagher",
-        "email": "owen.gallagher@foundry.example"
+        "email": "owen.gallagher@foundry.example",
+        "role": "employee"
       },
       {
         "key": "noa",
-        "name": "Noa Lindqvist"
+        "name": "Noa Lindqvist",
+        "role": "starter"
       },
       {
         "key": "mateusz",
         "name": "Mateusz Wrona",
-        "email": "mateusz.wrona@foundry.example"
+        "email": "mateusz.wrona@foundry.example",
+        "role": "employee"
       },
       {
         "key": "thandi",
         "name": "Thandi Mokoena",
-        "email": "thandi.mokoena@foundry.example"
+        "email": "thandi.mokoena@foundry.example",
+        "role": "employee"
       },
       {
         "key": "declan",
         "name": "Declan Furey",
-        "email": "declan.furey@foundry.example"
+        "email": "declan.furey@foundry.example",
+        "role": "employee"
       },
       {
         "key": "aisling",
         "name": "Aisling Moran",
-        "email": "aisling.moran@foundry.example"
+        "email": "aisling.moran@foundry.example",
+        "role": "employee"
       },
       {
         "key": "gethin",
         "name": "Gethin Bevan",
-        "email": "gethin.bevan@foundry.example"
+        "email": "gethin.bevan@foundry.example",
+        "role": "employee"
       },
       {
         "key": "hamid",
         "name": "Hamid Sadeghi",
-        "email": "hamid.sadeghi@foundry.example"
+        "email": "hamid.sadeghi@foundry.example",
+        "role": "employee"
       },
       {
         "key": "greta",
         "name": "Greta Köhler",
-        "email": "greta.koehler@foundry.example"
+        "email": "greta.koehler@foundry.example",
+        "role": "employee"
       },
       {
         "key": "lotte",
         "name": "Lotte Behrens",
-        "email": "lotte.behrens@foundry.example"
+        "email": "lotte.behrens@foundry.example",
+        "role": "employee"
       },
       {
         "key": "tobias",
         "name": "Tobias Harms",
-        "email": "tobias.harms@foundry.example"
+        "email": "tobias.harms@foundry.example",
+        "role": "employee"
       },
       {
         "key": "sibel",
         "name": "Sibel Aydin",
-        "email": "sibel.aydin@foundry.example"
+        "email": "sibel.aydin@foundry.example",
+        "role": "employee"
       },
       {
         "key": "luca",
         "name": "Luca Ferrante",
-        "email": "luca.ferrante@foundry.example"
+        "email": "luca.ferrante@foundry.example",
+        "role": "employee"
       },
       {
         "key": "ines",
         "name": "Ines Falk",
-        "email": "ines.falk@foundry.example"
+        "email": "ines.falk@foundry.example",
+        "role": "employee"
       },
       {
         "key": "chloe",
         "name": "Chloe Ashworth",
-        "email": "chloe.ashworth@foundry.example"
+        "email": "chloe.ashworth@foundry.example",
+        "role": "employee"
       },
       {
         "key": "piotr",
         "name": "Piotr Zielak",
-        "email": "piotr.zielak@foundry.example"
+        "email": "piotr.zielak@foundry.example",
+        "role": "employee"
       },
       {
         "key": "meera",
         "name": "Meera Kurup",
-        "email": "meera.kurup@foundry.example"
+        "email": "meera.kurup@foundry.example",
+        "role": "employee"
       },
       {
         "key": "beatriz",
         "name": "Beatriz Couto",
-        "email": "beatriz.couto@foundry.example"
+        "email": "beatriz.couto@foundry.example",
+        "role": "employee"
       },
       {
         "key": "callum",
         "name": "Callum Priestley",
-        "email": "callum.priestley@foundry.example"
+        "email": "callum.priestley@foundry.example",
+        "role": "employee"
       },
       {
         "key": "joanna",
         "name": "Joanna Thackray",
-        "email": "joanna.thackray@foundry.example"
+        "email": "joanna.thackray@foundry.example",
+        "role": "hr"
       },
       {
         "key": "adaeze",
         "name": "Adaeze Nwosu",
-        "email": "adaeze.nwosu@foundry.example"
+        "email": "adaeze.nwosu@foundry.example",
+        "role": "employee"
       },
       {
         "key": "imran",
         "name": "Imran Baig",
-        "email": "imran.baig@foundry.example"
+        "email": "imran.baig@foundry.example",
+        "role": "employee"
       },
       {
         "key": "hana",
         "name": "Hana Kolarova",
-        "email": "hana.kolarova@foundry.example"
+        "email": "hana.kolarova@foundry.example",
+        "role": "employee"
       },
       {
         "key": "mihai",
         "name": "Mihai Cernat",
-        "email": "mihai.cernat@foundry.example"
+        "email": "mihai.cernat@foundry.example",
+        "role": "employee"
       }
     ]
   }
