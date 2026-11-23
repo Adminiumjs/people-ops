@@ -97,6 +97,9 @@ export const ORG_TABLES: Table[] = [
       int("prior_service_months", "Earlier service, in months", opt),
       choice("status", "Status", { joining: "Joining", active: "Active", leaving: "Leaving", left: "Left" }, { default: "joining", tones: { joining: "info", active: "pos", leaving: "warn", left: "neutral" } }),
       mine(text("pronouns", 40, "Pronouns", opt)),
+      // The welcome shows once: the person's own tick, and the server's time.
+      bool("welcomed", "Has seen the welcome", false),
+      at("welcomed_at", "Welcomed", { ...opt, rules: { stamp: { set: "now", on: { column: "welcomed", values: [true] }, strict: true } } }),
     ],
   },
   {

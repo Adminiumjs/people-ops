@@ -38,3 +38,32 @@ describe("the tables", () => {
     for (const [key, ref] of Object.entries(word.tables)) expect(TABLES.some((t) => t.ref === ref), key).toBe(true);
   });
 });
+
+describe("the rules that need no core (AP-8, AP-20)", () => {
+  const table = (ref: string) => TABLES.find((t) => t.ref === ref)!;
+  const rules = (ref: string, name: string) => table(ref).columns.find((c) => c.ref === name)?.rules as Record<string, any>;
+
+  it("works a task's dates out from its checklist, and nobody types them", () => {
+    expect(rules("checklist_tasks", "anchor_date")["copy"]).toEqual({ via: "checklist_id", from: "anchor_date", mode: "always", follow: true });
+    for (const [name, days] of [["due_on", "offset_days"], ["visible_from", "visible_offset_days"]] as const) {
+      expect(rules("checklist_tasks", name)["stamp"].set).toEqual({ addDays: { date: "anchor_date", days } });
+      expect(rules("checklist_tasks", name)["stamp"].strict).toBe(true);
+    }
+  });
+
+  it("shows a task only once its day has come and, on a leaving list, once it is announced", () => {
+    expect(table("checklist_tasks").states?.["timed"]).toEqual([{ from: "hidden", to: "visible", at: { column: "visible_from", time: "00:00" } }]);
+    expect(rules("checklist_tasks", "announced")["copy"].follow).toBe(true);
+    expect(rules("checklist_tasks", "shown")["formula"]).toEqual({ if: [{ and: [{ eq: ["visibility", "visible"] }, { or: [{ eq: ["list_kind", "joining"] }, { eq: ["announced", "yes"] }] }] }, 1, 0] });
+  });
+
+  it("can't take an announcement or a reading back", () => {
+    expect(table("checklists").states?.["moves"]).toEqual({ no: ["yes"], yes: [] });
+    expect(table("read_receipts").states?.["moves"]).toEqual({ unread: ["read"], read: [] });
+    expect(rules("read_receipts", "read_by")["stamp"]).toMatchObject({ set: "user-id", strict: true });
+  });
+
+  it("stamps the welcome once, on the server's clock", () => {
+    expect(rules("employment", "welcomed_at")["stamp"]).toMatchObject({ set: "now", strict: true });
+  });
+});

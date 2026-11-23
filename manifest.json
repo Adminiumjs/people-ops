@@ -1002,6 +1002,34 @@
             "rules": {
               "personal": true
             }
+          },
+          {
+            "ref": "welcomed",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Has seen the welcome"
+            }
+          },
+          {
+            "ref": "welcomed_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Welcomed"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "welcomed",
+                  "values": [
+                    true
+                  ]
+                },
+                "strict": true
+              }
+            }
           }
         ]
       },
@@ -3595,6 +3623,16 @@
             "identity": true
           }
         ],
+        "states": {
+          "column": "announced",
+          "initial": "no",
+          "moves": {
+            "no": [
+              "yes"
+            ],
+            "yes": []
+          }
+        },
         "columns": [
           {
             "ref": "id",
@@ -3677,10 +3715,26 @@
           },
           {
             "ref": "announced",
-            "type": "bool",
-            "default": false,
+            "type": "enum",
+            "enum": [
+              "no",
+              "yes"
+            ],
             "label": {
               "en-US": "Announced"
+            },
+            "default": "no",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "no": {
+                    "en-US": "Not yet"
+                  },
+                  "yes": {
+                    "en-US": "Announced"
+                  }
+                }
+              }
             }
           }
         ]
@@ -3700,6 +3754,26 @@
             "identity": true
           }
         ],
+        "states": {
+          "column": "visibility",
+          "initial": "hidden",
+          "moves": {
+            "hidden": [
+              "visible"
+            ],
+            "visible": []
+          },
+          "timed": [
+            {
+              "from": "hidden",
+              "to": "visible",
+              "at": {
+                "column": "visible_from",
+                "time": "00:00"
+              }
+            }
+          ]
+        },
         "columns": [
           {
             "ref": "id",
@@ -3796,6 +3870,219 @@
                 "from": "user_id",
                 "mode": "always",
                 "follow": true
+              }
+            }
+          },
+          {
+            "ref": "offset_days",
+            "type": "int",
+            "label": {
+              "en-US": "Days from the date"
+            },
+            "default": 0
+          },
+          {
+            "ref": "visible_offset_days",
+            "type": "int",
+            "label": {
+              "en-US": "Shown from, in days from the date"
+            },
+            "default": 0
+          },
+          {
+            "ref": "anchor_date",
+            "type": "date",
+            "label": {
+              "en-US": "Start or last day"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "checklist_id",
+                "from": "anchor_date",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "due_on",
+            "type": "date",
+            "label": {
+              "en-US": "Due"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "addDays": {
+                    "date": "anchor_date",
+                    "days": "offset_days"
+                  }
+                },
+                "on": [
+                  "create",
+                  {
+                    "columns": [
+                      "anchor_date",
+                      "offset_days"
+                    ]
+                  }
+                ],
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "visible_from",
+            "type": "date",
+            "label": {
+              "en-US": "Shown from"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "addDays": {
+                    "date": "anchor_date",
+                    "days": "visible_offset_days"
+                  }
+                },
+                "on": [
+                  "create",
+                  {
+                    "columns": [
+                      "anchor_date",
+                      "visible_offset_days"
+                    ]
+                  }
+                ],
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "visibility",
+            "type": "enum",
+            "enum": [
+              "hidden",
+              "visible"
+            ],
+            "label": {
+              "en-US": "Shown yet"
+            },
+            "default": "hidden",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "hidden": {
+                    "en-US": "Not yet"
+                  },
+                  "visible": {
+                    "en-US": "Shown"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "announced",
+            "type": "enum",
+            "enum": [
+              "no",
+              "yes"
+            ],
+            "label": {
+              "en-US": "Announced"
+            },
+            "default": "no",
+            "rules": {
+              "copy": {
+                "via": "checklist_id",
+                "from": "announced",
+                "mode": "always",
+                "follow": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "no": {
+                    "en-US": "Not yet"
+                  },
+                  "yes": {
+                    "en-US": "Announced"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "list_kind",
+            "type": "enum",
+            "enum": [
+              "joining",
+              "leaving"
+            ],
+            "label": {
+              "en-US": "For"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "checklist_id",
+                "from": "kind",
+                "mode": "always"
+              },
+              "enumLabels": {
+                "labels": {
+                  "joining": {
+                    "en-US": "Joining"
+                  },
+                  "leaving": {
+                    "en-US": "Leaving"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "shown",
+            "type": "int",
+            "label": {
+              "en-US": "Shown to the person"
+            },
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "visibility",
+                          "visible"
+                        ]
+                      },
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "list_kind",
+                              "joining"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "announced",
+                              "yes"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
               }
             }
           },
@@ -4256,6 +4543,16 @@
             "employee_id"
           ]
         ],
+        "states": {
+          "column": "state",
+          "initial": "unread",
+          "moves": {
+            "unread": [
+              "read"
+            ],
+            "read": []
+          }
+        },
         "columns": [
           {
             "ref": "id",
@@ -4293,6 +4590,76 @@
                 "from": "user_id",
                 "mode": "always",
                 "follow": true
+              }
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "unread",
+              "read"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "unread",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "unread": {
+                    "en-US": "Not read"
+                  },
+                  "read": {
+                    "en-US": "Read"
+                  }
+                },
+                "tones": {
+                  "unread": "warn",
+                  "read": "pos"
+                }
+              }
+            }
+          },
+          {
+            "ref": "read_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Read"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "read"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "read_by",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Read by"
+            },
+            "rules": {
+              "staff": true,
+              "stamp": {
+                "set": "user-id",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "read"
+                  ]
+                },
+                "strict": true
               }
             }
           }

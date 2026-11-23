@@ -14,6 +14,10 @@ const file = (): Column => text("file", 255, "File", { ...opt, rules: FILE_RULE 
 const LANGUAGES = Object.fromEntries(LOCALES.map((tag) => [tag, tag]));
 const once = (set: string, on: unknown) => ({ stamp: { set, on, strict: true } });
 const onCreate = once("now", "create");
+const SHOWN = { if: [{ and: [{ eq: ["visibility", "visible"] }, { or: [{ eq: ["list_kind", "joining"] }, { eq: ["announced", "yes"] }] }] }, 1, 0] };
+const ANNOUNCED = { no: "Not yet", yes: "Announced" };
+/** A date worked out from the checklist's date. Moves when that date moves, and nobody types it. */
+const fromAnchor = (days: string) => ({ stamp: { set: { addDays: { date: "anchor_date", days } }, on: ["create", { columns: ["anchor_date", days] }], strict: true } });
 
 export const RECORD_TABLES: Table[] = [
   {
@@ -63,6 +67,8 @@ export const RECORD_TABLES: Table[] = [
     ref: "checklists",
     ...named("Checklist", "Checklists"),
     belongs: MINE,
+    // One way: once a leaving is announced it can't be taken back. A joining list has nothing to announce.
+    states: { column: "announced", initial: "no", moves: { no: ["yes"], yes: [] } },
     columns: [
       id,
       fk("employee_id", "employees", "Person"),
@@ -71,7 +77,7 @@ export const RECORD_TABLES: Table[] = [
       choice("kind", "For", { joining: "Joining", leaving: "Leaving" }),
       date("anchor_date", "Start or last day"),
       fk("buddy_id", "employees", "Buddy", opt),
-      bool("announced", "Announced", false),
+      choice("announced", "Announced", ANNOUNCED, { default: "no" }),
     ],
   },
   {
@@ -79,6 +85,8 @@ export const RECORD_TABLES: Table[] = [
     ...named("Checklist task", "Checklist tasks"),
     keyField: "title",
     belongs: MINE,
+    // Shown from its day by a timed move, so a late timer shows less, never more (AP-8).
+    states: { column: "visibility", initial: "hidden", moves: { hidden: ["visible"], visible: [] }, timed: [{ from: "hidden", to: "visible", at: { column: "visible_from", time: "00:00" } }] },
     columns: [
       id,
       fk("checklist_id", "checklists", "Checklist"),
@@ -89,6 +97,16 @@ export const RECORD_TABLES: Table[] = [
       int("position", "Order", { default: 0 }),
       fk("assignee_id", "employees", "Who does it", opt),
       staff("assignee_user_id", "Assignee's account", { rules: { copy: { via: "assignee_id", from: "user_id", mode: "always", follow: true } } }),
+      int("offset_days", "Days from the date", { default: 0 }),
+      int("visible_offset_days", "Shown from, in days from the date", { default: 0 }),
+      date("anchor_date", "Start or last day", { ...opt, rules: { copy: { via: "checklist_id", from: "anchor_date", mode: "always", follow: true } } }),
+      date("due_on", "Due", { ...opt, rules: fromAnchor("offset_days") }),
+      date("visible_from", "Shown from", { ...opt, rules: fromAnchor("visible_offset_days") }),
+      choice("visibility", "Shown yet", { hidden: "Not yet", visible: "Shown" }, { default: "hidden" }),
+      choice("announced", "Announced", ANNOUNCED, { default: "no", rules: { copy: { via: "checklist_id", from: "announced", mode: "always", follow: true } } }),
+      choice("list_kind", "For", { joining: "Joining", leaving: "Leaving" }, { ...opt, rules: { copy: { via: "checklist_id", from: "kind", mode: "always" } } }),
+      // What a role's reach reads: this task's day has come, and a leaving list has been announced.
+      int("shown", "Shown to the person", { ...opt, rules: { formula: SHOWN } }),
       bool("done", "Done", false),
       at("done_at", "Done at", { ...opt, rules: once("now", { column: "done", values: [true] }) }),
       staff("done_by", "Done by", { rules: once("user-id", { column: "done", values: [true] }) }),
@@ -150,7 +168,17 @@ export const RECORD_TABLES: Table[] = [
     ...named("Read receipt", "Read receipts"),
     belongs: MINE,
     unique: [["version_id", "employee_id"]],
-    columns: [id, fk("version_id", "handbook_versions", "Policy version"), fk("employee_id", "employees", "Person"), personOf()],
+    // A row per person is the audience (AP-20). Reading is one way, and the server says who and when.
+    states: { column: "state", initial: "unread", moves: { unread: ["read"], read: [] } },
+    columns: [
+      id,
+      fk("version_id", "handbook_versions", "Policy version"),
+      fk("employee_id", "employees", "Person"),
+      personOf(),
+      choice("state", "State", { unread: "Not read", read: "Read" }, { default: "unread", tones: { unread: "warn", read: "pos" } }),
+      at("read_at", "Read", { ...opt, rules: once("now", { column: "state", values: ["read"] }) }),
+      staff("read_by", "Read by", { rules: once("user-id", { column: "state", values: ["read"] }) }),
+    ],
   },
   {
     // One row per e-mail. T08 writes the kinds, the producers and the templates.
