@@ -24,6 +24,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AdminiumDesk } from "../desk/adminiumDesk.ts";
 import type { LeaveAsk, LeaveRefusal, LeaveResult } from "../desk/leave.ts";
 import { seenOf } from "../desk/screens/home/model.ts";
+import { mintKey, stepsOf, summaryOf, timelineOf } from "../desk/screens/request/model.ts";
+import { readDayMarks, readFormFacts, readFormQuote, sendRequest } from "../desk/screens/request/reads.ts";
 import { createSessionTransport } from "../desk/transport/sessionSource.ts";
 import { loadStaffConfig } from "../desk/transport/staffConnection.ts";
 import type { Id, Row as DeskRow } from "../desk/wire.ts";
@@ -55,9 +57,16 @@ function proofManifest(seeds: readonly unknown[] = []): string {
 }
 
 const NOTICE = { source_year: 2026, kind: "yearly", generation: 1, at_risk: 3000, carry_units: 0, text: "You have 3 days of 2026 left.", language: "en" };
+/** The expiry stand holds one person with no manager and nobody else who may decide: a sole owner, whose request is recorded (D7). */
 const EXPIRY_SEEDS = [
-  { table: "leave_types", rows: [{ "@label": "type:annual", code: "annual", name: "Annual leave", short_name: "Annual" }] },
-  { table: "employees", rows: [{ "@label": "person:me", name: "Lane E Proof", work_email: ADMIN.email }] },
+  { table: "leave_types", rows: [{ "@label": "type:annual", code: "annual", name: "Annual leave", short_name: "Annual" }, { "@label": "type:unpaid", code: "unpaid", name: "Unpaid leave", short_name: "Unpaid", kind: "tracked", needs_approval: true }] },
+  { table: "locations", rows: [{ "@label": "location:solo", name: "Solo", country: "GB", time_zone: "Europe/London" }] },
+  { table: "calendar_years", rows: [{ location_id: { "@ref": "location:solo" }, year: 2026, confirmed_at: "2025-12-01T09:00:00.000Z" }] },
+  { table: "work_patterns", rows: [{ "@label": "pattern:solo", name: "Solo week", share: 1000, weeks: 1 }] },
+  { table: "pattern_days", rows: ["mon", "tue", "wed", "thu", "fri"].map((weekday) => ({ pattern_id: { "@ref": "pattern:solo" }, week: 1, weekday, hours: 8 })) },
+  { table: "employees", rows: [{ "@label": "person:me", name: "Lane E Proof", work_email: ADMIN.email, location_id: { "@ref": "location:solo" } }] },
+  { table: "employment", rows: [{ employee_id: { "@ref": "person:me" }, start_date: "2025-01-06", status: "active" }] },
+  { table: "employment_terms", rows: [{ employee_id: { "@ref": "person:me" }, valid_from: "2025-01-06", pattern_id: { "@ref": "pattern:solo" }, share: 1000, location_id: { "@ref": "location:solo" } }] },
   {
     table: "expiry_notices",
     rows: [
@@ -278,6 +287,113 @@ describe.skipIf(why !== null)(`the desk's leave client on the real routes${why =
           expect([again.code, again.wireCode]).toEqual(["LEAVE_MOVED", "STATE_MOVE_REFUSED"]);
         }, 180_000);
 
+        describe("the Request screen's path", () => {
+          const meNow = async () => {
+            const standing = await desk.standing();
+            if (standing.state !== "linked") throw new Error("not linked");
+            return standing.me;
+          };
+
+          it("the form's facts: the types, the server's balances and the calendar's marks", async () => {
+            const person = await meNow();
+            const facts = await readFormFacts(desk, person);
+            expect(facts.types.map((o) => o.code)).toEqual(["annual", "parental", "unpaid"]);
+            const [annualOption, parentalOption] = facts.types;
+            expect(annualOption!.years.find((y) => y.year === 2026)!.left).toBeGreaterThan(0);
+            expect([parentalOption!.note, parentalOption!.discreet, parentalOption!.needsApproval]).toEqual([false, true, false]);
+            const marks = await readDayMarks(desk, person);
+            expect(marks("2026-12-25").holiday).toBe("Christmas Day");
+            expect(marks("2026-12-26").off).toBe(true);
+            expect(marks("2026-12-23")).toEqual({ holiday: null, off: false });
+          }, 120_000);
+
+          it("the live summary, and each day not counted, are the real dry-run's", async () => {
+            const person = await meNow();
+            const answer = await readFormQuote(desk, person, ask("2027-05-28", "2027-06-01"));
+            const summary = summaryOf(answer.quote);
+            // Sat, Sun and the spring bank holiday on Mon 31 May are not counted.
+            expect([summary.days, summary.canSend, summary.refused]).toEqual(["2", true, null]);
+            expect(summary.skipped.map((x) => [x.day, x.why])).toEqual([["2027-05-29", "weekend"], ["2027-05-30", "weekend"], ["2027-05-31", "holiday"]]);
+            expect(Number(summary.leaves?.after)).toBe(Number(answer.quote.balanceBefore) - 2);
+          }, 120_000);
+
+          it("across a new year: one quote, split on the server's own counts", async () => {
+            const answer = await readFormQuote(desk, await meNow(), ask("2026-12-29", "2027-01-05"));
+            expect([answer.quote.days, answer.twoYears]).toEqual(["5", true]);
+            expect(answer.split).toEqual({ a: { year: "2026", days: "3" }, b: { year: "2027", days: "2" } });
+          }, 120_000);
+
+          it("refusals arrive as data, by code", async () => {
+            const person = await meNow();
+            const made1 = await sendRequest(desk, ask("2027-06-07", "2027-06-08"), mintKey(), "");
+            expect(made1.outcome).toBe("sent");
+            const overlap = summaryOf((await readFormQuote(desk, person, ask("2027-06-08", "2027-06-09"))).quote);
+            expect(overlap.refused).toEqual({ kind: "overlap", day: "2027-06-08" });
+            const weekend = summaryOf((await readFormQuote(desk, person, ask("2027-06-12", "2027-06-13"))).quote);
+            expect([weekend.nothing, weekend.refused, weekend.canSend]).toEqual([true, null, false]);
+            expect(weekend.skipped.map((x) => x.why)).toEqual(["weekend", "weekend"]);
+            const unset = summaryOf((await readFormQuote(desk, person, ask("2031-03-03", "2031-03-04"))).quote);
+            expect(unset.refused).toEqual({ kind: "calendar", year: "2031" });
+          }, 120_000);
+
+          it("short: no Leaves line, and 'Book from' is a day the server agrees fits", async () => {
+            const person = await meNow();
+            const long = ask("2027-07-05", "2027-12-17");
+            const answer = await readFormQuote(desk, person, long);
+            const summary = summaryOf(answer.quote);
+            expect(Number(summary.short?.by)).toBeGreaterThan(0);
+            expect([summary.leaves, summary.canSend]).toEqual([null, false]);
+            expect(answer.bookFrom).not.toBeNull();
+            expect((await desk.leave.quote({ ...long, first_day: answer.bookFrom! })).refusal).toBeNull();
+          }, 120_000);
+
+          it("a blocked period refuses annual leave and never parental leave (R2)", async () => {
+            const [positions, person] = await Promise.all([stand.rows("positions"), meNow()]);
+            const department = positions.find((p) => String(p["id"]) === String(person.employee["position_id"]))!["department_id"];
+            await made("blocked_days", { department_id: department, first_day: "2027-06-14", last_day: "2027-06-15", reason: "Stock take" });
+            const blocked = summaryOf((await readFormQuote(desk, person, ask("2027-06-14", "2027-06-14"))).quote);
+            expect(blocked.refused).toEqual({ kind: "blocked", first: "2027-06-14", last: "2027-06-15", reason: "Stock take" });
+            const allowed = summaryOf((await readFormQuote(desk, person, ask("2027-06-14", "2027-06-15", parental))).quote);
+            expect([allowed.refused, allowed.days]).toEqual([null, "2"]);
+          }, 120_000);
+
+          it("sends once per key, the note as its own write, and the reply draws Sent", async () => {
+            const clientKey = mintKey();
+            const a = ask("2027-05-03", "2027-05-04");
+            const first = await sendRequest(desk, a, clientKey, "  Back for the stock take.  ");
+            if (first.outcome !== "sent") throw new Error("refused");
+            expect([first.noteSaved, first.row["status"], first.row["step"]]).toEqual([true, "pending", 1]);
+            const again = await sendRequest(desk, a, clientKey, "");
+            if (again.outcome !== "sent") throw new Error("refused");
+            expect(String(again.row.id)).toBe(String(first.row.id));
+            const notes = (await stand.rows("request_notes")).filter((n) => String(n["request_id"]) === String(first.row.id));
+            expect(notes.map((n) => n["body"])).toEqual(["Back for the stock take."]);
+            expect(timelineOf(first.row, []).map((e) => `${e.kind}:${e.what}`)).toEqual(["done:sent", "now:waitingAny", "future:booked"]);
+          }, 120_000);
+
+          it("over the threshold, the quote names an HR step and the row waits at step 1", async () => {
+            const person = await meNow();
+            const a = ask("2027-05-10", "2027-05-19");
+            const answer = await readFormQuote(desk, person, a);
+            const steps = stepsOf(answer.quote.deciders);
+            expect(steps.at(-1)).toEqual({ step: 2, userIds: [], hr: true });
+            const sent = await sendRequest(desk, a, mintKey(), "");
+            if (sent.outcome !== "sent") throw new Error("refused");
+            expect([sent.row["status"], sent.row["step"]]).toEqual(["pending", 1]);
+            expect(timelineOf(sent.row, steps).map((e) => e.what)).toEqual(["sent", "waitingAny", "next", "booked"]);
+          }, 120_000);
+
+          it("a type with no decision starts approved, and the quote names nobody", async () => {
+            const person = await meNow();
+            const a = ask("2027-08-02", "2027-08-03", parental);
+            expect((await readFormQuote(desk, person, a)).quote.deciders).toEqual([]);
+            const sent = await sendRequest(desk, a, mintKey(), "");
+            if (sent.outcome !== "sent") throw new Error("refused");
+            expect([sent.row["status"], sent.row["step"]]).toEqual(["approved", null]);
+            expect(timelineOf(sent.row, []).map((e) => e.what)).toEqual(["sent", "booked"]);
+          }, 120_000);
+        });
+
         it("a sample person is refused on every verb that names them", async () => {
           const requests = await desk.rows("leave_requests");
           const people = await desk.rows("employees");
@@ -319,6 +435,19 @@ describe.skipIf(why !== null)(`the desk's leave client on the real routes${why =
         it("the link carried the account onto the notices written before it", async () => {
           const { userId } = await deskOf(stand.staff);
           expect(notices.map((n) => n["person_user_id"])).toEqual([userId, userId]);
+        }, 120_000);
+
+        it("a sole owner's request starts recorded, with nobody named", async () => {
+          const standing = await desk.standing();
+          if (standing.state !== "linked") throw new Error("not linked");
+          const unpaid = (await stand.rows("leave_types")).find((t) => t["code"] === "unpaid")!["id"] as Id;
+          const a: LeaveAsk = { employee_id: standing.me.employee.id, leave_type_id: unpaid, first_day: "2026-12-07", last_day: "2026-12-08", first_part: "full", last_part: "full" };
+          const answer = await readFormQuote(desk, standing.me, a);
+          expect([answer.quote.refusal, answer.quote.days, answer.quote.deciders]).toEqual([null, "2", []]);
+          const sent = await sendRequest(desk, a, mintKey(), "");
+          if (sent.outcome !== "sent") throw new Error("refused");
+          expect([sent.row["status"], sent.row["step"]]).toEqual(["recorded", null]);
+          expect(timelineOf(sent.row, []).map((e) => e.what)).toEqual(["sent", "recorded"]);
         }, 120_000);
 
         it("an unsent notice answers LEAVE_NOT_SENT and records nothing", async () => {
