@@ -95,5 +95,14 @@ export function mine(column: Column): Column {
 export function audited(column: Column): Column {
   return { ...column, rules: { ...column.rules, history: "audit" } };
 }
+/**
+ * Whose row this is: the account of the person a link names, kept in step when
+ * they get or lose one. Own-only tables read this column and never walk a `via`.
+ */
+export function personOf(via = "employee_id", from = "user_id"): Column {
+  return staff("person_user_id", "Person's account", { rules: { copy: { via, from, mode: "always", follow: true } } });
+}
+/** The one way a person's row belongs to them: named, and left alone by a hand-over. */
+export const MINE = [{ column: "person_user_id", identity: true }];
 /** A table's two names. */
 export const named = (one: string, many: string) => ({ label: l(one), labelPlural: l(many) });

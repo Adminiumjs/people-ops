@@ -91,6 +91,876 @@
             }
           }
         ]
+      },
+      {
+        "ref": "positions",
+        "label": {
+          "en-US": "Position"
+        },
+        "labelPlural": {
+          "en-US": "Positions"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Name"
+            },
+            "semantic": "name",
+            "unique": true
+          },
+          {
+            "ref": "department_id",
+            "type": "fk",
+            "references": "departments",
+            "label": {
+              "en-US": "Department"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "locations",
+        "label": {
+          "en-US": "Location"
+        },
+        "labelPlural": {
+          "en-US": "Locations"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Name"
+            },
+            "semantic": "name",
+            "unique": true
+          },
+          {
+            "ref": "kind",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "What it is"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "country",
+            "type": "text",
+            "maxLength": 2,
+            "label": {
+              "en-US": "Country"
+            }
+          },
+          {
+            "ref": "region",
+            "type": "text",
+            "maxLength": 60,
+            "label": {
+              "en-US": "Region"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "time_zone",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Time zone"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "work_patterns",
+        "label": {
+          "en-US": "Work pattern"
+        },
+        "labelPlural": {
+          "en-US": "Work patterns"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Name"
+            },
+            "semantic": "name",
+            "unique": true
+          },
+          {
+            "ref": "share",
+            "type": "int",
+            "label": {
+              "en-US": "Share of a full week, in thousandths"
+            },
+            "default": 1000
+          },
+          {
+            "ref": "weeks",
+            "type": "int",
+            "label": {
+              "en-US": "Weeks before it repeats"
+            },
+            "default": 1
+          }
+        ]
+      },
+      {
+        "ref": "pattern_days",
+        "label": {
+          "en-US": "Pattern day"
+        },
+        "labelPlural": {
+          "en-US": "Pattern days"
+        },
+        "unique": [
+          [
+            "pattern_id",
+            "week",
+            "weekday"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "pattern_id",
+            "type": "fk",
+            "references": "work_patterns",
+            "label": {
+              "en-US": "Pattern"
+            }
+          },
+          {
+            "ref": "week",
+            "type": "int",
+            "label": {
+              "en-US": "Week"
+            },
+            "default": 1
+          },
+          {
+            "ref": "weekday",
+            "type": "enum",
+            "enum": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ],
+            "label": {
+              "en-US": "Day"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "mon": {
+                    "en-US": "Monday"
+                  },
+                  "tue": {
+                    "en-US": "Tuesday"
+                  },
+                  "wed": {
+                    "en-US": "Wednesday"
+                  },
+                  "thu": {
+                    "en-US": "Thursday"
+                  },
+                  "fri": {
+                    "en-US": "Friday"
+                  },
+                  "sat": {
+                    "en-US": "Saturday"
+                  },
+                  "sun": {
+                    "en-US": "Sunday"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "hours",
+            "type": "int",
+            "label": {
+              "en-US": "Hours"
+            },
+            "default": 8
+          }
+        ]
+      },
+      {
+        "ref": "employees",
+        "label": {
+          "en-US": "Person"
+        },
+        "labelPlural": {
+          "en-US": "People"
+        },
+        "keyField": "name",
+        "belongs": [
+          {
+            "column": "user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 120,
+            "label": {
+              "en-US": "Name"
+            },
+            "semantic": "name",
+            "rules": {
+              "personal": true,
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "preferred_name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Preferred name"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true,
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "work_email",
+            "type": "text",
+            "maxLength": 191,
+            "label": {
+              "en-US": "Work e-mail"
+            },
+            "nullable": true,
+            "semantic": "email",
+            "unique": true,
+            "rules": {
+              "personal": true,
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "position_id",
+            "type": "fk",
+            "references": "positions",
+            "label": {
+              "en-US": "Position"
+            },
+            "nullable": true,
+            "rules": {
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "location_id",
+            "type": "fk",
+            "references": "locations",
+            "label": {
+              "en-US": "Location"
+            },
+            "nullable": true,
+            "rules": {
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "manager_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Manager"
+            },
+            "nullable": true,
+            "rules": {
+              "history": "audit"
+            }
+          },
+          {
+            "ref": "listed",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Listed in the directory"
+            }
+          },
+          {
+            "ref": "staff_ref",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Staff reference"
+            },
+            "nullable": true,
+            "unique": true
+          },
+          {
+            "ref": "tint",
+            "type": "text",
+            "maxLength": 7,
+            "label": {
+              "en-US": "Picture colour"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "language",
+            "type": "enum",
+            "enum": [
+              "en-US",
+              "de-DE",
+              "fr-FR",
+              "da-DK",
+              "cs-CZ",
+              "ar-EG",
+              "zh-CN",
+              "zh-TW"
+            ],
+            "label": {
+              "en-US": "Language"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "en-US": {
+                    "en-US": "en-US"
+                  },
+                  "de-DE": {
+                    "en-US": "de-DE"
+                  },
+                  "fr-FR": {
+                    "en-US": "fr-FR"
+                  },
+                  "da-DK": {
+                    "en-US": "da-DK"
+                  },
+                  "cs-CZ": {
+                    "en-US": "cs-CZ"
+                  },
+                  "ar-EG": {
+                    "en-US": "ar-EG"
+                  },
+                  "zh-CN": {
+                    "en-US": "zh-CN"
+                  },
+                  "zh-TW": {
+                    "en-US": "zh-TW"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Account"
+            },
+            "rules": {
+              "staff": true
+            },
+            "unique": true
+          },
+          {
+            "ref": "manager_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Manager's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "manager_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "manager_since",
+            "type": "date",
+            "label": {
+              "en-US": "Manager since"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "today",
+                "on": [
+                  "create",
+                  {
+                    "columns": [
+                      "manager_id"
+                    ]
+                  }
+                ],
+                "strict": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "employment",
+        "label": {
+          "en-US": "Employment"
+        },
+        "labelPlural": {
+          "en-US": "Employment"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            },
+            "unique": true
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "start_date",
+            "type": "date",
+            "label": {
+              "en-US": "Start date"
+            }
+          },
+          {
+            "ref": "prior_service_months",
+            "type": "int",
+            "label": {
+              "en-US": "Earlier service, in months"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "status",
+            "type": "enum",
+            "enum": [
+              "joining",
+              "active",
+              "leaving",
+              "left"
+            ],
+            "label": {
+              "en-US": "Status"
+            },
+            "default": "joining",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "joining": {
+                    "en-US": "Joining"
+                  },
+                  "active": {
+                    "en-US": "Active"
+                  },
+                  "leaving": {
+                    "en-US": "Leaving"
+                  },
+                  "left": {
+                    "en-US": "Left"
+                  }
+                },
+                "tones": {
+                  "joining": "info",
+                  "active": "pos",
+                  "leaving": "warn",
+                  "left": "neutral"
+                }
+              }
+            }
+          },
+          {
+            "ref": "pronouns",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Pronouns"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          }
+        ]
+      },
+      {
+        "ref": "leaving_cases",
+        "label": {
+          "en-US": "Leaving case"
+        },
+        "labelPlural": {
+          "en-US": "Leaving cases"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            },
+            "unique": true
+          },
+          {
+            "ref": "last_day",
+            "type": "date",
+            "label": {
+              "en-US": "Last day"
+            }
+          },
+          {
+            "ref": "reason",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Reason"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "access_ends_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Access ends"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "draft",
+              "announced",
+              "closed"
+            ],
+            "label": {
+              "en-US": "State"
+            },
+            "default": "draft",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "draft": {
+                    "en-US": "Being prepared"
+                  },
+                  "announced": {
+                    "en-US": "Announced"
+                  },
+                  "closed": {
+                    "en-US": "Closed"
+                  }
+                },
+                "tones": {
+                  "draft": "neutral",
+                  "announced": "warn",
+                  "closed": "pos"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "employee_private",
+        "label": {
+          "en-US": "Private details"
+        },
+        "labelPlural": {
+          "en-US": "Private details"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            },
+            "unique": true
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "birth_date",
+            "type": "date",
+            "label": {
+              "en-US": "Birth date"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "phone",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Phone"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "personal_email",
+            "type": "text",
+            "maxLength": 191,
+            "label": {
+              "en-US": "Personal e-mail"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "home_address",
+            "type": "text",
+            "maxLength": 300,
+            "label": {
+              "en-US": "Home address"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "emergency_relation",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Emergency contact"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "emergency_phone",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Emergency phone"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          }
+        ]
+      },
+      {
+        "ref": "employment_terms",
+        "label": {
+          "en-US": "Terms"
+        },
+        "labelPlural": {
+          "en-US": "Terms"
+        },
+        "belongs": [
+          {
+            "column": "person_user_id",
+            "identity": true
+          }
+        ],
+        "unique": [
+          [
+            "employee_id",
+            "valid_from"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "employee_id",
+            "type": "fk",
+            "references": "employees",
+            "label": {
+              "en-US": "Person"
+            }
+          },
+          {
+            "ref": "person_user_id",
+            "type": "text",
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Person's account"
+            },
+            "rules": {
+              "staff": true,
+              "copy": {
+                "via": "employee_id",
+                "from": "user_id",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "valid_from",
+            "type": "date",
+            "label": {
+              "en-US": "From"
+            }
+          },
+          {
+            "ref": "valid_to",
+            "type": "date",
+            "label": {
+              "en-US": "To"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "pattern_id",
+            "type": "fk",
+            "references": "work_patterns",
+            "label": {
+              "en-US": "Pattern"
+            }
+          },
+          {
+            "ref": "share",
+            "type": "int",
+            "label": {
+              "en-US": "Share of a full week, in thousandths"
+            },
+            "default": 1000
+          },
+          {
+            "ref": "location_id",
+            "type": "fk",
+            "references": "locations",
+            "label": {
+              "en-US": "Location"
+            },
+            "nullable": true
+          }
+        ]
       }
     ]
   },
