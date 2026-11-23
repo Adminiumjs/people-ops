@@ -1,8 +1,9 @@
 {
+  "kind": "app",
   "manifestVersion": 1,
   "key": "hr",
   "name": "People Ops",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -11,24 +12,56 @@
   "license": "AGPL-3.0-only",
   "description": {
     "key": "mft.hr.desc",
-    "fallback": "A people desk with leave balances, approvals that route themselves, a team calendar and onboarding checklists — backed by your own database."
+    "fallback": "Time off, a people directory, joining and leaving checklists and company documents, with every rule decided by your own database."
   },
   "categories": [
     "internal-tools"
   ],
   "compatibility": {
-    "minAdminiumVersion": "1.0.0",
+    "minAdminiumVersion": "0.3.71",
+    "updatesFrom": ">=0.2.0",
     "engines": [
+      "sqlite",
       "postgres",
-      "mysql",
-      "sqlite"
-    ],
-    "requires": []
+      "mysql"
+    ]
   },
+  "capabilities": [
+    "email-delivery",
+    "file-storage"
+  ],
+  "frontends": [
+    {
+      "side": "staff",
+      "kind": "spa",
+      "entry": "index.html",
+      "placement": "internal",
+      "routes": {
+        "home": "/"
+      }
+    }
+  ],
+  "navGroups": [
+    {
+      "key": "people",
+      "label": {
+        "en-US": "People"
+      },
+      "order": 1
+    }
+  ],
   "requiredSchema": {
+    "prefixed": true,
     "tables": [
       {
         "ref": "departments",
+        "label": {
+          "en-US": "Department"
+        },
+        "labelPlural": {
+          "en-US": "Departments"
+        },
+        "keyField": "name",
         "columns": [
           {
             "ref": "id",
@@ -37,266 +70,25 @@
           },
           {
             "ref": "name",
-            "type": "text"
-          }
-        ]
-      },
-      {
-        "ref": "positions",
-        "columns": [
-          {
-            "ref": "id",
-            "type": "int",
-            "role": "pk"
-          },
-          {
-            "ref": "department_id",
-            "type": "fk",
-            "references": "departments"
-          },
-          {
-            "ref": "title",
-            "type": "text"
-          }
-        ]
-      },
-      {
-        "ref": "employees",
-        "columns": [
-          {
-            "ref": "id",
-            "type": "int",
-            "role": "pk"
-          },
-          {
-            "ref": "name",
-            "type": "text"
-          },
-          {
-            "ref": "email",
             "type": "text",
-            "semantic": "email"
+            "maxLength": 80,
+            "label": {
+              "en-US": "Name"
+            },
+            "semantic": "name",
+            "unique": true
           },
           {
-            "ref": "initials",
-            "type": "text"
-          },
-          {
-            "ref": "avatar",
+            "ref": "lead",
             "type": "text",
-            "semantic": "image"
-          },
-          {
-            "ref": "tint",
-            "type": "text"
-          },
-          {
-            "ref": "position_id",
-            "type": "fk",
-            "references": "positions"
-          },
-          {
-            "ref": "manager_id",
-            "type": "fk",
-            "references": "employees"
-          },
-          {
-            "ref": "buddy_id",
-            "type": "fk",
-            "references": "employees"
-          },
-          {
-            "ref": "started_on",
-            "type": "date"
-          },
-          {
-            "ref": "status",
-            "type": "enum",
-            "enum": [
-              "active",
-              "on_leave",
-              "left"
-            ]
-          },
-          {
-            "ref": "city",
-            "type": "text"
-          }
-        ]
-      },
-      {
-        "ref": "leave_types",
-        "columns": [
-          {
-            "ref": "id",
-            "type": "int",
-            "role": "pk"
-          },
-          {
-            "ref": "name",
-            "type": "text"
-          },
-          {
-            "ref": "short_name",
-            "type": "text"
-          },
-          {
-            "ref": "annual_days",
-            "type": "decimal"
-          },
-          {
-            "ref": "accrual",
-            "type": "enum",
-            "enum": [
-              "upfront",
-              "monthly"
-            ]
-          },
-          {
-            "ref": "per_month",
-            "type": "decimal"
-          },
-          {
-            "ref": "color",
-            "type": "text"
-          }
-        ]
-      },
-      {
-        "ref": "leave_requests",
-        "columns": [
-          {
-            "ref": "id",
-            "type": "int",
-            "role": "pk"
-          },
-          {
-            "ref": "employee_id",
-            "type": "fk",
-            "references": "employees"
-          },
-          {
-            "ref": "type_id",
-            "type": "fk",
-            "references": "leave_types"
-          },
-          {
-            "ref": "starts_on",
-            "type": "date"
-          },
-          {
-            "ref": "ends_on",
-            "type": "date"
-          },
-          {
-            "ref": "working_days",
-            "type": "int"
-          },
-          {
-            "ref": "status",
-            "type": "enum",
-            "enum": [
-              "pending",
-              "manager_approved",
-              "approved",
-              "rejected",
-              "cancelled"
-            ]
-          },
-          {
-            "ref": "decided_by",
-            "type": "fk",
-            "references": "employees"
-          },
-          {
-            "ref": "decided_at",
-            "type": "timestamptz"
-          },
-          {
-            "ref": "note",
-            "type": "text"
-          },
-          {
-            "ref": "decision_note",
-            "type": "text"
-          },
-          {
-            "ref": "created_at",
-            "type": "timestamptz"
-          }
-        ]
-      },
-      {
-        "ref": "holidays",
-        "columns": [
-          {
-            "ref": "id",
-            "type": "int",
-            "role": "pk"
-          },
-          {
-            "ref": "name",
-            "type": "text"
-          },
-          {
-            "ref": "on_date",
-            "type": "date"
-          }
-        ]
-      },
-      {
-        "ref": "onboarding_templates",
-        "columns": [
-          {
-            "ref": "id",
-            "type": "int",
-            "role": "pk"
-          },
-          {
-            "ref": "name",
-            "type": "text"
-          }
-        ]
-      },
-      {
-        "ref": "onboarding_tasks",
-        "columns": [
-          {
-            "ref": "id",
-            "type": "int",
-            "role": "pk"
-          },
-          {
-            "ref": "template_id",
-            "type": "fk",
-            "references": "onboarding_templates"
-          },
-          {
-            "ref": "employee_id",
-            "type": "fk",
-            "references": "employees"
-          },
-          {
-            "ref": "title",
-            "type": "text"
-          },
-          {
-            "ref": "phase",
-            "type": "enum",
-            "enum": [
-              "before",
-              "day_1",
-              "week_1",
-              "month_1"
-            ]
-          },
-          {
-            "ref": "due_offset_days",
-            "type": "int"
-          },
-          {
-            "ref": "done",
-            "type": "bool"
+            "maxLength": 36,
+            "nullable": true,
+            "label": {
+              "en-US": "Lead"
+            },
+            "rules": {
+              "staff": true
+            }
           }
         ]
       }
@@ -304,124 +96,24 @@
   },
   "pages": [
     {
-      "ref": "hr-dashboard",
-      "template": "page-dashboard",
+      "ref": "hr-departments",
+      "template": "page-crud",
       "title": {
-        "key": "mft.hr.page.dashboard",
-        "fallback": "Dashboard"
+        "key": "mft.hr.page.departments",
+        "fallback": "Departments"
       },
+      "titles": {},
       "nav": {
-        "group": "manifest:hr",
-        "icon": "layout-dashboard",
+        "group": "people",
+        "icon": "building-2",
         "order": 1
-      }
-    },
-    {
-      "ref": "hr-people",
-      "template": "page-directory",
-      "title": {
-        "key": "mft.hr.page.people",
-        "fallback": "People"
-      },
-      "nav": {
-        "group": "manifest:hr",
-        "icon": "users",
-        "order": 2
       },
       "bindings": {
-        "rows": "employees"
-      }
-    },
-    {
-      "ref": "hr-leave",
-      "template": "page-queue-inbox",
-      "title": {
-        "key": "mft.hr.page.leave",
-        "fallback": "Approvals"
-      },
-      "nav": {
-        "group": "manifest:hr",
-        "icon": "inbox",
-        "order": 3
-      },
-      "bindings": {
-        "rows": "leave_requests"
-      }
-    },
-    {
-      "ref": "hr-calendar",
-      "template": "page-calendar",
-      "title": {
-        "key": "mft.hr.page.calendar",
-        "fallback": "Team calendar"
-      },
-      "nav": {
-        "group": "manifest:hr",
-        "icon": "calendar-days",
-        "order": 4
-      },
-      "bindings": {
-        "rows": "leave_requests"
-      }
-    },
-    {
-      "ref": "hr-onboarding",
-      "template": "page-crud",
-      "title": {
-        "key": "mft.hr.page.onboarding",
-        "fallback": "Onboarding"
-      },
-      "nav": {
-        "group": "manifest:hr",
-        "icon": "clipboard-check",
-        "order": 5
-      },
-      "bindings": {
-        "rows": "onboarding_tasks"
-      }
-    },
-    {
-      "ref": "hr-policies",
-      "template": "page-crud",
-      "title": {
-        "key": "mft.hr.page.policies",
-        "fallback": "Leave policy"
-      },
-      "nav": {
-        "group": "manifest:hr",
-        "icon": "shield-check",
-        "order": 6
-      },
-      "bindings": {
-        "rows": "leave_types"
+        "rows": "departments"
       }
     }
   ],
-  "capabilities": [
-    "email-delivery",
-    "file-storage"
-  ],
-  "kind": "app",
-  "frontends": [
-    {
-      "side": "staff",
-      "kind": "spa",
-      "entry": "index.html",
-      "env": {
-        "VITE_ADMINIUM_API_BASE_URL": {
-          "required": false,
-          "example": "https://admin.example.com"
-        },
-        "VITE_ADMINIUM_PUBLISHABLE_KEY": {
-          "required": false,
-          "example": "adm_pub_..."
-        }
-      },
-      "routes": {
-        "home": "/",
-        "request": "/",
-        "directory": "/"
-      }
-    }
-  ]
+  "sampleData": {
+    "file": "seeds/hr.sample.json"
+  }
 }

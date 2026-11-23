@@ -1,0 +1,52 @@
+/**
+ * `manifest.json`, assembled from the modules beside this file. The file is
+ * checked in; `npm run manifest` writes it and the drift test holds the two
+ * together.
+ */
+import { LEAVE_MIN } from "../leave-core/leave-shape.ts";
+import { NAV_GROUPS, pages } from "./pages.ts";
+import { TABLES } from "./tables/index.ts";
+
+/** The first release of the rework. The manifest alone carries an app's version (`package.json`'s is never read). */
+export const VERSION = "0.2.0";
+
+/** The engine release that first reads the leave words. The release round sets it, in the engine's `leave-shape.ts`. */
+export const MIN_ADMINIUM = LEAVE_MIN;
+
+/** 0.1.x kept its tables unprefixed and in another shape: it cannot be updated in place. */
+export const UPDATES_FROM = ">=0.2.0";
+
+export const STAFF_ROUTES = { home: "/" };
+
+export function buildManifest(): Record<string, unknown> {
+  return {
+    kind: "app",
+    manifestVersion: 1,
+    key: "hr",
+    name: "People Ops",
+    version: VERSION,
+    publisher: { id: "adminium", name: "Adminium", url: "https://adminium.dev" },
+    license: "AGPL-3.0-only",
+    description: {
+      key: "mft.hr.desc",
+      fallback: "Time off, a people directory, joining and leaving checklists and company documents, with every rule decided by your own database.",
+    },
+    categories: ["internal-tools"],
+    compatibility: {
+      minAdminiumVersion: MIN_ADMINIUM,
+      updatesFrom: UPDATES_FROM,
+      engines: ["sqlite", "postgres", "mysql"],
+    },
+    capabilities: ["email-delivery", "file-storage"],
+    frontends: [{ side: "staff", kind: "spa", entry: "index.html", placement: "internal", routes: STAFF_ROUTES }],
+    navGroups: NAV_GROUPS,
+    requiredSchema: { prefixed: true, tables: TABLES },
+    pages: pages(),
+    sampleData: { file: "seeds/hr.sample.json" },
+  };
+}
+
+/** The file's text: two-space JSON and a final newline. */
+export function manifestText(): string {
+  return `${JSON.stringify(buildManifest(), null, 2)}\n`;
+}

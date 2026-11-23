@@ -1,0 +1,99 @@
+/**
+ * The column makers every table module uses, and the shapes they make.
+ *
+ * Who decides a column is said where it is declared: Adminium (a copy, a
+ * stamp, a rollup, a timed move), the leave rules (`leave-shape.ts`), or a
+ * person through a role's lists. A column that holds something about a person
+ * is marked `personal` by `mine`, so the export and erase paths know it.
+ */
+import { l, type Labels } from "./labels.ts";
+
+export type Tone = "pos" | "warn" | "danger" | "info" | "neutral" | "accent";
+
+export interface Column {
+  ref: string;
+  type: "int" | "text" | "bool" | "enum" | "date" | "timestamptz" | "fk" | "json";
+  role?: "pk" | "created_at";
+  semantic?: "name" | "email" | "image";
+  nullable?: true;
+  enum?: string[];
+  references?: string;
+  default?: string | number | boolean | Record<string, unknown>;
+  maxLength?: number;
+  unique?: true;
+  index?: true;
+  rules?: Record<string, unknown>;
+  label?: Labels;
+}
+
+export interface Table {
+  ref: string;
+  label: Labels;
+  labelPlural: Labels;
+  keyField?: string;
+  private?: true;
+  unique?: string[][];
+  indexes?: string[][];
+  states?: Record<string, unknown>;
+  belongs?: Record<string, unknown>[];
+  leave?: Record<string, unknown>;
+  columns: Column[];
+}
+
+export const id: Column = { ref: "id", type: "int", role: "pk" };
+export const opt = { nullable: true } as const;
+
+export function text(ref: string, maxLength: number, label: string, more: Partial<Column> = {}): Column {
+  return { ref, type: "text", maxLength, label: l(label), ...more };
+}
+export function int(ref: string, label: string, more: Partial<Column> = {}): Column {
+  return { ref, type: "int", label: l(label), ...more };
+}
+export function bool(ref: string, label: string, value: boolean, more: Partial<Column> = {}): Column {
+  return { ref, type: "bool", default: value, label: l(label), ...more };
+}
+export function fk(ref: string, references: string, label: string, more: Partial<Column> = {}): Column {
+  return { ref, type: "fk", references, label: l(label), ...more };
+}
+export function date(ref: string, label: string, more: Partial<Column> = {}): Column {
+  return { ref, type: "date", label: l(label), ...more };
+}
+export function at(ref: string, label: string, more: Partial<Column> = {}): Column {
+  return { ref, type: "timestamptz", label: l(label), ...more };
+}
+export function json(ref: string, label: string, more: Partial<Column> = {}): Column {
+  return { ref, type: "json", label: l(label), ...more };
+}
+/** A staff account: a person's sign-in, never a typed name. Empty until they have one. */
+export function staff(ref: string, label: string, more: Partial<Column> = {}): Column {
+  const { rules, ...rest } = more;
+  return { ref, type: "text", maxLength: 36, nullable: true, label: l(label), rules: { staff: true, ...rules }, ...rest };
+}
+/** An enum, each value labelled, with tones where a list shows it as a chip. */
+export function choice(ref: string, label: string, values: Record<string, string>, more: Partial<Column> & { tones?: Record<string, Tone> } = {}): Column {
+  const { tones, rules, ...rest } = more;
+  return {
+    ref,
+    type: "enum",
+    enum: Object.keys(values),
+    label: l(label),
+    ...rest,
+    rules: {
+      ...rules,
+      enumLabels: {
+        labels: Object.fromEntries(Object.entries(values).map(([value, word]) => [value, l(word)])),
+        ...(tones === undefined ? {} : { tones }),
+      },
+    },
+  };
+}
+/** The same column, marked as personal data whatever its name suggests. */
+export function mine(column: Column): Column {
+  return { ...column, rules: { ...column.rules, personal: true } };
+}
+/** The same column, its earlier values kept for the audit log only. */
+export function audited(column: Column): Column {
+  return { ...column, rules: { ...column.rules, history: "audit" } };
+}
+/** A table's two names. */
+export const named = (one: string, many: string) => ({ label: l(one), labelPlural: l(many) });
