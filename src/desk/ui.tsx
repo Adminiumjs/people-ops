@@ -1,0 +1,137 @@
+/**
+ * The desk's small parts: a figure in mono, a run of Latin kept whole inside a
+ * right-to-left page, a person's tile, the skeleton, an error tied to a field,
+ * the sheet's frame, and the one icon lookup screens use.
+ */
+import {
+  ArrowLeft,
+  Check,
+  CalendarDays,
+  CalendarRange,
+  Clock4,
+  CloudOff,
+  FolderOpen,
+  House,
+  Link2Off,
+  ListChecks,
+  Lock,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+
+const ICONS: Record<string, LucideIcon> = {
+  "arrow-left": ArrowLeft,
+  check: Check,
+  "calendar-days": CalendarDays,
+  "calendar-range": CalendarRange,
+  "clock-4": Clock4,
+  "cloud-off": CloudOff,
+  "folder-open": FolderOpen,
+  house: House,
+  "link-2-off": Link2Off,
+  "list-checks": ListChecks,
+  lock: Lock,
+  "user-round": UserRound,
+  users: Users,
+};
+
+/** An icon by its lucide name, as `nav.ts` and the comp spell them. Stroke 2, as the comp draws them. */
+export function Icon({ name, size = 18, flip = false }: { name: string; size?: number; flip?: boolean }) {
+  const Glyph = ICONS[name];
+  if (Glyph === undefined) return null;
+  return <Glyph size={size} strokeWidth={2} aria-hidden="true" className={flip ? "pd-flip" : undefined} />;
+}
+
+/** A number or a code: mono 500/600, kept whole and left to right inside any page (P1a-F16). */
+export function Fig({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
+  return (
+    <bdi className={`pd-fig${strong ? " pd-fig--strong" : ""}`} dir="ltr">
+      {children}
+    </bdi>
+  );
+}
+
+/** A date in words: in mono, but it keeps the page's own direction, because Arabic spells its months. */
+export function DateFig({ children }: { children: ReactNode }) {
+  return <bdi className="pd-fig">{children}</bdi>;
+}
+
+/** A name or an address someone typed, isolated inside a mirrored page. */
+export function Latin({ children }: { children: ReactNode }) {
+  return <bdi dir="auto">{children}</bdi>;
+}
+
+/** Up to two initials, for a tile. */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter((w) => w !== "");
+  const first = words[0]?.[0] ?? "";
+  const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? "") : "";
+  return `${first}${last}`.toUpperCase();
+}
+
+/** A person's tile, in their own tint (the comp's `tile()`). Decorative: the name is always beside it. */
+export function PersonTile({ name, tint, size }: { name: string; tint?: string | null; size: 28 | 34 | 36 | 44 }) {
+  const style = { "--pd-tint": tint ?? "var(--fg-subtle)", "--pd-tile": `${String(size)}px`, "--pd-tile-r": `${String(Math.round(size * 0.3))}px`, "--pd-tile-f": `${String(Math.max(9, Math.round(size * 0.36)))}px` } as CSSProperties;
+  return (
+    <span className="pd-tile" style={style} aria-hidden="true">
+      {initials(name)}
+    </span>
+  );
+}
+
+export function Skeleton({ height, width }: { height: number; width?: number }) {
+  return <div className="pd-skel" style={{ blockSize: height, ...(width === undefined ? {} : { inlineSize: width }) }} />;
+}
+
+/** A field's error, tied to it by id. */
+export function FieldError({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <div id={id} className="pd-err" role="alert">
+      {children}
+    </div>
+  );
+}
+
+const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+/**
+ * A sheet's frame: `alertdialog` for a step that cannot be undone. Focus starts
+ * on its first field or button and stays inside; Escape and the scrim close it;
+ * focus goes back to what opened it.
+ */
+export function Sheet({ labelledBy, describedBy, alert = false, onClose, children }: { labelledBy: string; describedBy?: string; alert?: boolean; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    box.current?.querySelector<HTMLElement>("input:not([type=hidden]), textarea, select, button")?.focus();
+    return () => before?.focus?.();
+  }, []);
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    if (e.key !== "Tab" || box.current === null) return;
+    const all = Array.from(box.current.querySelectorAll<HTMLElement>(FOCUSABLE));
+    if (all.length === 0) return;
+    const first = all[0]!;
+    const last = all[all.length - 1]!;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+  return (
+    <div className="pd-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={onKey}>
+      <div ref={box} role={alert ? "alertdialog" : "dialog"} aria-modal="true" aria-labelledby={labelledBy} aria-describedby={describedBy} className="pd-sheet">
+        {children}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,428 @@
+/*
+ * The desk's look (comp "Foundry People", lines 16-45 and 216-253). Colours are
+ * the comp's tokens: the app's accent and leave-type tints here, every neutral
+ * from tokens.css, and tokens.css wins on --scrim (P1a-F25). Sides are logical,
+ * so the page mirrors in Arabic. Figures are mono 500/600, never heavier.
+ *
+ * The comp sets no base line-height, so `line-height: normal` is set on the
+ * desk's root and on any portal root (a sheet, a toast): `.pd-root`.
+ */
+:root {
+  --accent-soft: rgba(14, 116, 144, 0.1);
+  --inverse: #22222a;
+  --on-inverse: #f7f7f9;
+  --lt-annual: #0e7490;
+  --lt-annual-soft: rgba(14, 116, 144, 0.11);
+  --lt-sick: #b3323f;
+  --lt-sick-soft: rgba(179, 50, 63, 0.1);
+  --lt-personal: #6d4fc4;
+  --lt-personal-soft: rgba(109, 79, 196, 0.11);
+  --lt-volunteer: #0b7d59;
+  --lt-volunteer-soft: rgba(11, 125, 89, 0.11);
+  --shadow-pop: 0 14px 34px rgba(10, 10, 20, 0.16);
+  --pd-sans: Manrope, "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --pd-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent-soft: rgba(103, 200, 221, 0.2);
+    --inverse: #e9e9ee;
+    --on-inverse: #15151a;
+    --lt-annual: #67c8dd;
+    --lt-annual-soft: rgba(103, 200, 221, 0.16);
+    --lt-sick: #ff8a97;
+    --lt-sick-soft: rgba(255, 138, 151, 0.15);
+    --lt-personal: #b9a5f5;
+    --lt-personal-soft: rgba(185, 165, 245, 0.16);
+    --lt-volunteer: #3ecf8e;
+    --lt-volunteer-soft: rgba(62, 207, 142, 0.15);
+    --shadow-pop: 0 14px 34px rgba(0, 0, 0, 0.5);
+  }
+}
+:root[data-theme="dark"] {
+  --accent-soft: rgba(103, 200, 221, 0.2);
+  --inverse: #e9e9ee;
+  --on-inverse: #15151a;
+  --lt-annual: #67c8dd;
+  --lt-annual-soft: rgba(103, 200, 221, 0.16);
+  --lt-sick: #ff8a97;
+  --lt-sick-soft: rgba(255, 138, 151, 0.15);
+  --lt-personal: #b9a5f5;
+  --lt-personal-soft: rgba(185, 165, 245, 0.16);
+  --lt-volunteer: #3ecf8e;
+  --lt-volunteer-soft: rgba(62, 207, 142, 0.15);
+  --shadow-pop: 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+
+.pd-root {
+  font-family: var(--pd-sans);
+  line-height: normal;
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+.pd-root button,
+.pd-root input,
+.pd-root select,
+.pd-root textarea {
+  font: inherit;
+  color: inherit;
+}
+.pd-root *,
+.pd-root *::before,
+.pd-root *::after {
+  box-sizing: border-box;
+}
+[dir="rtl"] .pd-flip {
+  transform: scaleX(-1);
+}
+
+.pd-app {
+  position: relative;
+  display: flex;
+  block-size: 100vh;
+  block-size: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+}
+.pd-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pd-fig {
+  font-family: var(--pd-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+}
+.pd-fig--strong {
+  font-weight: 600;
+}
+
+/* ── the sidebar (comp 219-236) ─────────────────────────────────────────── */
+.pd-side {
+  inline-size: 222px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px 12px 16px;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--border);
+  overflow-y: auto;
+}
+.pd-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 6px;
+}
+.pd-logo {
+  inline-size: 32px;
+  block-size: 32px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+.pd-brand-name {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.pd-eyebrow {
+  padding-inline: 10px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+.pd-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-block-start: 8px;
+}
+.pd-nav-group + .pd-nav-group {
+  margin-block-start: 16px;
+}
+.pd-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  inline-size: 100%;
+  min-block-size: 42px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  text-align: start;
+  font-size: 13.5px;
+  font-weight: 700;
+  background: transparent;
+  color: var(--fg-muted);
+}
+.pd-nav-item svg {
+  flex-shrink: 0;
+}
+.pd-nav-item[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.pd-foot {
+  margin-block-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 6px 0;
+  border-block-start: 1px solid var(--border);
+}
+.pd-foot-text {
+  min-inline-size: 0;
+}
+.pd-foot-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+.pd-foot-role {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg-subtle);
+}
+
+/* The comp's `tile()`: a tint mixed into the surface, for a person's initials. */
+.pd-tile {
+  inline-size: var(--pd-tile);
+  block-size: var(--pd-tile);
+  flex-shrink: 0;
+  border-radius: var(--pd-tile-r);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--pd-tint) 24%, var(--surface));
+  color: color-mix(in srgb, var(--pd-tint) 45%, var(--fg));
+  font-size: var(--pd-tile-f);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ── the column: top bar, main, phone bar (comp 238-253, 919-925) ───────── */
+.pd-column {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pd-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 28px;
+  min-block-size: 70px;
+  background: var(--surface);
+  border-block-end: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.pd-top-text {
+  flex: 1;
+  min-inline-size: 0;
+}
+.pd-top-title {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pd-top-sub {
+  margin-block-start: 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pd-back {
+  inline-size: 44px;
+  block-size: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--fg-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.pd-top-tile {
+  display: none;
+}
+.pd-main {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+.pd-main-inner {
+  max-inline-size: 1040px;
+  padding: 26px 28px 40px;
+}
+.pd-bar {
+  display: none;
+  gap: 2px;
+  padding: 4px 6px 14px;
+  background: var(--surface);
+  border-block-start: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.pd-bar-item {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--fg-subtle);
+}
+.pd-bar-item[aria-current="page"] {
+  color: var(--accent);
+}
+.pd-bar-label {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The comp's one breakpoint, as CSS (base.css has the same). */
+@media (max-width: 899.98px) {
+  .pd-side {
+    display: none;
+  }
+  .pd-top {
+    padding: 10px 16px;
+    min-block-size: 64px;
+  }
+  .pd-top-tile {
+    display: inline-flex;
+  }
+  .pd-main-inner {
+    max-inline-size: none;
+    padding: 18px 16px 28px;
+  }
+  .pd-bar {
+    display: flex;
+  }
+  .pd-toasts {
+    inset-block-end: 88px;
+  }
+}
+
+/* ── the toast and the sheet (comp 1049-1051, 1269) ─────────────────────── */
+.pd-toasts {
+  position: absolute;
+  inset-inline: 16px;
+  inset-block-end: 24px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.pd-toast {
+  margin-inline: auto;
+  inline-size: 100%;
+  max-inline-size: 420px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--inverse);
+  color: var(--on-inverse);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: var(--shadow-pop);
+  animation: fp-pop 0.2s ease;
+}
+.pd-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--scrim);
+  font-family: var(--pd-sans);
+  line-height: normal;
+  color: var(--fg);
+  animation: fp-scrim 0.16s ease;
+}
+.pd-sheet {
+  inline-size: 100%;
+  max-inline-size: 460px;
+  max-block-size: 100%;
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  animation: fp-pop 0.2s ease;
+}
+.pd-err {
+  margin-block-start: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+/* A screen not built yet. */
+.pd-soon {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+/* ── loading (comp 106-110) ─────────────────────────────────────────────── */
+.pd-skel {
+  border-radius: 16px;
+  background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2));
+  background-size: 840px 100%;
+  animation: pd-shimmer 1.1s linear infinite;
+}
+@keyframes pd-shimmer {
+  0% {
+    background-position: -420px 0;
+  }
+  100% {
+    background-position: 420px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-skel {
+    animation: none;
+  }
+}
