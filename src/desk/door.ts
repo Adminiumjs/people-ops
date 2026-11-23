@@ -9,6 +9,7 @@
  * colleague may see are Adminium's answers, carried as they came. A figure a
  * screen shows is a figure the door was handed.
  */
+import type { LeaveDoor } from "./leave.ts";
 import type { ListCondition } from "./transport/snapshotPort.ts";
 import type { Id, Row } from "./wire.ts";
 
@@ -145,5 +146,7 @@ export interface DeskDoor {
   createOwn(table: OwnTable, values: Record<string, unknown>, clientKey?: string): Promise<Row>;
   /** A change to a row of the person's own. */
   saveOwn(table: OwnTable, id: Id, values: Record<string, unknown>, write?: OwnWrite): Promise<Row>;
+  /** Every move of a request, and the one colleague read. */
+  readonly leave: LeaveDoor;
   signOut?(): Promise<void>;
 }
