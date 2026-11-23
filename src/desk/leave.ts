@@ -132,7 +132,7 @@ const LOOK_AGAIN: readonly string[] = ["LEAVE_MOVED", "STATE_MOVE_REFUSED"];
 
 /** The codes each verb can be refused with, as the engine's routes and verbs answer them at `3bedb26c7`. */
 export const REFUSALS = {
-  request: [...ROUTE, "LEAVE_DOOR_ONLY", "VALIDATION_FAILED", ...JUDGED],
+  request: [...ROUTE, "LEAVE_MOVED", "LEAVE_DOOR_ONLY", "VALIDATION_FAILED", ...JUDGED],
   addNote: ["NOT_FOUND", "FORBIDDEN", "VALIDATION_FAILED"],
   cancel: MOVE,
   /** Holds no days, so only the count can refuse it. Overlap, limit and balance are judged when it is decided. */
