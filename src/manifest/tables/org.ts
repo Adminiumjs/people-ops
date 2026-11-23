@@ -5,11 +5,9 @@
  * is only the person's, or HR's, sits in its own one-to-one table, so a role's
  * reach is a table and never a list of columns to remember.
  */
-import { LOCALES } from "../labels.ts";
 import { MINE, at, audited, bool, choice, date, fk, id, int, mine, named, opt, personOf, staff, text, type Table } from "../columns.ts";
 
 const DAYS = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
-const LANGUAGES = Object.fromEntries(LOCALES.map((tag) => [tag, tag]));
 
 export const ORG_TABLES: Table[] = [
   {
@@ -81,7 +79,8 @@ export const ORG_TABLES: Table[] = [
       date("left_on", "Left on", opt),
       text("staff_ref", 40, "Staff reference", { ...opt, unique: true }),
       text("tint", 7, "Picture colour", opt),
-      choice("language", "Language", LANGUAGES, opt),
+      // Text, because the outbox writes a person's mail in the language this holds.
+      text("language", 16, "Language", opt),
       staff("user_id", "Account", { unique: true }),
       staff("manager_user_id", "Manager's account", { rules: { copy: { via: "manager_id", from: "user_id", mode: "always", follow: true, clearsWithLink: true } } }),
       // From this day the manager may see a discreet type. Adminium's alone: a person can't move it back.

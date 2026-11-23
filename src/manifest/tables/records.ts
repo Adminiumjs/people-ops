@@ -7,6 +7,7 @@
  * never through a parent row.
  */
 import { LOCALES } from "../labels.ts";
+import { KINDS } from "../outbox.ts";
 import { MINE, at, bool, choice, date, fk, id, int, mine, named, opt, personOf, staff, text, type Column, type Table } from "../columns.ts";
 
 const FILE_RULE = { file: { accept: ["pdf", "png", "jpeg", "webp", "office", "text"], maxBytes: 26214400 } };
@@ -184,22 +185,26 @@ export const RECORD_TABLES: Table[] = [
     ],
   },
   {
-    // One row per e-mail. T08 writes the kinds, the producers and the templates.
+    // One row per e-mail. The kinds are the leave engine's (S15n); T08 writes the designed mails.
     ref: "outbox",
     ...named("E-mail", "E-mails"),
     keyField: "kind",
     columns: [
       id,
-      text("kind", 40, "Kind"),
+      choice("kind", "Kind", Object.fromEntries(KINDS.map((kind) => [kind, kind]))),
       choice("status", "Status", { queued: "Going out", sent: "Sent", failed: "Not sent", skipped: "Skipped" }, { default: "queued", tones: { queued: "info", sent: "pos", failed: "danger", skipped: "neutral" } }),
       text("to_address", 254, "Sent to", { ...opt, semantic: "email" }),
       text("language", 16, "Language", opt),
       fk("notice_id", "notices", "Notice", opt),
       fk("request_id", "leave_requests", "Request", opt),
+      fk("expiry_id", "expiry_notices", "Expiry notice", opt),
       fk("employee_id", "employees", "Person", opt),
       at("due_at", "Due", opt),
       at("created_at", "Created", { ...opt, role: "created_at", rules: { stamp: { set: "now", on: "create" } } }),
       at("sent_at", "Sent", opt),
+      at("relay_accepted_at", "Accepted by the mail relay", opt),
+      // The words stored when an expiry notice was written, sent as they were.
+      mine(text("body_override", 1000, "Words as sent", opt)),
       text("error", 500, "What went wrong", opt),
       text("repeat_key", 64, "Resend key", opt),
       text("skip_reason", 40, "Why it was skipped", opt),

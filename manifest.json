@@ -814,51 +814,12 @@
           },
           {
             "ref": "language",
-            "type": "enum",
-            "enum": [
-              "en-US",
-              "de-DE",
-              "fr-FR",
-              "da-DK",
-              "cs-CZ",
-              "ar-EG",
-              "zh-CN",
-              "zh-TW"
-            ],
+            "type": "text",
+            "maxLength": 16,
             "label": {
               "en-US": "Language"
             },
-            "nullable": true,
-            "rules": {
-              "enumLabels": {
-                "labels": {
-                  "en-US": {
-                    "en-US": "en-US"
-                  },
-                  "de-DE": {
-                    "en-US": "de-DE"
-                  },
-                  "fr-FR": {
-                    "en-US": "fr-FR"
-                  },
-                  "da-DK": {
-                    "en-US": "da-DK"
-                  },
-                  "cs-CZ": {
-                    "en-US": "cs-CZ"
-                  },
-                  "ar-EG": {
-                    "en-US": "ar-EG"
-                  },
-                  "zh-CN": {
-                    "en-US": "zh-CN"
-                  },
-                  "zh-TW": {
-                    "en-US": "zh-TW"
-                  }
-                }
-              }
-            }
+            "nullable": true
           },
           {
             "ref": "user_id",
@@ -4890,10 +4851,57 @@
           },
           {
             "ref": "kind",
-            "type": "text",
-            "maxLength": 40,
+            "type": "enum",
+            "enum": [
+              "leave-asked",
+              "leave-step",
+              "leave-change-asked",
+              "leave-decided",
+              "leave-cancelled",
+              "leave-withdrawn",
+              "leave-sick-reported",
+              "leave-recorded",
+              "leave-returned",
+              "leave-expiry"
+            ],
             "label": {
               "en-US": "Kind"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "leave-asked": {
+                    "en-US": "leave-asked"
+                  },
+                  "leave-step": {
+                    "en-US": "leave-step"
+                  },
+                  "leave-change-asked": {
+                    "en-US": "leave-change-asked"
+                  },
+                  "leave-decided": {
+                    "en-US": "leave-decided"
+                  },
+                  "leave-cancelled": {
+                    "en-US": "leave-cancelled"
+                  },
+                  "leave-withdrawn": {
+                    "en-US": "leave-withdrawn"
+                  },
+                  "leave-sick-reported": {
+                    "en-US": "leave-sick-reported"
+                  },
+                  "leave-recorded": {
+                    "en-US": "leave-recorded"
+                  },
+                  "leave-returned": {
+                    "en-US": "leave-returned"
+                  },
+                  "leave-expiry": {
+                    "en-US": "leave-expiry"
+                  }
+                }
+              }
             }
           },
           {
@@ -4972,6 +4980,15 @@
             "nullable": true
           },
           {
+            "ref": "expiry_id",
+            "type": "fk",
+            "references": "expiry_notices",
+            "label": {
+              "en-US": "Expiry notice"
+            },
+            "nullable": true
+          },
+          {
             "ref": "employee_id",
             "type": "fk",
             "references": "employees",
@@ -5010,6 +5027,26 @@
               "en-US": "Sent"
             },
             "nullable": true
+          },
+          {
+            "ref": "relay_accepted_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Accepted by the mail relay"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "body_override",
+            "type": "text",
+            "maxLength": 1000,
+            "label": {
+              "en-US": "Words as sent"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
           },
           {
             "ref": "error",
@@ -6279,6 +6316,365 @@
         ]
       },
       "then": "delete"
+    }
+  ],
+  "outbox": {
+    "table": "outbox",
+    "columns": {
+      "kind": "kind",
+      "status": "status",
+      "to": "to_address",
+      "language": "language",
+      "due": "due_at",
+      "sentAt": "sent_at",
+      "error": "error",
+      "skipReason": "skip_reason",
+      "bodyOverride": "body_override",
+      "relayAcceptedAt": "relay_accepted_at",
+      "repeatKey": "repeat_key"
+    },
+    "links": {
+      "notice": "notice_id",
+      "request": "request_id",
+      "expiry": "expiry_id"
+    },
+    "recipient": {
+      "via": "employee_id",
+      "table": "employees",
+      "email": "work_email",
+      "name": "name",
+      "language": "language"
+    },
+    "settings": {
+      "table": "settings",
+      "name": "company_name",
+      "replyTo": "reply_to"
+    },
+    "kinds": {
+      "leave-asked": "hr-leave-asked",
+      "leave-step": "hr-leave-step",
+      "leave-change-asked": "hr-leave-change-asked",
+      "leave-decided": "hr-leave-decided",
+      "leave-cancelled": "hr-leave-cancelled",
+      "leave-withdrawn": "hr-leave-withdrawn",
+      "leave-sick-reported": "hr-leave-sick-reported",
+      "leave-recorded": "hr-leave-recorded",
+      "leave-returned": "hr-leave-returned",
+      "leave-expiry": "hr-leave-expiry"
+    },
+    "classes": {
+      "leave-asked": "service",
+      "leave-step": "service",
+      "leave-change-asked": "service",
+      "leave-decided": "service",
+      "leave-cancelled": "service",
+      "leave-withdrawn": "service",
+      "leave-sick-reported": "service",
+      "leave-recorded": "service",
+      "leave-returned": "service",
+      "leave-expiry": "service"
+    }
+  },
+  "emailTemplates": [
+    {
+      "key": "hr-leave-asked",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Time off to decide"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "A time off request is waiting for you",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "Someone has asked for time off and you can decide it. Open People to see it."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-leave-step",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Time off, next step"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "A time off request has reached you",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "A time off request has moved to the next step and you can decide it. Open People to see it."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-leave-change-asked",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Change to decide"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "A change to time off is waiting for you",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "Someone has asked to change approved time off. Open People to see it."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-leave-decided",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Time off decided"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Your time off request has an answer",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "There is an answer to your time off request. Open People to see it."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-leave-cancelled",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Time off cancelled"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "A time off request was cancelled",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "A time off request you were told about has been cancelled. Open People to see it."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-leave-withdrawn",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Time off withdrawn"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Approved time off was withdrawn",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "Approved time off has been withdrawn. Open People to see why."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-leave-sick-reported",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Someone is away"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Someone on your team is away today",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "Someone on your team is away. Open People to see who."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-leave-recorded",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Absence recorded"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "An absence was recorded",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "An absence has been recorded. Open People to see it."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-leave-returned",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Days returned"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Your days have been given back",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "Days have been given back to your balance. Open People to see them."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-leave-expiry",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Days you have left"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "About the days you have left",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "There is a notice about the days you have left. Open People to read it."
+                ]
+              }
+            }
+          ]
+        }
+      }
     }
   ],
   "sampleData": {
