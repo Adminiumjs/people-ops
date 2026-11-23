@@ -38,6 +38,10 @@ export interface FakeWorld {
   notices: { id: string; person: string; year: number; kind: string; expires: string; sentAt: string | null; seenAt: string | null; state: string; language: string; text: string; atRisk: number; carryUnits: number; carryUntil: string | null }[];
   handbook: { id: string; title: string; versions: { v: number; on: string; summary: string; readBy: string[] }[] }[];
   checklists: { id: string; person: string; kind: string; starts: string; buddy: string | null; tasks: { id: string; group: string; label: string; due: string; done: boolean; visibleFrom: string }[] }[];
+  /** A location's public and company days. */
+  days: Record<string, { day: string; name: string; kind: string }[]>;
+  blocked: { id: string; team: string; from: string; to: string; why: string }[];
+  policies: { id: string; group: string; thresholdDays: number }[];
 }
 
 export type FakeState = "ready" | "unlinked" | "offline";
@@ -128,7 +132,7 @@ export class FakeDoor implements DeskDoor {
       employee: this.employeeRow(p),
       employment: { id: p.id, employee_id: p.id, start_date: p.started, status: p.status },
       location: location === null ? null : { id: location.id, name: location.name, time_zone: location.zone },
-      position: { id: p.role, name: p.role },
+      position: { id: p.role, name: p.role, department_id: p.dept },
       zone: location?.zone ?? this.world.now.zone,
       company: this.world.company.name,
     };
@@ -148,7 +152,8 @@ export class FakeDoor implements DeskDoor {
       locations: () => w.locations.map((l) => ({ id: l.id, name: l.name, time_zone: l.zone })),
       departments: () => w.departments.map((d) => ({ id: d.id, name: d.name })),
       positions: () => w.positions.map((p) => ({ id: p.id, name: p.name, department_id: p["department"] })),
-      leave_types: () => w.types.map((t) => ({ id: t.id, code: t.id, name: t.name, short_name: t["short"], icon: t["icon"], color: t["color"], kind: t["kind"], visibility: t.visibility, asks_reason: t["reasonField"] })),
+      leave_types: () => w.types.map((t) => ({ id: t.id, code: t.id, name: t.name, short_name: t["short"], icon: t["icon"], color: t["color"], kind: t["kind"], visibility: t.visibility, asks_reason: t["reasonField"], needs_approval: t.id !== "sick" && t.id !== "parental" })),
+      days: () => Object.entries(w.days).flatMap(([location, rows]) => rows.map((d) => ({ id: `${location}:${d.day}`, location_id: location, day: d.day, name: d.name, kind: d.kind }))),
       settings: () => [{ id: 1, company_name: w.company.name, away_scope: "team" }],
       leave_requests: () =>
         w.requests.map((r) => ({ id: r.code, number: Number(r.code.slice(3)), employee_id: r.person, leave_type_id: r.type, first_day: r.from, last_day: r.to, first_part: r.firstPart, last_part: r.lastPart, status: STORED_STATE[r.state] ?? r.state, step: r.step, units: r.units, proposal_first_day: r.state === "change" ? r.from : null, proposal_last_day: r.state === "change" ? r.to : null, asked_at: moment(r.asked), updated_at: moment(r.asked) })),
