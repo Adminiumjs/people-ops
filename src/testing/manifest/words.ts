@@ -111,6 +111,7 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'email.onlyWith',
   'email.onlyWithout',
   'outbox.pages.app',
+  'outbox.relayAcceptedAt',
   'rows.pair',
   'unlockBy.self',
   'availability.words',
@@ -133,6 +134,7 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'roles.followsFrom',
   'roles.peopleManage',
   'changes.notLoop',
+  'copy.clearsWithLink',
   'shape.create',
   'table.appGrants',
   'roles.rows',
@@ -528,6 +530,8 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'automations.settingValue': '0.3.28',
   'automations.daysAfter': '0.3.28',
   'automations.settingElse': '0.3.29',
+  // When the relay accepted a message, the proof a mail left. Plan 81: the release round sets the real floor.
+  'outbox.relayAcceptedAt': '0.3.71',
   'outbox.replyTo': '0.3.28',
   'outbox.onDelete': '0.3.28',
   // A text column in which people are mentioned.
@@ -789,6 +793,8 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'roles.followsFrom': LEAVE_MIN,
   'roles.peopleManage': LEAVE_MIN,
   'changes.notLoop': LEAVE_MIN,
+  // A copy that names a person, emptied when its link is, so it never goes on naming them.
+  'copy.clearsWithLink': LEAVE_MIN,
   'addOn.reviews': '0.3.68',
   'appGrants.appColumn': '0.3.68',
 };
@@ -1094,6 +1100,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
       if (isDoc(rules['stamp']) && rules['stamp']['notEarlier'] !== undefined) out.push({ word: 'stamp.notEarlier', path: `${here}.stamp.notEarlier` });
       if (rules['band'] !== undefined) out.push({ word: 'column.band', path: `${here}.band` });
       if (list(rules['changes']).some((guard) => isDoc(guard) && guard['notLoop'] !== undefined)) out.push({ word: 'changes.notLoop', path: `${here}.changes` });
+      if (isDoc(rules['copy']) && rules['copy']['clearsWithLink'] !== undefined) out.push({ word: 'copy.clearsWithLink', path: `${here}.copy.clearsWithLink` });
       if (isDoc(rules['stamp']) && isDoc(rules['stamp']['set']) && rules['stamp']['set']['addWorkingDays'] !== undefined) {
         out.push({ word: 'stamp.addWorkingDays', path: `${here}.stamp.set.addWorkingDays` });
       }
@@ -1221,6 +1228,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
   });
   // An email block sent only with, or without, a variable; an add-on's links into its app; rows found by a table-and-row pair.
   const outbox = isDoc(document['outbox']) ? document['outbox'] : {};
+  if (isDoc(outbox['columns']) && outbox['columns']['relayAcceptedAt'] !== undefined) out.push({ word: 'outbox.relayAcceptedAt', path: 'outbox.columns.relayAcceptedAt' });
   if (isDoc(outbox['pages']) && outbox['pages']['app'] !== undefined) out.push({ word: 'outbox.pages.app', path: 'outbox.pages.app' });
   if (outbox['classes'] !== undefined) out.push({ word: 'outbox.classes', path: 'outbox.classes' });
   if (outbox['purposes'] !== undefined) out.push({ word: 'outbox.purposes', path: 'outbox.purposes' });
