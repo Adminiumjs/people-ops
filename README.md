@@ -110,72 +110,7 @@ card has moved.
 | `npm run build` | Type-check + build to `dist/` at base `/`. |
 | `npm run build:demo` | Build at base `/demo/people-ops/` (Adminium demo). |
 | `npm run preview` | Preview a production build locally. |
-| `npm test` | Run the leave engine suite. |
-
-## Full implementation (self-host)
-
-There are two ways to run this desk, and they stack.
-
-**The frontend, one click.** The Vercel / DigitalOcean buttons above deploy the
-people desk on its own, running on the bundled demo data. No database, no
-dashboard — a fully static preview of both personas.
-
-**The whole stack, one command.**
-[`docker-compose.yml`](docker-compose.yml) stands up Postgres (seeded by default
-with the *same* twenty-four people, the same four leave types, the same six
-requests and the same two onboarding boards), an auto-generated Adminium
-dashboard that runs that real database, and the desk itself:
-
-```bash
-cp .env.example .env      # then set ADMINIUM_SECRET — e.g. openssl rand -hex 32
-docker compose up
-```
-
-- **People desk** → http://localhost:8080
-- **Adminium dashboard** → http://localhost:4600
-
-On first boot, `hr-db` applies [`db/schema.sql`](db/schema.sql), installs the
-demo bookkeeping in [`db/demo-toolkit.sql`](db/demo-toolkit.sql), and then runs
-a hook that loads [`db/seed.sql`](db/seed.sql) unless `DEMO_DATA=0`. Adminium
-imports the Foundry database as its first source connection, introspects the
-schema, and generates the back office. Finish the ~1-minute first-run wizard at
-`:4600` — it's pre-pointed at the Foundry DB. The install spec Adminium reads
-to configure itself is
-[`manifest.json`](manifest.json); it scaffolds **8 tables, 6 dashboard pages, 2
-access presets** (`hr-manager`, `employee`) **and 4 settings** into your
-connected database.
-
-The seeded database is the *same company* the app shows, down to the pinned
-clock: Elif is out sick on 28 July in both places, Tom's twelve-day request sits
-mid-chain in both, and request ids are the codes — row 303 is LR-303, so the
-next one raised is LR-305.
-
-### Demo data
-
-Foundry arrives with the database: `docker compose up` gives you a desk and a
-dashboard with people, requests and boards already in them. Set `DEMO_DATA=0`
-in `.env` before the first `docker compose up` and you get the same full schema
-with nothing in it instead. Neither choice is permanent — the demo rows can be
-loaded later, and taken out again, as often as you like.
-
-| Command | What it does |
-| --- | --- |
-| `npm run demo:status` | What is loaded right now, table by table. |
-| `npm run demo:import` | Load `db/seed.sql`. |
-| `npm run demo:wipe` | Remove the demo rows. |
-| `npm run demo:reset` | Wipe, then import a fresh copy. |
-
-A wipe removes only the rows the seed put there: the schema and your own rows
-stay, and a demo row your own data still depends on is kept rather than
-force-deleted, and reported under `kept`. `ON DELETE CASCADE` still applies,
-though — `leave_requests.employee_id` cascades from `employees`, so a request
-you filed against a demo person goes when they do, counted separately under
-`cascaded`. `wipe` and `reset` ask before they act — pass `-- --yes`
-(`npm run demo:wipe -- --yes`) to skip the question, which is also what a script
-needs, since there is nobody there to answer. Set `DATABASE_URL` to run any of
-these against a Postgres outside the compose file. The full reference, including
-what a wipe reports and how it knows what to remove, is
-[db/README.md](db/README.md).
+| `npm test` | Run the test suite. |
 
 ## The split: the desk and the back office
 
@@ -185,16 +120,7 @@ what a wipe reports and how it knows what to remove, is
 | Balances, the team calendar, onboarding | Joining, editing and offboarding people |
 | The employee's own view of their year | Reporting across the whole company |
 
-## Connecting to Adminium
-
-All data access goes through a thin `DataSource` interface
-([`src/data/source.ts`](src/data/source.ts)) with a single `demoSource`
-implementation. **Today the deployed demo is demo data only — nothing is
-persisted and no email is sent.** Once Adminium's browser-safe publishable key
-(`adm_pub_…`) ships, a second implementation reads and writes live data without
-touching any screen or the store.
-
-### What is deliberately out of scope
+## What is deliberately out of scope
 
 - **Payroll, in every form.** See above. This is a boundary, not a backlog item.
 - **Notification email.** Approvals raise a toast, not a message; outbound mail
@@ -206,18 +132,12 @@ touching any screen or the store.
 
 ```
 src/
-  app/         App shell + the exhaustive 8-view switch
-  state/       Zustand store (persona, requests, draft, checklists, toasts)
-  data/        demo.ts (the seeded company), types.ts, source.ts (DataSource seam)
-  i18n/        8-locale runtime, locale registry, ambient bridge, strings/
-  lib/         leave.ts (the engine) + tests, format.ts (locale-aware output)
-  screens/     home, request, my requests, directory, approvals, calendar,
-               onboarding, 404
-  components/  shell, demo dock, overlays, primitives
-  styles/      tokens.css (canonical tokens + leave-type tints), base.css,
-               components.css, screens.css
+  desk/        the staff desk Adminium serves (being rebuilt)
+  demo/        the website's demo (being rebuilt)
+  i18n/        8-locale runtime and locale registry
+  manifest/    the manifest, written from modules
+  styles/      tokens.css, base.css
 public/fonts/  self-hosted Manrope + JetBrains Mono (woff2)
-db/            schema.sql, seed.sql and the demo-data toolkit (see db/README.md)
 ```
 
 ## License
