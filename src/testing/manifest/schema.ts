@@ -49,6 +49,7 @@ import { pageConfigIssues } from './page-config.ts';
 import { emailTemplateSchema, outboxIssues, outboxProducerSchema, outboxSchema } from './outbox.ts';
 import { CHAT_KEY, FORMS_KEY, chatKeyReserved, codeWhereSchema, personalColumn, plainTextMax, plainTextRef, publicAccessIssues, publicAccessSchema, publicKeysSchema, shareCodeColumns, unlistedColumn, type PublicAccess } from './public-access.ts';
 import { appGrantsIssues, appGrantsSchema, roleTableHold, type AppGrantTableShape, type RoleTableHold } from './app-grants.ts';
+import { personImportIssues, personImportSchema } from './person-import.ts';
 import { PEOPLE_MANAGE_GRANT, followsFromSchema, invitedByAppSchema, staffAccountsIssues, staffAccountsSchema } from './staff-accounts.ts';
 import { belongsIssues, belongsSchema, namedAccessIssues, privateTableIssues, roleAddOnTableIssues, roleAddOnTablesSchema, type RoleAddOnTable, roleLimitIssues, roleLimitsSchema, rowTablesOf, type RoleShape, privateShapeIssues, storedTotalIssues } from './roles.ts';
 import { conditionIssues, stateConditionSchema, statesIssues, statesSchema, type States } from './states.ts';
@@ -75,11 +76,13 @@ import { appsBlockSchema, requiredAppIssues } from './app-requires.ts';
 import { instanceIssues, instanceSchema } from './instance.ts';
 import { assistantIssues, type AssistantTableShape } from './assistant.ts';
 import { stepsIssues, type StepTableShape } from './steps.ts';
+import { outboxTextIssues, publicTextConsentIssues, textTemplateIssues, textTemplateSchema, TEXT_REPLIES, TEXT_TEMPLATES_MAX } from './text-messages.ts';
 import { WORD_FLOORS, installFloorWords } from './words.ts';
 import { savedPartsIssues, savedPartsShape } from './saved-parts.ts';
 import { tableNameIssue, tableSchemaIssue } from './table-names.ts';
 import { mailClassFloorIssues } from './mail-class.ts';
-import { keepSchema, peopleIssues, peopleSchema, publicConsentIssues } from './people.ts';
+import { keepSchema, peopleIssues, peopleSchema, publicConsentIssues, textConsentBoxes, type PublicTextConsent } from './people.ts';
+import { shippingIssues, shippingSchema } from './shipping.ts';
 import { recordClassIssues, recordClassesSchema } from './record-classes.ts';
 import { expireIssues, expireSchema } from './expire.ts';
 import { holdersIssues, holdersSchema } from './holders.ts';
@@ -678,7 +681,7 @@ export const columnRulesSchema = z
      * when that row's column changes later (an extra's nights follow its stay's).
      */
     copy: z
-      .object({ via: refSchema, from: refSchema, mode: z.enum(['default', 'always']).optional(), follow: z.literal(true).optional() })
+      .object({ via: refSchema, from: refSchema, mode: z.enum(['default', 'always']).optional(), follow: z.literal(true).optional(), clearsWithLink: z.literal(true).optional() })
       .strict()
       .optional(),
     /**
@@ -882,6 +885,15 @@ export const columnRulesSchema = z
          * A date or a timestamptz column only.
          */
         notEarlier: z.literal(true).optional(),
+        /**
+         * Fired again when a followed copy rewrites the date it counts from
+         * (a checklist task's due date, when its list's start date moves),
+         * in the same write, except on a row whose `unless` column is filled
+         * (a task already done keeps its dates). An `addDays` stamp whose
+         * date is a copy that follows its row only. Without it, a follow
+         * works the formulas out again and fires no stamp.
+         */
+        follows: z.object({ unless: refSchema.optional() }).strict().optional(),
       })
       .strict()
       .optional(),
@@ -2494,6 +2506,7 @@ export function appReferenceIssues(
     roles?: readonly RoleShape[] | undefined;
     outbox?: z.infer<typeof outboxSchema> | undefined;
     emailTemplates?: readonly z.infer<typeof emailTemplateSchema>[] | undefined;
+    textTemplates?: readonly z.infer<typeof textTemplateSchema>[] | undefined;
     addOns?: AddOnNeeds | undefined;
     documents?: readonly AppDocument[] | undefined;
     pages?: readonly { ref?: string | undefined; feature?: string | undefined }[] | undefined;
@@ -2782,6 +2795,10 @@ export function appReferenceIssues(
           if (kept !== null) out.push({ path: here('copy', 'from'), message: `"${via.references}.${rules.copy.from}" is ${kept}, so no column copies it` });
         }
         if (rules.copy.follow === true) out.push(...followIssues(m.requiredSchema.tables, table, column.ref, rules.copy, here));
+        if (rules.copy.clearsWithLink === true) {
+          if (rules.copy.mode !== 'always' || rules.copy.follow !== true) out.push({ path: here('copy', 'clearsWithLink'), message: 'a copy that empties with its link always wins and follows its row: "mode": "always" and "follow": true' });
+          if (column.nullable !== true) out.push({ path: here('copy', 'clearsWithLink'), message: `"${table.ref}.${column.ref}" must be nullable to empty with its link` });
+        }
         // A copy may read through a link another copy fills, never round in a loop.
         const seen = new Set([column.ref]);
         for (let via: string | undefined = rules.copy.via; via !== undefined; via = table.columns.find((x) => x.ref === via)?.rules?.copy?.via) {
@@ -2883,6 +2900,15 @@ export function appReferenceIssues(
           out.push({ path: here('stamp', 'notEarlier'), message: 'a stamp kept from moving earlier needs a date or timestamptz column' });
         }
         const set = stamp.set;
+        if (stamp.follows !== undefined) {
+          // Fired again by a follow: only a date counted from a copy that follows its row, which is what a follow rewrites.
+          const date = typeof set === 'object' && 'addDays' in set ? index.column(table.ref, set.addDays.date) : undefined;
+          if (!(typeof set === 'object' && 'addDays' in set)) out.push({ path: here('stamp', 'follows'), message: 'a stamp fired again by a follow is a date counted from another ("addDays")' });
+          else if (date !== undefined && date.rules?.copy?.follow !== true) out.push({ path: here('stamp', 'follows'), message: `"${table.ref}.${set.addDays.date}" is not a copy that follows its row, so no follow rewrites it` });
+          const unless = stamp.follows.unless;
+          if (unless !== undefined && !has(table.ref, unless)) out.push({ path: here('stamp', 'follows', 'unless'), message: `"${table.ref}" has no column "${unless}"` });
+          else if (unless === column.ref) out.push({ path: here('stamp', 'follows', 'unless'), message: 'a stamp is kept by another column, not its own' });
+        }
         // A strict stamp is the server's on every write: a staff writer's own word (`byOrigin` with no `staff`) would be theirs.
         if (stamp.strict === true && typeof set === 'object' && 'byOrigin' in set && set.byOrigin.staff === undefined) {
           out.push({ path: here('stamp', 'strict'), message: 'a strict stamp is always the server\'s, so a staff write says its value too (byOrigin.staff)' });
@@ -3338,12 +3364,40 @@ export function appReferenceIssues(
 
   out.push(...rollupChainIssues(m.requiredSchema.tables));
 
+  /*
+   * What an endpoint never offers a browser of a table when an entry names no
+   * `writable`: the columns Adminium fills, as the server reads them of the
+   * table alone (`decidedColumnsOf` in its `public-api/endpoint.ts`, rule for
+   * rule; `public-writable-parity.test.ts` there holds the two together).
+   * Fewer than `decided` above, which also holds a formula, a format, a
+   * default and what another table's rule decides: the endpoint's own default
+   * leaves none of those out, so this must not either.
+   */
+  const filledOf = (ref: string): ReadonlySet<string> => {
+    const filled = new Set<string>();
+    const table = tables.get(ref);
+    if (table === undefined) return filled;
+    for (const column of table.columns) {
+      const rules = column.rules;
+      if (rules === undefined) continue;
+      if ((['copy', 'sequence', 'code', 'rollup', 'stamp', 'lookup', 'band', 'perNight', 'customerKey', 'codeLast4'] as const).some((name) => rules[name] !== undefined)) filled.add(column.ref);
+      if (rules.rollup?.balance !== undefined) filled.add(rules.rollup.balance.column);
+    }
+    if (table.booking?.cancel?.flag !== undefined) filled.add(table.booking.cancel.flag);
+    if (table.booking?.anyone?.flag !== undefined) filled.add(table.booking.anyone.flag);
+    for (const late of table.states?.late ?? []) if (late.flag !== undefined) filled.add(late.flag);
+    // A price rule's own columns on the table it is written on, and how long a posting of the row holds.
+    if (table.adjust !== undefined) for (const column of adjustDecidedColumns(table.ref, table.adjust).get(table.ref) ?? []) filled.add(column);
+    for (const posting of table.postings ?? []) if (typeof posting.heldUntil === 'string') filled.add(posting.heldUntil);
+    return filled;
+  };
   out.push(
     ...forgetCopiesIssues(m),
     ...publicAccessIssues(m.publicAccess ?? [], {
       index,
       appKey: m.key,
       decided: (table) => decided.get(table) ?? new Set(),
+      filled: filledOf,
       answersAvailability: (table) => tables.get(table)?.capacity !== undefined || tables.get(table)?.booking !== undefined,
       addOns: new Set([...(m.kind === 'add-on' ? [m.key] : []), ...[...(m.addOns?.requires ?? []), ...(m.addOns?.suggests ?? [])].map((need) => need.key)]),
       ridesAppKeys: m.kind === 'add-on',
@@ -3410,6 +3464,7 @@ export function appReferenceIssues(
         tables: m.requiredSchema.tables as unknown as readonly AutomationTableShape[],
         roles: (m.roles ?? []).map((role) => role.key),
         templates: m.emailTemplates ?? [],
+        textTemplates: m.textTemplates ?? [],
         decided: (table) => decided.get(table) ?? new Set<string>(),
         ...(ownSteps === undefined ? {} : { steps: ownSteps }),
         addOns: new Set([...(m.kind === 'add-on' ? [m.key] : []), ...[...(m.addOns?.requires ?? []), ...(m.addOns?.suggests ?? [])].map((need) => need.key)]),
@@ -4077,6 +4132,15 @@ export const appManifestSchema = z
     pages: z.array(pageSchema).min(1),
     settings: z.array(settingSchema).optional(),
     ...installBlocksShape,
+    /** The app's text messages, each language's words (see `text-messages.ts`). An app's alone: an add-on's outbox sends email. */
+    textTemplates: z.array(textTemplateSchema).max(TEXT_TEMPLATES_MAX).optional(),
+    /**
+     * Whether staff read the texts customers send back (see `text-messages.ts`).
+     * `off`: a reply is not kept, and the sender gets one fixed "this number is
+     * not read" answer. The owner can switch it either way after install; this is
+     * where it starts. Absent: on.
+     */
+    textReplies: z.enum(TEXT_REPLIES).optional(),
     /** Report documents, invoice layouts, scheduled reports and payments: a file made on an Adminium only (see `saved-parts.ts`). */
     ...savedPartsShape,
     widgets: z.array(manifestWidgetSchema).optional(),
@@ -4105,8 +4169,12 @@ export const appManifestSchema = z
     maps: z.literal(true).optional(),
     /** The tables that hold the app's people and companies, and where else a person is copied (see `people.ts`). */
     people: peopleSchema.optional(),
+    /** Where the app keeps what a carrier needs of an order (see `shipping.ts`). Without it, no real carrier is called for this app. */
+    shipping: shippingSchema.optional(),
     /** The table of the app's own staff, and which account each row is (see `staff-accounts.ts`). */
     staffAccounts: staffAccountsSchema.optional(),
+    /** How one file builds each of those people's rows (see `person-import.ts`). */
+    personImport: personImportSchema.optional(),
     /** What the app keeps, for how long, and what happens then (see `record-classes.ts`). */
     recordClasses: recordClassesSchema.optional(),
     /** Where a self-made app was saved (see `saved-apps.ts`). */
@@ -4124,6 +4192,7 @@ export const appManifestSchema = z
   .refine(sidesAreDistinct, { ...SIDES_MESSAGE, path: [...SIDES_MESSAGE.path] })
   .superRefine((m, ctx) => {
     for (const issue of staffAccountsIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    for (const issue of personImportIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of phoneSideIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of embedIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of railIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
@@ -4132,6 +4201,10 @@ export const appManifestSchema = z
     for (const issue of recordClassIssues(m.recordClasses, m.requiredSchema.tables)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of peopleIssues(m, tableIndex(m.requiredSchema.tables))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of publicConsentIssues(m, tableIndex(m.requiredSchema.tables))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    for (const issue of shippingIssues(m, tableIndex(m.requiredSchema.tables))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    for (const issue of textTemplateIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    for (const issue of outboxTextIssues(m, tableIndex(m.requiredSchema.tables))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    for (const issue of publicTextConsentIssues(m, tableIndex(m.requiredSchema.tables))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of addOnOnlyWordIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of appReferenceIssues(m)) {
       ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
@@ -4202,6 +4275,8 @@ export const addOnManifestSchema = z
     for (const issue of mailClassFloorIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     // An add-on keeps no people of its own: a tick on its public entry has nobody to be kept for.
     for (const issue of publicConsentIssues(m, tableIndex(m.requiredSchema?.tables ?? []))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    for (const issue of outboxTextIssues(m, tableIndex(m.requiredSchema?.tables ?? []))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    for (const issue of publicTextConsentIssues(m, tableIndex(m.requiredSchema?.tables ?? []))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of addOnModuleIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     // An add-on is never self-made: a page envelope, views and the table marks are read the same way as an app's.
     for (const issue of savedAppIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
@@ -4535,6 +4610,8 @@ export interface FormsEntry {
   module?: string;
   /** The `writable` text column a form's fixed "Source" value goes into; absent when the entry names none. */
   source?: string;
+  /** The entry's boxes for texts, one per class at most: the forms door draws each under the form's questions. Empty when it draws none. */
+  textConsent: PublicTextConsent[];
 }
 
 /**
@@ -4548,7 +4625,7 @@ export function formsEntriesOf(m: Manifest): FormsEntry[] {
 }
 
 /** One table an app opens to a chat's question left outside hours: the entry under the key `chat`, as the chat door reads it. */
-export type ChatEntry = Omit<FormsEntry, 'source'>;
+export type ChatEntry = Omit<FormsEntry, 'source' | 'textConsent'>;
 
 /**
  * The tables an app opens to a chat's question left outside hours, each with
@@ -4559,7 +4636,7 @@ export function chatEntriesOf(m: Manifest): ChatEntry[] {
   // Under an older floor `chat` is an ordinary key: its entries are the public API's, and no chat's.
   if (!chatKeyReserved(m)) return [];
   // A chat entry names no source (the validator refuses one), so none is handed on.
-  return entriesUnder(m, CHAT_KEY).map(({ source: _source, ...entry }) => entry);
+  return entriesUnder(m, CHAT_KEY).map(({ source: _source, textConsent: _boxes, ...entry }) => entry);
 }
 
 /** The entries under one reserved key, as the door that writes through them reads them. */
@@ -4589,6 +4666,7 @@ function entriesUnder(m: Manifest, key: typeof FORMS_KEY | typeof CHAT_KEY): For
       requireSetting: (entry.requireSetting ?? []).map((setting) => ({ table: setting.table, column: setting.column, ...(setting.in === undefined ? {} : { in: [...setting.in] }) })),
       ...(entry.module === undefined ? {} : { module: entry.module }),
       ...(entry.source === undefined ? {} : { source: entry.source }),
+      textConsent: structuredClone(textConsentBoxes(entry.textConsent)),
     };
   });
 }
@@ -4922,6 +5000,7 @@ function addOnInstallIssues(m: AddOnManifest): { path: (string | number)[]; mess
     if (role.invitedByApp !== undefined) out.push({ path: ['roles', r, 'invitedByApp'], message: 'who gets an account is said by an app\'s roles, never an add-on\'s' });
     if (role.followsFrom !== undefined) out.push({ path: ['roles', r, 'followsFrom'], message: 'a role that follows the data is an app\'s, never an add-on\'s' });
     if ((role.permissions ?? []).includes(PEOPLE_MANAGE_GRANT)) out.push({ path: ['roles', r, 'permissions'], message: `"${PEOPLE_MANAGE_GRANT}" is given by an app's role, never an add-on's` });
+    if ((role.permissions ?? []).includes('leave:@:report')) out.push({ path: ['roles', r, 'permissions'], message: '"leave:@:report" is given by an app\'s role, never an add-on\'s' });
     (role.permissions ?? []).forEach((grant, g) => {
       const at = ['roles', r, 'permissions', g];
       const [resource, ref, action] = grant.split(':');

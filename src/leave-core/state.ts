@@ -41,6 +41,8 @@ export interface LeaveStateInput {
   /** The lots a save would post for a year nobody has opened. */
   openYear?: ((year: number) => readonly Omit<StateLot, 'virtual'>[]) | undefined;
   draft?: LeaveDraft | undefined;
+  /** Years to answer for though no day falls in them yet: the balance a form shows before its days are added. */
+  alsoYears?: readonly number[] | undefined;
 }
 
 export interface YearFigures {
@@ -81,8 +83,8 @@ export function leaveState(input: LeaveStateInput): LeaveStanding {
   const days = [...input.days.filter((day) => !replaced.has(day.id)), ...drafted];
 
   // A year any day falls in, or today does, that nobody has opened.
-  const stored = new Set(input.lots.filter((lot) => lot.kind !== 'overdraft').map((lot) => lot.year));
-  const wanted = [...new Set([yearOf(asOf), ...days.map((day) => yearOf(day.day))])].filter((year) => !stored.has(year)).sort((a, b) => a - b);
+  const stored = new Set(input.lots.filter((lot) => lot.kind === 'grant').map((lot) => lot.year));
+  const wanted = [...new Set([yearOf(asOf), ...(input.alsoYears ?? []), ...days.map((day) => yearOf(day.day))])].filter((year) => !stored.has(year)).sort((a, b) => a - b);
   const virtual: StateLot[] = input.openYear === undefined ? [] : wanted.flatMap((year) => input.openYear!(year).map((lot) => ({ ...lot, virtual: true })));
   const lots = [...input.lots, ...virtual];
 

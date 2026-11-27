@@ -1,0 +1,48 @@
+/**
+ * The app's mail: `outbox` holds one row per message, and the leave engine
+ * queues into it from the same transaction that writes a notice. A notice's
+ * kind `x` is sent as `leave-x`; an undeclared kind keeps the notice and sends
+ * no mail (S15n).
+ *
+ * The words in `emails.ts` are plain and English until T08 writes the designed
+ * mails in eight languages. No template can name a leave type: a notice holds
+ * none, and the expiry notice's words are the ones stored when it was written.
+ */
+export const KINDS = [
+  "leave-asked",
+  "leave-step",
+  "leave-change-asked",
+  "leave-decided",
+  "leave-cancelled",
+  "leave-withdrawn",
+  "leave-sick-reported",
+  "leave-recorded",
+  "leave-returned",
+  "leave-expiry",
+] as const;
+export type Kind = (typeof KINDS)[number];
+
+/** A template's key: the app's own, in the one spelling keys take. */
+export const templateKey = (kind: Kind) => `hr-${kind}`;
+
+export const OUTBOX = {
+  table: "outbox",
+  columns: {
+    kind: "kind",
+    status: "status",
+    to: "to_address",
+    language: "language",
+    due: "due_at",
+    sentAt: "sent_at",
+    error: "error",
+    skipReason: "skip_reason",
+    bodyOverride: "body_override",
+    relayAcceptedAt: "relay_accepted_at",
+    repeatKey: "repeat_key",
+  },
+  links: { notice: "notice_id", request: "request_id", expiry: "expiry_id" },
+  recipient: { via: "employee_id", table: "employees", email: "work_email", name: "name", language: "language" },
+  settings: { table: "settings", name: "company_name", replyTo: "reply_to" },
+  kinds: Object.fromEntries(KINDS.map((kind) => [kind, templateKey(kind)])),
+  classes: Object.fromEntries(KINDS.map((kind) => [kind, "service"])),
+};

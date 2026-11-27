@@ -191,6 +191,12 @@ function leaveTables(w: World): SampleTable[] {
       ref: "request_events",
       rows: w.requests.flatMap((r) => (r["events"] as Doc[]).map((e) => ({ request_id: request(r["code"]), kind: e["kind"], by_user_id: who(e["by"]), to_state: TO_STATE[e["kind"]] ?? null, data: eventData(e), at: moment(e["at"]) }))),
     },
+    // One notice, so that "read" has a sample person's row to refuse.
+    (() => {
+      const r = w.requests.find((x) => x["story"] === "maya")!;
+      const told = (r["events"] as Doc[]).at(-1)!;
+      return { ref: "notices", rows: [{ employee_id: person("maya"), kind: "decided", request_id: request(r["code"]), reason: "yours", post_key: `sample:decided:${String(r["code"])}:maya`, at: moment(told["at"]) }] };
+    })(),
     {
       ref: "leave_days",
       rows: w.leaveDays.map((d, i) => ({
@@ -353,8 +359,14 @@ function recordTables(w: World): SampleTable[] {
   ];
 }
 
-/** The people of the sample: each becomes a staff member who can't sign in. Their roles come with the role words (T04-9). */
-export const SAMPLE_PEOPLE = WORLD.people.map((p) => ({ key: p["id"] as string, name: p["name"] as string, ...(p["email"] ? { email: p["email"] as string } : {}) }));
+/** The one role a sample person is made with. Manager follows from the rows, and nobody but the owner hands out Confidential. */
+function roleOf(p: Doc): string {
+  if ((p["roles"] as string[]).includes("hr")) return "hr";
+  return (p["started"] as string) > TODAY ? "starter" : "employee";
+}
+
+/** The people of the sample: each becomes a staff member who can't sign in. */
+export const SAMPLE_PEOPLE = WORLD.people.map((p) => ({ key: p["id"] as string, name: p["name"] as string, ...(p["email"] ? { email: p["email"] as string } : {}), role: roleOf(p) }));
 
 export function sampleBundle(): { format: string; app: string; tables: SampleTable[] } {
   return { format: "adminium.sample/1", app: "hr", tables: [...setupTables(WORLD), ...leaveTables(WORLD), ...recordTables(WORLD)] };

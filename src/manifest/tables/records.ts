@@ -7,6 +7,7 @@
  * never through a parent row.
  */
 import { LOCALES } from "../labels.ts";
+import { KINDS } from "../outbox.ts";
 import { MINE, at, bool, choice, date, fk, id, int, mine, named, opt, personOf, staff, text, type Column, type Table } from "../columns.ts";
 
 const FILE_RULE = { file: { accept: ["pdf", "png", "jpeg", "webp", "office", "text"], maxBytes: 26214400 } };
@@ -17,7 +18,8 @@ const onCreate = once("now", "create");
 const SHOWN = { if: [{ and: [{ eq: ["visibility", "visible"] }, { or: [{ eq: ["list_kind", "joining"] }, { eq: ["announced", "yes"] }] }] }, 1, 0] };
 const ANNOUNCED = { no: "Not yet", yes: "Announced" };
 /** A date worked out from the checklist's date. Moves when that date moves, and nobody types it. */
-const fromAnchor = (days: string) => ({ stamp: { set: { addDays: { date: "anchor_date", days } }, on: ["create", { columns: ["anchor_date", days] }], strict: true } });
+// When the list's date moves, a followed copy rewrites `anchor_date` and the stamp fires again (S15v), except on a task already done.
+const fromAnchor = (days: string) => ({ stamp: { set: { addDays: { date: "anchor_date", days } }, on: ["create", { columns: ["anchor_date", days] }], strict: true, follows: { unless: "done" } } });
 
 export const RECORD_TABLES: Table[] = [
   {
@@ -67,6 +69,7 @@ export const RECORD_TABLES: Table[] = [
     ref: "checklists",
     ...named("Checklist", "Checklists"),
     belongs: MINE,
+    // `open` is what a reader's reach reads.
     // One way: once a leaving is announced it can't be taken back. A joining list has nothing to announce.
     states: { column: "announced", initial: "no", moves: { no: ["yes"], yes: [] } },
     columns: [
@@ -78,13 +81,14 @@ export const RECORD_TABLES: Table[] = [
       date("anchor_date", "Start or last day"),
       fk("buddy_id", "employees", "Buddy", opt),
       choice("announced", "Announced", ANNOUNCED, { default: "no" }),
+      int("open", "Open to the people on it", { ...opt, rules: { formula: { if: [{ or: [{ eq: ["kind", "joining"] }, { eq: ["announced", "yes"] }] }, 1, 0] } } }),
     ],
   },
   {
     ref: "checklist_tasks",
     ...named("Checklist task", "Checklist tasks"),
     keyField: "title",
-    belongs: MINE,
+    belongs: [...MINE, { column: "assignee_user_id" }],
     // Shown from its day by a timed move, so a late timer shows less, never more (AP-8).
     states: { column: "visibility", initial: "hidden", moves: { hidden: ["visible"], visible: [] }, timed: [{ from: "hidden", to: "visible", at: { column: "visible_from", time: "00:00" } }] },
     columns: [
@@ -107,6 +111,7 @@ export const RECORD_TABLES: Table[] = [
       choice("list_kind", "For", { joining: "Joining", leaving: "Leaving" }, { ...opt, rules: { copy: { via: "checklist_id", from: "kind", mode: "always" } } }),
       // What a role's reach reads: this task's day has come, and a leaving list has been announced.
       int("shown", "Shown to the person", { ...opt, rules: { formula: SHOWN } }),
+      int("open", "Open to whoever does it", { ...opt, rules: { formula: { if: [{ or: [{ eq: ["list_kind", "joining"] }, { eq: ["announced", "yes"] }] }, 1, 0] } } }),
       bool("done", "Done", false),
       at("done_at", "Done at", { ...opt, rules: once("now", { column: "done", values: [true] }) }),
       staff("done_by", "Done by", { rules: once("user-id", { column: "done", values: [true] }) }),
@@ -181,22 +186,26 @@ export const RECORD_TABLES: Table[] = [
     ],
   },
   {
-    // One row per e-mail. T08 writes the kinds, the producers and the templates.
+    // One row per e-mail. The kinds are the leave engine's (S15n); T08 writes the designed mails.
     ref: "outbox",
     ...named("E-mail", "E-mails"),
     keyField: "kind",
     columns: [
       id,
-      text("kind", 40, "Kind"),
+      choice("kind", "Kind", Object.fromEntries(KINDS.map((kind) => [kind, kind]))),
       choice("status", "Status", { queued: "Going out", sent: "Sent", failed: "Not sent", skipped: "Skipped" }, { default: "queued", tones: { queued: "info", sent: "pos", failed: "danger", skipped: "neutral" } }),
       text("to_address", 254, "Sent to", { ...opt, semantic: "email" }),
       text("language", 16, "Language", opt),
       fk("notice_id", "notices", "Notice", opt),
       fk("request_id", "leave_requests", "Request", opt),
+      fk("expiry_id", "expiry_notices", "Expiry notice", opt),
       fk("employee_id", "employees", "Person", opt),
       at("due_at", "Due", opt),
       at("created_at", "Created", { ...opt, role: "created_at", rules: { stamp: { set: "now", on: "create" } } }),
       at("sent_at", "Sent", opt),
+      at("relay_accepted_at", "Accepted by the mail relay", opt),
+      // The words stored when an expiry notice was written, sent as they were.
+      mine(text("body_override", 1000, "Words as sent", opt)),
       text("error", 500, "What went wrong", opt),
       text("repeat_key", 64, "Resend key", opt),
       text("skip_reason", 40, "Why it was skipped", opt),

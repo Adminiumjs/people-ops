@@ -197,7 +197,9 @@ function kept(key: LeaveKeptKey, ref: string, one: string, many: string): Table 
   const columns = Object.entries(LEAVE_COLUMNS[key]).map(([name, kind]) => keptColumn(key, name, kind as LeaveColumnKind));
   const unique = LEAVE_UNIQUE_SETS[key]?.map((set) => [...set]);
   const hasPerson = key !== "covers" && !LEAVE_NO_PERSON.includes(key);
-  return { ref, ...named(one, many), ...(unique === undefined ? {} : { unique }), ...(hasPerson ? { belongs: MINE } : {}), columns };
+  // A cover row is about both people, and a hand-over moves neither.
+  const belongs = key === "covers" ? [{ column: "for_user_id", identity: true }, { column: "cover_user_id", identity: true }] : hasPerson ? MINE : undefined;
+  return { ref, ...named(one, many), ...(unique === undefined ? {} : { unique }), ...(belongs === undefined ? {} : { belongs }), columns };
 }
 
 // Held to the shape: every posted table must really have its unique key.
