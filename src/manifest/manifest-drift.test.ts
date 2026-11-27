@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { LEAVE_MIN } from "../leave-core/leave-shape.ts";
+import { LEAVE_COLUMNS, LEAVE_MIN } from "../leave-core/leave-shape.ts";
 import { buildManifest, manifestText, MIN_ADMINIUM, UPDATES_FROM, VERSION } from "./build.ts";
 import { untranslated } from "./labels.ts";
 import { NOT_SWEPT, RECORD_CLASSES } from "./record-classes.ts";
@@ -96,5 +96,40 @@ describe("named access and record classes", () => {
 
   it("keeps through an erasure only what the law keeps (P6-F21)", () => {
     expect(RECORD_CLASSES.filter((c) => c.law !== undefined).map((c) => c.key)).toEqual(["time-off", "expiry-notices", "confidential-documents"]);
+  });
+});
+
+describe("the outbox", () => {
+  const manifest = buildManifest() as unknown as {
+    outbox: { kinds: Record<string, string>; classes: Record<string, string>; recipient: { via: string; table: string } };
+    emailTemplates: { key: string; locales: Record<string, { subject: string }> }[];
+  };
+
+  it("sends a change of terms or a recount to the person, in plain words (B10's `adjusted`)", () => {
+    expect(manifest.outbox.kinds["leave-adjusted"]).toBe("hr-leave-adjusted");
+    expect(manifest.outbox.classes["leave-adjusted"]).toBe("service");
+    expect(manifest.outbox.recipient).toMatchObject({ via: "employee_id", table: "employees" });
+    const template = manifest.emailTemplates.find((t) => t.key === "hr-leave-adjusted");
+    expect(template?.locales["en-US"]?.subject).toBe("Your time off has been updated");
+  });
+
+  it("has a template for every kind, and a kind for every template", () => {
+    expect(manifest.emailTemplates.map((t) => t.key).sort()).toEqual(Object.values(manifest.outbox.kinds).sort());
+  });
+});
+
+describe("the expiry notice", () => {
+  const expiry = TABLES.find((t) => t.ref === "expiry_notices")!;
+  const column = (ref: string) => expiry.columns.find((c) => c.ref === ref) as Record<string, unknown> | undefined;
+
+  it("holds the words as sent in 1000 characters, as the engine's fixture writes them", () => {
+    expect(column("text")?.["maxLength"]).toBe(1000);
+  });
+
+  // The engine reads the relay's stamp through `outbox_id` (S17), but its fixed shape still names this column, and the
+  // validator refuses the table without it. It goes when the shape drops it.
+  it("keeps `relay_accepted_at` only because the leave shape still names it", () => {
+    expect(Object.keys(LEAVE_COLUMNS.expiry)).toContain("relay_accepted_at");
+    expect(column("relay_accepted_at")).toBeDefined();
   });
 });

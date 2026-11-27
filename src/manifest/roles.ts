@@ -1,8 +1,8 @@
 /**
  * Who may do what, enforced by Adminium on every read and write (plan §7).
  *
- *   starter       before the first day: their own rows, checklist and documents.
- *                 Nothing about a colleague (AP-9).
+ *   starter       before the first day: their own rows, checklist and documents,
+ *                 and the company handbook. Nothing about a colleague (AP-9).
  *   employee      from day one: their own rows, the directory, the company's rules.
  *   manager       follows from having direct reports: their employment and terms.
  *                 Team leave comes through the `leave` door, never a table read.
@@ -47,6 +47,9 @@ export const OWN_LEAVE = ["leave_requests", "request_notes", "request_events", "
 /** The company's rules: a fact about the company, never about a person. */
 const COMPANY_RULES = ["work_patterns", "pattern_days", "policy_groups", "leave_types", "leave_policies", "days", "calendar_years"];
 const SETTINGS_READS = ["id", "company_name", "help_line", "default_language"];
+/** The company handbook: every policy, and each version once it is published. A fact about the company, so a starter reads it too (S25). */
+const HANDBOOK_READS = reads("handbook", "handbook_versions");
+const PUBLISHED = { rows: { read: { reach: "all", while: { column: "state", in: ["published"] } } } };
 const REQUEST_READS = allBut("leave_requests", "client_key");
 const NOTE_READS = allBut("request_notes", "client_key");
 /** What a person asks for. Everything else on a request is the engine's. */
@@ -97,9 +100,10 @@ export const ROLES = [
     name: "New starter",
     screensOnly: true,
     invitedByApp: "before-start",
-    permissions: OWN_GRANTS,
+    permissions: [...OWN_GRANTS, ...HANDBOOK_READS],
     limits: {
       ...OWN_LIMITS,
+      handbook_versions: PUBLISHED,
       departments: { readable: ["id", "name"] },
       employees: { rows: { read: OWN }, readable: DIRECTORY },
     },
@@ -111,7 +115,8 @@ export const ROLES = [
     invitedByApp: "from-start",
     permissions: [
       ...OWN_GRANTS,
-      ...reads(...COMPANY_RULES, "handbook", "handbook_versions", "covers"),
+      ...reads(...COMPANY_RULES, "covers"),
+      ...HANDBOOK_READS,
       ...OWN_LEAVE.flatMap((table) => grant(table, "read")),
       ...["leave_requests", "request_notes", "request_events", "leave_days", "leave_lots", "leave_entries", "leave_balances", "expiry_notices"].map(pii),
       ...grant("leave_requests", "create"),
@@ -122,7 +127,7 @@ export const ROLES = [
     limits: {
       ...OWN_LIMITS,
       employees: { rows: { read: [OWN, { reach: "all", while: { column: "listed", in: [true] } }] }, readable: DIRECTORY },
-      handbook_versions: { rows: { read: { reach: "all", while: { column: "state", in: ["published"] } } } },
+      handbook_versions: PUBLISHED,
       covers: ownRead,
       leave_requests: { rows: { read: OWN }, readable: REQUEST_READS, creatable: REQUEST_MAKES },
       request_notes: { rows: { read: OWN }, readable: NOTE_READS, creatable: ["request_id", "body"] },
