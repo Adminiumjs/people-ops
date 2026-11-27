@@ -353,6 +353,24 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect([...new Set(days.map((d) => String(d["state"])))]).toEqual(["approved"]);
         expect(new Set(days.map((d) => String(d["day"]).slice(0, 10))).size).toBe(7);
       }, 180_000);
+
+      it("lets HR step in on a request not theirs only with a reason, and keeps it", async () => {
+        const leave = door(stand);
+        const short = await leave.ask(co.alice.caller, co.alice.employeeId, annual["id"], "2026-12-03", "2026-12-04");
+        const mias = await leave.cardOk(co.mia.caller, short["id"]);
+        expect([mias.may, mias.noteNeeded]).toEqual([["approve", "decline"], undefined]);
+        const hanas = await leave.cardOk(co.hana.caller, short["id"]);
+        expect([hanas.as, hanas.may, hanas.noteNeeded]).toEqual(["hr", ["approve", "decline"], true]);
+        for (const note of [undefined, "   "]) {
+          const reply = await co.hana.caller.post(leave.row(short["id"], "decide"), { to: "approved", seen: seenOf(hanas), ...(note === undefined ? {} : { note }) });
+          expect([reply.status, reply.code], JSON.stringify(note)).toEqual([422, "VALIDATION_FAILED"]);
+        }
+        expect((await leave.cardOk(co.alice.caller, short["id"])).status, "nothing moved").toBe("pending");
+        const why = "Mia is on a course; agreed with her by phone";
+        expect(ok(await leave.decide(co.hana.caller, short["id"], "approved", why)).data.status).toBe("approved");
+        const decided = (await eventsOf(short["id"])).filter((e) => e.kind !== "asked");
+        expect(decided.map((e) => [e.kind, e.as, e.data?.["note"]])).toEqual([["approved", "hr", why]]);
+      }, 180_000);
     });
   });
 });
