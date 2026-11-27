@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { KEPT_REFS } from "../manifest/roles.ts";
 import { makeCompany, type Company } from "./company.ts";
-import { door } from "./door.ts";
+import { door, retryKey, seenOf, type Card } from "./door.ts";
 import { ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { CLOCK, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
@@ -96,6 +96,24 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         const reply = await co.alice.caller.post(stand.data("asks"), { values: { employee_id: co.bob.employeeId, about: "Name", body: "Change it" } });
         expect(REFUSED).toContain(reply.status);
         expect((await co.alice.caller.post(stand.data("asks"), { values: { employee_id: co.alice.employeeId, about: "Name", body: "Change it" } })).status).toBe(201);
+      }, 60_000);
+
+      it("keeps a note sent twice under one retry key once (S22 i)", async () => {
+        const key = retryKey();
+        const send = () => co.alice.caller.post<{ data: Row; replayed?: true }>(stand.data("request_notes"), { values: { request_id: request["id"], body: "Back by noon" }, clientKey: key });
+        const made = ok(await send(), 201).data;
+        const again = await send();
+        expect(again.status).toBe(200);
+        expect([again.body.replayed, String(again.body.data["id"])]).toEqual([true, String(made["id"])]);
+        // The key is the engine's: kept as its hash, and shown to nobody.
+        expect(made).not.toHaveProperty("client_key");
+        const notes = (await stand.rows("request_notes")).filter((n) => String(n["request_id"]) === String(request["id"]));
+        expect(notes.map((n) => [String(n["body"]), String(n["employee_id"])])).toEqual([["Back by noon", co.alice.employeeId]]);
+        expect(String(notes[0]!["client_key"])).not.toBe(key);
+        // A new key is a new note, and a key can't be typed in as a value.
+        expect(ok(await co.alice.caller.post(stand.data("request_notes"), { values: { request_id: request["id"], body: "Back by noon" }, clientKey: retryKey() }), 201)).toBeTruthy();
+        expect(REFUSED).toContain((await co.alice.caller.post(stand.data("request_notes"), { values: { request_id: request["id"], body: "x", client_key: key } })).status);
+        expect((await stand.rows("request_notes")).filter((n) => String(n["request_id"]) === String(request["id"]))).toHaveLength(2);
       }, 60_000);
 
       it("lets nobody name their own manager, type an account or make a loop", async () => {
@@ -301,6 +319,57 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect([...new Set(days.filter(live).map((d) => String(d["day"]).slice(0, 10)))]).toEqual(["2026-11-19"]);
         const friday = [...new Set(days.filter((d) => String(d["day"]).slice(0, 10) === "2026-11-20").map((d) => [String(d["state"]), d["live"] ?? null].join(" ")))];
         expect(friday).toEqual(["returned "]);
+      }, 180_000);
+
+      /** One request's events, oldest first, with their details read. */
+      const eventsOf = async (id: unknown) =>
+        (await stand.rows("request_events"))
+          .filter((e) => String(e["request_id"]) === String(id))
+          .sort((a, b) => Number(a["id"]) - Number(b["id"]))
+          .map((e) => ({ kind: String(e["kind"]), as: String(e["as_role"]), data: (typeof e["data"] === "string" ? JSON.parse(e["data"]) : e["data"]) as Row | null }));
+
+      it("takes a request of over five days in two steps: the manager's, then HR's", async () => {
+        const leave = door(stand);
+        // Seven working days, over the England policy's five.
+        const long = await leave.ask(co.bob.caller, co.bob.employeeId, annual["id"], "2026-12-14", "2026-12-22");
+        const before = await leave.cardOk(co.mia.caller, long["id"]);
+        expect([before.status, before.may, before.noteNeeded]).toEqual(["pending", ["approve", "decline"], undefined]);
+        const first = ok(await co.mia.caller.post<{ data: Card }>(leave.row(long["id"], "decide"), { to: "approved", seen: seenOf(before) })).data;
+        expect([first.status, first.step]).toEqual(["pending", 2]);
+        // Whoever signed the first step signs no second.
+        expect((await leave.cardOk(co.mia.caller, long["id"])).may).toEqual([]);
+        expect((await leave.decide(co.mia.caller, long["id"], "approved")).code).toBe("LEAVE_NOT_DECIDER");
+        // What was seen before the first step is stale after it, though the state still reads `pending`.
+        const stale = await co.hana.caller.post(leave.row(long["id"], "decide"), { to: "approved", seen: seenOf(before) });
+        expect([stale.status, stale.code]).toEqual([409, "LEAVE_MOVED"]);
+        expect((await leave.cardOk(co.bob.caller, long["id"])).status).toBe("pending");
+        // HR is named at the second step, so needs no reason.
+        const hanas = await leave.cardOk(co.hana.caller, long["id"]);
+        expect([hanas.as, hanas.step, hanas.may, hanas.noteNeeded]).toEqual(["hr", 2, ["approve", "decline"], undefined]);
+        const done = ok(await co.hana.caller.post<{ data: Card }>(leave.row(long["id"], "decide"), { to: "approved", seen: seenOf(hanas) })).data;
+        expect([done.status, done.step]).toEqual(["approved", null]);
+        expect((await eventsOf(long["id"])).filter((e) => e.kind !== "asked").map((e) => [e.kind, e.as])).toEqual([["step-approved", "manager"], ["approved", "hr"]]);
+        const days = (await stand.rows("leave_days")).filter((d) => String(d["request_id"]) === String(long["id"]) && [1, true, "1"].includes(d["live"] as never));
+        expect([...new Set(days.map((d) => String(d["state"])))]).toEqual(["approved"]);
+        expect(new Set(days.map((d) => String(d["day"]).slice(0, 10))).size).toBe(7);
+      }, 180_000);
+
+      it("lets HR step in on a request not theirs only with a reason, and keeps it", async () => {
+        const leave = door(stand);
+        const short = await leave.ask(co.alice.caller, co.alice.employeeId, annual["id"], "2026-12-03", "2026-12-04");
+        const mias = await leave.cardOk(co.mia.caller, short["id"]);
+        expect([mias.may, mias.noteNeeded]).toEqual([["approve", "decline"], undefined]);
+        const hanas = await leave.cardOk(co.hana.caller, short["id"]);
+        expect([hanas.as, hanas.may, hanas.noteNeeded]).toEqual(["hr", ["approve", "decline"], true]);
+        for (const note of [undefined, "   "]) {
+          const reply = await co.hana.caller.post(leave.row(short["id"], "decide"), { to: "approved", seen: seenOf(hanas), ...(note === undefined ? {} : { note }) });
+          expect([reply.status, reply.code], JSON.stringify(note)).toEqual([422, "VALIDATION_FAILED"]);
+        }
+        expect((await leave.cardOk(co.alice.caller, short["id"])).status, "nothing moved").toBe("pending");
+        const why = "Mia is on a course; agreed with her by phone";
+        expect(ok(await leave.decide(co.hana.caller, short["id"], "approved", why)).data.status).toBe("approved");
+        const decided = (await eventsOf(short["id"])).filter((e) => e.kind !== "asked");
+        expect(decided.map((e) => [e.kind, e.as, e.data?.["note"]])).toEqual([["approved", "hr", why]]);
       }, 180_000);
     });
   });

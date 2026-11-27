@@ -48,6 +48,7 @@ export const OWN_LEAVE = ["leave_requests", "request_notes", "request_events", "
 const COMPANY_RULES = ["work_patterns", "pattern_days", "policy_groups", "leave_types", "leave_policies", "days", "calendar_years"];
 const SETTINGS_READS = ["id", "company_name", "help_line", "default_language"];
 const REQUEST_READS = allBut("leave_requests", "client_key");
+const NOTE_READS = allBut("request_notes", "client_key");
 /** What a person asks for. Everything else on a request is the engine's. */
 const REQUEST_MAKES = ["employee_id", "leave_type_id", "first_day", "last_day", "first_part", "last_part", "client_key"];
 const MY_DETAILS = ["phone", "personal_email", "home_address", "emergency_relation", "emergency_phone"];
@@ -124,7 +125,7 @@ export const ROLES = [
       handbook_versions: { rows: { read: { reach: "all", while: { column: "state", in: ["published"] } } } },
       covers: ownRead,
       leave_requests: { rows: { read: OWN }, readable: REQUEST_READS, creatable: REQUEST_MAKES },
-      request_notes: { rows: { read: OWN }, creatable: ["request_id", "body"] },
+      request_notes: { rows: { read: OWN }, readable: NOTE_READS, creatable: ["request_id", "body"] },
       request_events: ownRead,
       leave_days: ownRead,
       leave_day_lots: ownRead,
@@ -171,6 +172,7 @@ export const ROLES = [
     limits: {
       employees: { writable: typed("employees", "user_id", "left_on"), creatable: typed("employees", "user_id", "left_on") },
       leave_requests: { readable: REQUEST_READS, creatable: REQUEST_MAKES },
+      request_notes: { readable: NOTE_READS, creatable: ["request_id", "body"] },
       asks: { writable: ["answer", "state"] },
     },
   },
