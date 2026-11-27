@@ -22,6 +22,10 @@ const OWN_TABLES: Record<string, string> = {
   notices: "employee_id", expiry_notices: "employee_id", documents: "employee_id", read_receipts: "employee_id", asks: "employee_id",
 };
 const NEVER_A_COLLEAGUES = ["manager_since", "staff_ref", "user_id", "manager_user_id", "left_on", "language"];
+/** What the manager role reads of a direct report. */
+const A_MANAGERS = ["employment", "employment_terms"];
+/** A filter on one column's value. */
+const where = (column: string, value: unknown) => `where=${encodeURIComponent(JSON.stringify({ column, op: "eq", value }))}`;
 
 describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {
@@ -142,6 +146,43 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
           for (const row of rows) for (const name of NEVER_A_COLLEAGUES) expect(row, `${key} ${name}`).not.toHaveProperty(name);
         }
       }, 120_000);
+
+      /*
+       * Lane E's E06: the desk must find the signed-in person's own row. `employees.user_id` can't be it: a role's
+       * `readable` is one list of columns per table, whatever row it is read on (the engine's `rbac/read-limits.ts`),
+       * and an employee's read of `employees` reaches every listed colleague. So the column stays HR's, and the person's
+       * own row is found through their employment, whose account column no colleague of theirs reads.
+       */
+      it("finds each person's own row by their account, and no colleague's account anywhere", async () => {
+        for (const key of ["sue", "alice", "mia", "carl", "cora"]) {
+          const me = co.people[key]!;
+          const mine = ok(await me.caller.get<{ data: Row[] }>(`${stand.data("employment")}?${where("person_user_id", me.userId)}&limit=5`)).data;
+          expect(mine.map((r) => [String(r["employee_id"]), String(r["person_user_id"])]), key).toEqual([[me.employeeId, me.userId]]);
+          const own = ok(await me.caller.get<{ data: Row }>(`${stand.data("employees")}/${me.employeeId}`)).data;
+          expect(String(own["id"]), key).toBe(me.employeeId);
+          expect(own, key).not.toHaveProperty("user_id");
+          const byAccount = await me.caller.get(`${stand.data("employees")}?${where("user_id", me.userId)}&limit=5`);
+          expect([byAccount.status, byAccount.code], key).toEqual([403, "COLUMN_FORBIDDEN"]);
+        }
+        // Somebody who does not lead Alice finds nothing by her account.
+        for (const key of ["sue", "bob", "carl", "cora"]) {
+          const found = await co.people[key]!.caller.get<{ data: Row[] }>(`${stand.data("employment")}?${where("person_user_id", co.alice.userId)}&limit=5`);
+          expect(found.status === 200 ? found.body.data : [], key).toEqual([]);
+        }
+        for (const key of ["alice", "bob", "mia", "carl", "sue", "cora"]) {
+          for (const ref of ["employees", "employee_private", "employment", "employment_terms"]) {
+            const others = (await list(co.people[key]!.caller, ref)).rows.filter((r) => String(r["id"]) !== co.people[key]!.employeeId && String(r["employee_id"] ?? "") !== co.people[key]!.employeeId);
+            for (const row of others) {
+              // A manager reads their report's employment, account column included: that is the manager role's own reach.
+              if (A_MANAGERS.includes(ref) && (key === "mia" || key === "carl")) continue;
+              expect(row, `${key} ${ref}`).not.toHaveProperty("user_id");
+              expect(row, `${key} ${ref}`).not.toHaveProperty("person_user_id");
+            }
+          }
+        }
+        // HR reads the column, so the refusal above is the role's and not a column that is not there.
+        expect(ok(await co.hana.caller.get<{ data: Row }>(`${stand.data("employees")}/${co.alice.employeeId}`)).data["user_id"]).toBe(co.alice.userId);
+      }, 300_000);
 
       it("gives HR every record by name, and no confidential document", async () => {
         for (const key of ["hana", "rex"]) {
