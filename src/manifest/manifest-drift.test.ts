@@ -133,3 +133,11 @@ describe("the expiry notice", () => {
     expect(column("relay_accepted_at")).toBeDefined();
   });
 });
+
+describe("every e-mail column (S27 e)", () => {
+  it("is checked as an address on every write", () => {
+    const mail = TABLES.flatMap((t) => t.columns.filter((c) => c.semantic === "email" || /e_?mail/.test(c.ref) || c.ref === "reply_to").map((c) => [`${t.ref}.${c.ref}`, c] as const));
+    expect(mail.map(([name]) => name).sort()).toEqual(["employee_private.personal_email", "employees.work_email", "outbox.to_address", "settings.reply_to"]);
+    for (const [name, c] of mail) expect(c.rules?.["validation"], name).toEqual({ format: "email" });
+  });
+});
