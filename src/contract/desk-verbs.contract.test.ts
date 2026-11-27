@@ -11,8 +11,7 @@
  * proves the routes, bodies, replies and refusals. It proves NOTHING about what
  * the employee role's grants reach: the operator's reads are unlimited.
  *
- * THE PROOF'S MANIFEST, here and nowhere else, is the shipped one plus
- * `staffAccounts` and one screens-only role, which the invite needs. Its expiry
+ * THE PROOF'S MANIFEST is the shipped one, roles and `staffAccounts` included. Its expiry
  * stand also seeds two notices, because the job that writes them (A1b) is not
  * on this engine, and a notice of a sample person is refused before it is read.
  *
@@ -40,19 +39,11 @@ const VERBS_DB = "lane_e_verbs";
 const EXPIRY_DB = "lane_e_expiry";
 const DAY_MS = 86_400_000;
 
-const STAFF_ACCOUNTS = {
-  table: "employees",
-  identity: "user_id",
-  address: "work_email",
-  start: { table: "employment", via: "employee_id", column: "start_date" },
-  zone: { via: "location_id", table: "locations", column: "time_zone" },
-};
-const ROLE = { key: "employee", name: "Employee", screensOnly: true, invitedByApp: "from-start", permissions: ["app:@:staff", "table:@employees:read"] };
-
 /** The shipped manifest, with what the people door needs, and any starting rows. */
 function proofManifest(seeds: readonly unknown[] = []): string {
   const manifest = JSON.parse(MANIFEST_TEXT) as Record<string, unknown> & { seeds?: unknown[] };
-  return JSON.stringify({ ...manifest, staffAccounts: STAFF_ACCOUNTS, roles: [ROLE], seeds: [...(manifest.seeds ?? []), ...seeds] });
+  // The shipped manifest now has its own roles and `staffAccounts` (lane D): only the seeds are this proof's.
+  return JSON.stringify({ ...manifest, seeds: [...(manifest.seeds ?? []), ...seeds] });
 }
 
 const NOTICE = { source_year: 2026, kind: "yearly", generation: 1, at_risk: 3000, carry_units: 0, text: "You have 3 days of 2026 left.", language: "en" };
