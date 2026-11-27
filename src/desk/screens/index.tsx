@@ -18,6 +18,8 @@ import { Home, JoinerHome } from "./Home.tsx";
 import { requestCode } from "./home/model.ts";
 import { Request } from "./Request.tsx";
 import { Sent, sentTitleKey } from "./request/Sent.tsx";
+import { Calendar, CalendarSub } from "./Calendar.tsx";
+import { People } from "./People.tsx";
 import { TimeOff } from "./TimeOff.tsx";
 
 export interface TopLineFacts {
@@ -81,8 +83,8 @@ export const SCREENS: Record<NavView, ScreenDef> = {
     },
     back: "timeoff",
   },
-  calendar: soon(),
-  people: soon(),
+  calendar: { render: () => <Calendar />, sub: ({ today }) => <CalendarSub today={today} /> },
+  people: { render: () => <People /> },
   approvals: soon(),
   me: soon({ sub: ({ me }) => <Latin>{text(me.employee["name"]) ?? ""}</Latin> }),
   first: soon({ sub: dateAndPlace }),

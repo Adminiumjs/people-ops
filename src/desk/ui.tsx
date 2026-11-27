@@ -23,6 +23,9 @@ import {
   Clock4,
   CloudOff,
   Eye,
+  EyeOff,
+  LayoutGrid,
+  MapPin,
   FileHeart,
   FileText,
   FolderOpen,
@@ -72,6 +75,9 @@ const ICONS: Record<string, LucideIcon> = {
   "clock-4": Clock4,
   "cloud-off": CloudOff,
   eye: Eye,
+  "eye-off": EyeOff,
+  "layout-grid": LayoutGrid,
+  "map-pin": MapPin,
   "file-heart": FileHeart,
   "file-text": FileText,
   "folder-open": FolderOpen,
@@ -134,7 +140,7 @@ export function initials(name: string): string {
 }
 
 /** A person's tile, in their own tint (the comp's `tile()`). Decorative: the name is always beside it. */
-export function PersonTile({ name, tint, size }: { name: string; tint?: string | null; size: 28 | 30 | 34 | 36 | 44 }) {
+export function PersonTile({ name, tint, size }: { name: string; tint?: string | null; size: 20 | 28 | 30 | 32 | 34 | 36 | 42 | 44 | 56 }) {
   const style = { "--pd-tint": tint ?? "var(--fg-subtle)", "--pd-tile": `${String(size)}px`, "--pd-tile-r": `${String(Math.round(size * 0.3))}px`, "--pd-tile-f": `${String(Math.max(9, Math.round(size * 0.36)))}px` } as CSSProperties;
   return (
     <span className="pd-tile" style={style} aria-hidden="true">

@@ -22,6 +22,9 @@ import { endReport, extendReport, readSickOpening, sendReport } from "../desk/sc
 import { groupsOf, movesOf, panelOf, pillOf, storyOf, wroteOf } from "../desk/screens/timeoff/model.ts";
 import { askBackEarly, askChange, cancelRequest, overlapsItself, quoteChange, readMyTimeOff, typeCodeOf } from "../desk/screens/timeoff/reads.ts";
 import { summaryOf } from "../desk/screens/request/model.ts";
+import { awayByDay, awayToday, chainOf, filterPeople } from "../desk/screens/people/model.ts";
+import { readMonth, readPeople } from "../desk/screens/people/reads.ts";
+import { DIRECTORY } from "../manifest/roles.ts";
 import { dayOf, type Row as DeskRow } from "../desk/wire.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
@@ -280,6 +283,43 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           expect(annualPanel.lots.length).toBeGreaterThan(0);
           expect(annualPanel.lots.every((l) => /^\d{4}-\d{2}-\d{2}$/.test(l.from))).toBe(true);
           expect(annualPanel.figures.left).toBe(annualPanel.figures.granted + annualPanel.figures.carried + annualPanel.figures.restored - annualPanel.figures.taken - annualPanel.figures.booked - annualPanel.figures.pending - annualPanel.figures.lapsed + annualPanel.figures.overdraft * 0);
+        }, 120_000);
+      });
+
+      describe("Calendar, People and a person, E34-E36", () => {
+        it("E35: the directory is the directory's columns, and who is away today is a name and Away", async () => {
+          // Alice is on her booked day off today (Thu 26 Nov).
+          const { dir, away } = await readPeople(bob.desk, "2026-11-26");
+          expect(dir.people.length).toBeGreaterThan(3);
+          for (const person of dir.people) for (const column of Object.keys(person)) expect(DIRECTORY, column).toContain(column);
+          expect(awayToday(away).has(co.alice.employeeId)).toBe(true);
+          if (away.refused !== true) for (const line of away.rows) expect(Object.keys(line).sort()).toEqual(["days", "label", "name", "person"]);
+          expect(filterPeople(dir, "alice", "all").map((p) => String(p.id))).toEqual([co.alice.employeeId]);
+        }, 120_000);
+
+        it("E36: a colleague's manager chain, read as an employee", async () => {
+          const { dir } = await readPeople(bob.desk, "2026-11-26");
+          const alicesRow = dir.people.find((p) => String(p.id) === co.alice.employeeId)!;
+          expect(chainOf(alicesRow, dir).map((p) => String(p.id))).toEqual([co.mia.employeeId, co.carl.employeeId]);
+        }, 120_000);
+
+        it("E34: a colleague's running leave shows up to today only, and their days ahead (P1b-F1, D5)", async () => {
+          const nov = await readMonth(bob.desk, bob.me, "2026-11", "2026-11-26");
+          const days = awayByDay(nov.away);
+          expect(days.get("2026-11-26")?.map((l) => l.person)).toContain(co.alice.employeeId);
+          expect(days.get("2026-11-27")?.map((l) => l.person) ?? []).not.toContain(co.alice.employeeId);
+          const dec = awayByDay((await readMonth(bob.desk, bob.me, "2026-12", "2026-11-26")).away);
+          expect(dec.get("2026-12-21")?.map((l) => l.person)).toContain(co.alice.employeeId);
+        }, 120_000);
+
+        it("E34: the person's own days carry their type and state, past the colleague window too (P1b-F22, F23)", async () => {
+          const dec = await readMonth(alice.desk, alice.me, "2026-12", "2026-11-26");
+          expect(dec.own.get("2026-12-21")).toBe("booked");
+          const feb = await readMonth(alice.desk, alice.me, "2027-02", "2026-11-26");
+          expect(feb.away).toBeNull();
+          expect(feb.own.size).toBe(0);
+          const nov = await readMonth(alice.desk, alice.me, "2026-11", "2026-11-26");
+          expect(nov.own.get("2026-11-25")).toBe("sick");
         }, 120_000);
       });
     });

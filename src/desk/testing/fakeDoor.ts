@@ -74,6 +74,14 @@ function matches(row: Row, where: ListCondition): boolean {
       return key(value) !== key(where.value);
     case "in":
       return (where.value as unknown[]).map(key).includes(key(value));
+    case "gt":
+      return key(value) > key(where.value);
+    case "gte":
+      return key(value) >= key(where.value);
+    case "lt":
+      return key(value) < key(where.value);
+    case "lte":
+      return key(value) <= key(where.value);
     case "is_null":
       return value === null || value === undefined;
     case "not_null":
@@ -140,7 +148,7 @@ export class FakeDoor implements DeskDoor {
   }
 
   private employeeRow(p: FakeWorld["people"][number]): Row {
-    return { id: p.id, name: p.name, preferred_name: p.first, work_email: p["email"] ?? null, location_id: p.loc, position_id: p.role, manager_id: p.mgr, listed: p.listed, tint: p.tint, user_id: `user-${p.id}` };
+    return { id: p.id, name: p.name, preferred_name: p.first, work_email: p["email"] ?? null, location_id: p.loc, position_id: this.world.positions.find((pos) => pos.name === p.role)?.id ?? p.role, manager_id: p.mgr, listed: p.listed, tint: p.tint, user_id: `user-${p.id}` };
   }
 
   /** The sample's rows for the tables a screen has needed so far. Add a table here when a screen does. */
@@ -168,6 +176,7 @@ export class FakeDoor implements DeskDoor {
       employment_terms: () => w.people.flatMap((p) => p.terms.map((term, index) => ({ id: `${p.id}:${String(index)}`, employee_id: p.id, valid_from: term.from, valid_to: term.to, pattern_id: term.pattern, share: (term as { share?: number }).share ?? 1000 }))),
       work_patterns: () => w.patterns.map((p) => ({ id: p.id, name: p["name"], share: p["share"], weeks: 1 })),
       pattern_days: () => w.patterns.flatMap((p) => p.days.map((day) => ({ id: `${p.id}:${day}`, pattern_id: p.id, week: 1, weekday: day }))),
+      leave_days: () => w.leaveDays.map((d, index) => ({ id: `day-${String(index)}`, request_id: d.request, employee_id: d.person, leave_type_id: d.type, day: d.day, part: d.part, state: d.state, live: d.live ? 1 : 0, returned_at: null })),
       checklists: () => w.checklists.map((c) => ({ id: c.id, employee_id: c.person, kind: c.kind, anchor_date: c.starts, buddy_id: c.buddy })),
       checklist_tasks: () => w.checklists.flatMap((c) => c.tasks.map((task) => ({ id: task.id, checklist_id: c.id, employee_id: c.person, group_name: task.group, title: task.label, due_on: task.due, visible_from: task.visibleFrom, done: task.done, shown: task.visibleFrom <= w.now.iso ? 1 : 0 }))),
     };
