@@ -17,5 +17,5 @@ export const hr = group({
   ],
   "hr.nav.addPerson": ["Add a person", "Person hinzufügen", "Ajouter une personne", "Přidat osobu", "Tilføj en person", "添加人员", "新增人員", "إضافة شخص"],
   "hr.nav.slips": ["Sign-in slips", "Anmeldezettel", "Fiches de connexion", "Přihlašovací lístky", "Login-sedler", "登录单", "登入單", "قسائم تسجيل الدخول"],
-  "hr.nav.peopleHr": ["People", "Personen", "Personnes", "Lidé", "Personer", "人员", "人員", "الأشخاص"],
+  "hr.nav.rules": ["Leave rules", "Urlaubsregeln", "Règles de congé", "Pravidla dovolené", "Ferieregler", "假期规则", "假期規則", "قواعد الإجازات"],
 });

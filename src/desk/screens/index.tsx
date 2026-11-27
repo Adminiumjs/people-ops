@@ -17,6 +17,7 @@ import { text } from "../wire.ts";
 import { Home, JoinerHome } from "./Home.tsx";
 import { AddPerson } from "./hr/AddPerson.tsx";
 import { PeopleScreen, PeopleSub } from "./hr/People.tsx";
+import { Rules, RulesSub } from "./hr/Rules.tsx";
 import { Slips } from "./hr/Slips.tsx";
 import { requestCode } from "./home/model.ts";
 import { Request } from "./Request.tsx";
@@ -91,6 +92,7 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   first: soon({ sub: dateAndPlace }),
   docs: soon(),
   addperson: { render: () => <AddPerson />, sub: ({ t }) => t("add.sub"), back: "people" },
+  rules: { render: () => <Rules />, sub: () => <RulesSub /> },
   slips: { render: () => <Slips />, sub: () => <SlipsSub />, back: "addperson" },
 };
 

@@ -8,6 +8,7 @@ import { home } from "./groups/home.ts";
 import { hr } from "./groups/hr.ts";
 import { people } from "./groups/people.ts";
 import { request } from "./groups/request.ts";
+import { rules } from "./groups/rules.ts";
 import { shell } from "./groups/shell.ts";
 import { sick } from "./groups/sick.ts";
 import { slips } from "./groups/slips.ts";
@@ -23,4 +24,5 @@ export const GROUPS = {
   people,
   add,
   slips,
+  rules,
 } as const;
