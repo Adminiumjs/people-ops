@@ -3631,3 +3631,16 @@
   margin-block-start: 3px;
   color: var(--accent);
 }
+
+/* Found in the browser: a button's label is centred, as the comp's buttons are. */
+.pd-root .pd-sk-send,
+.pd-root .pd-sk-done,
+.pd-root .pd-sk-primary,
+.pd-root .pd-sk-secondary,
+.pd-root .pd-to-btn,
+.pd-root .pd-me-save,
+.pd-root .pd-dc-read,
+.pd-root .pd-me-out {
+  text-align: center;
+  justify-content: center;
+}
