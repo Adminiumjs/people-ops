@@ -30,7 +30,7 @@ import { dayOf, type Row as DeskRow } from "../desk/wire.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
 import { door } from "./door.ts";
-import { ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
+import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
 import { ADMIN, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
 const why = missing();
@@ -60,7 +60,7 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
       };
 
       beforeAll(async () => {
-        stand = await standUp(engine as Engine, PORT_BASE + 120 + index * PORTS_PER_ENGINE, DB);
+        stand = await standUp(engine as Engine, PORT_BASE + 170 + index * PORTS_PER_ENGINE, DB);
         co = await makeCompany(stand, engine);
         alice = await seat(co.alice);
         bob = await seat(co.bob);
@@ -384,6 +384,29 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           const fresh = await meOf(alice.desk);
           expect(fresh.employment?.["welcomed"]).toBe(true);
           await expect(alice.desk.saveOwn("employment", employment.id, { welcomed: false }, {})).rejects.toMatchObject({ status: expect.any(Number) });
+        }, 120_000);
+      });
+
+      describe("Sign in, E01-E03, through Adminium's door", () => {
+        it("refuses a wrong password and an unknown name in one identical way (E02)", async () => {
+          const anon = () => new Caller(stand.server.base, { origin: stand.server.base });
+          const wrong = await anon().post<{ error: { code: string; message: string } }>("/api/v1/auth/login", { email: `alice-${engine}`, password: "not-her-password", remember: false });
+          const nobody = await anon().post<{ error: { code: string; message: string } }>("/api/v1/auth/login", { email: `nobody-${engine}`, password: "not-a-password", remember: false });
+          expect([wrong.status, wrong.body.error.code]).toEqual([401, "INVALID_CREDENTIALS"]);
+          expect([nobody.status, nobody.body.error.code, nobody.body.error.message]).toEqual([401, "INVALID_CREDENTIALS", wrong.body.error.message]);
+        }, 120_000);
+
+        it("answers a reset for an address the same whether it is ours or not (E03's other half)", async () => {
+          const anon = new Caller(stand.server.base, { origin: stand.server.base });
+          expect((await anon.post("/api/v1/auth/password/forgot", { email: `nobody.${engine}@foundry-staff.dev` })).status).toBe(200);
+        }, 120_000);
+
+        it("sends nobody signed in to Adminium's own sign-in: the desk is not served without a session (E01)", async () => {
+          const anon = new Caller(stand.server.base, { origin: stand.server.base });
+          expect((await anon.get("/apps/hr/staff/surface-config.json")).status).toBe(401);
+          const login = await fetch(`${stand.server.base}/login`);
+          const code = await fetch(`${stand.server.base}/login/code`);
+          expect([login.status, code.status]).toEqual([200, 200]);
         }, 120_000);
       });
     });
