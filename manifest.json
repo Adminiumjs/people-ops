@@ -5270,7 +5270,9 @@
         "table:@checklist_tasks:read_pii",
         "table:@checklist_tasks:update",
         "table:@documents:read",
-        "table:@documents:read_pii"
+        "table:@documents:read_pii",
+        "table:@handbook:read",
+        "table:@handbook_versions:read"
       ],
       "limits": {
         "settings": {
@@ -5383,6 +5385,19 @@
             }
           }
         },
+        "handbook_versions": {
+          "rows": {
+            "read": {
+              "reach": "all",
+              "while": {
+                "column": "state",
+                "in": [
+                  "published"
+                ]
+              }
+            }
+          }
+        },
         "departments": {
           "readable": [
             "id",
@@ -5442,9 +5457,9 @@
         "table:@leave_policies:read",
         "table:@days:read",
         "table:@calendar_years:read",
+        "table:@covers:read",
         "table:@handbook:read",
         "table:@handbook_versions:read",
-        "table:@covers:read",
         "table:@leave_requests:read",
         "table:@request_notes:read",
         "table:@request_events:read",

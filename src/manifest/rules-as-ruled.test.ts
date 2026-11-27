@@ -112,4 +112,14 @@ describe("the roles", () => {
     expect(starter.limits?.["employees"]?.rows?.["read"]).toEqual({ reach: "own" });
     for (const ref of LEAVE) expect(holds(starter, ref, "read"), ref).toBe(false);
   });
+
+  it("give a starter the company handbook, as published, and only their own documents (S25)", () => {
+    for (const key of ["starter", "employee"]) {
+      const one = role(key);
+      expect(holds(one, "handbook", "read"), key).toBe(true);
+      expect(one.limits?.["handbook_versions"]?.rows?.["read"], key).toEqual({ reach: "all", while: { column: "state", in: ["published"] } });
+      expect(one.limits?.["documents"]?.rows?.["read"], key).toEqual({ reach: "own" });
+      expect(holds(one, "handbook_versions", "update"), key).toBe(false);
+    }
+  });
 });
