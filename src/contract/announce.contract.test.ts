@@ -127,14 +127,13 @@ describe.skipIf(why !== null)(`announcing a leaving${why === null ? "" : ` — s
         for (const task of Object.values(await byTitle())) expect(day(task["anchor_date"]), String(task["title"])).toBe("2026-11-25");
       }, 60_000);
 
-      /*
-       * NOT TRUE YET, and it fails on purpose: AP-8 says a moved start date moves the tasks, but a followed copy
-       * (`crud/follow.ts`) works formulas out again and fires no stamp, so `due_on` and `visible_from` keep the old
-       * date. A date moved later would show a task early. When the engine fires them, this turns red: make it `it`.
-       */
-      it.fails("moves each task's due and shown dates with the list's date", async () => {
-        const now = (await byTitle())["soon-bob"]!;
-        expect([day(now["due_on"]), day(now["visible_from"])]).toEqual(["2026-11-23", "2026-11-20"]);
+      // AP-8 by S15v: a followed copy fires each task's `addDays` stamps again, in the same write, but a task already done keeps its dates.
+      it("moves each task's due and shown dates with the list's date, and leaves a done task's alone", async () => {
+        const now = await byTitle();
+        for (const title of ["past-carl", "soon-bob", "soon-hana"]) expect(day(now[title]!["due_on"]), title).toBe("2026-11-23");
+        expect([day(now["past-carl"]!["visible_from"]), day(now["soon-bob"]!["visible_from"]), day(now["soon-hana"]!["visible_from"])]).toEqual(["2026-11-11", "2026-11-20", "2026-11-20"]);
+        // Bob ticked past-bob above: its dates are what they were when it was done.
+        expect([day(now["past-bob"]!["due_on"]), day(now["past-bob"]!["visible_from"])]).toEqual(["2026-11-22", "2026-11-10"]);
       }, 60_000);
 
       it("shows the rest on their day, by the timed move alone", async () => {

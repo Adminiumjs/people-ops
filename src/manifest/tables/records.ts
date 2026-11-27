@@ -18,7 +18,8 @@ const onCreate = once("now", "create");
 const SHOWN = { if: [{ and: [{ eq: ["visibility", "visible"] }, { or: [{ eq: ["list_kind", "joining"] }, { eq: ["announced", "yes"] }] }] }, 1, 0] };
 const ANNOUNCED = { no: "Not yet", yes: "Announced" };
 /** A date worked out from the checklist's date. Moves when that date moves, and nobody types it. */
-const fromAnchor = (days: string) => ({ stamp: { set: { addDays: { date: "anchor_date", days } }, on: ["create", { columns: ["anchor_date", days] }], strict: true } });
+// When the list's date moves, a followed copy rewrites `anchor_date` and the stamp fires again (S15v), except on a task already done.
+const fromAnchor = (days: string) => ({ stamp: { set: { addDays: { date: "anchor_date", days } }, on: ["create", { columns: ["anchor_date", days] }], strict: true, follows: { unless: "done" } } });
 
 export const RECORD_TABLES: Table[] = [
   {
