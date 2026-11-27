@@ -6,6 +6,7 @@
 import { home } from "./groups/home.ts";
 import { request } from "./groups/request.ts";
 import { shell } from "./groups/shell.ts";
+import { sick } from "./groups/sick.ts";
 import { status } from "./groups/status.ts";
 
 export const GROUPS = {
@@ -13,4 +14,5 @@ export const GROUPS = {
   status,
   home,
   request,
+  sick,
 } as const;

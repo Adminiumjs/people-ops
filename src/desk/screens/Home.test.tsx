@@ -277,7 +277,7 @@ describe("off sick today (E11, P1a-F21)", () => {
 
   it("says the manager knows only when the server says so", () => {
     const line = (told: "manager" | "hr" | null) => drawn(<SickCard reportedAt="2026-11-17T07:12:00Z" told={told} busy={false} onBack={() => {}} />, door("felix"));
-    expect(line("manager")).toContain("Reported at 07:12. Your manager knows you're not in.");
+    expect(line("manager")).toContain("Reported at 7:12 AM. Your manager knows you're not in.");
     expect(line("hr")).toContain("HR knows you're not in.");
     expect(line(null)).toContain("Reported at");
     expect(line(null)).not.toContain("knows");

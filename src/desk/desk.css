@@ -1855,3 +1855,216 @@
     transition: none;
   }
 }
+
+/* ── I'm off sick, E26-E29 (comp 930-976) ───────────────────────────────── */
+.pd-sk-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.pd-sk-title {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-wrap: pretty;
+}
+.pd-root .pd-sk-close {
+  inline-size: 44px;
+  block-size: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.pd-sk-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-block-start: 12px;
+}
+.pd-sk-col--report {
+  gap: 14px;
+  margin-block-start: 14px;
+}
+.pd-root .pd-sk-pick {
+  min-block-size: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-2);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: start;
+  cursor: pointer;
+}
+.pd-root .pd-sk-pick--on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pd-sk-pick-ic {
+  display: inline-flex;
+  color: var(--lt-sick);
+}
+.pd-sk-pick-check {
+  display: inline-flex;
+  color: var(--accent);
+}
+.pd-sk-grow {
+  flex: 1;
+}
+.pd-sk-told {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.pd-root .pd-sk-send,
+.pd-root .pd-sk-primary {
+  min-block-size: 50px;
+  border-radius: 10px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pd-root .pd-sk-primary,
+.pd-root .pd-sk-secondary {
+  font-size: 14.5px;
+}
+.pd-root .pd-sk-secondary {
+  min-block-size: 50px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-weight: 800;
+  cursor: pointer;
+}
+.pd-root .pd-sk-done {
+  min-block-size: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pd-root .pd-sk-send:disabled,
+.pd-root .pd-sk-primary:disabled,
+.pd-root .pd-sk-secondary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.pd-sk-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+/* A sickness sheet's error is a warning, never a fault (P1b-D4). */
+.pd-sk-err {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--warn);
+}
+.pd-sk-body {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+.pd-sk-muted {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.pd-sk-de,
+.pd-sk-pos {
+  margin: 0;
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 12px 13px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.pd-sk-de {
+  background: var(--info-soft);
+}
+.pd-sk-de > svg {
+  flex-shrink: 0;
+  color: var(--info);
+  margin-block-start: 1px;
+}
+.pd-sk-de-place {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--fg-subtle);
+}
+.pd-sk-pos {
+  background: var(--pos-soft);
+  font-size: 14px;
+}
+.pd-sk-pos > svg {
+  flex-shrink: 0;
+  color: var(--pos);
+  margin-block-start: 2px;
+}
+.pd-sk-still-done {
+  margin: 0;
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: var(--surface-3);
+  font-size: 13px;
+  font-weight: 700;
+}
+/* Home after "Back today" on a report's first day (S15z). */
+.pd-h-kept {
+  margin: 0;
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--info-soft);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.pd-h-kept > svg {
+  flex-shrink: 0;
+  color: var(--info);
+  margin-block-start: 2px;
+}
+@media (max-width: 899.98px) {
+  /* The comp's phone sheet rises from the bottom (comp 1298). */
+  .pd-scrim {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .pd-sheet {
+    max-block-size: 90%;
+    padding: 18px 18px 26px;
+    border-radius: 16px 16px 0 0;
+    max-inline-size: none;
+  }
+}

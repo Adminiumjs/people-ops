@@ -26,9 +26,8 @@ import type { LeaveAsk, LeaveRefusal, LeaveResult } from "../desk/leave.ts";
 import { seenOf } from "../desk/screens/home/model.ts";
 import { mintKey, stepsOf, summaryOf, timelineOf } from "../desk/screens/request/model.ts";
 import { readDayMarks, readFormFacts, readFormQuote, sendRequest } from "../desk/screens/request/reads.ts";
-import { createSessionTransport } from "../desk/transport/sessionSource.ts";
-import { loadStaffConfig } from "../desk/transport/staffConnection.ts";
 import type { Id, Row as DeskRow } from "../desk/wire.ts";
+import { deskOf } from "./desk.ts";
 import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
 import { ADMIN, CLOCK, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
@@ -75,23 +74,6 @@ const EXPIRY_SEEDS = [
     ],
   },
 ];
-
-/** The door the staff build boots, over this caller's session. */
-async function deskOf(caller: Caller): Promise<{ desk: AdminiumDesk; userId: string }> {
-  const fetchImpl = caller.fetchAs();
-  const config = () => loadStaffConfig({ hostedStaff: true, base: "/apps/hr/staff/", fetchImpl });
-  const cfg = await config();
-  if (cfg?.user === null || cfg?.user === undefined || cfg.csrfToken === null) throw new Error("the staff config named nobody signed in");
-  const transport = createSessionTransport({
-    tableOfRef: cfg.tables,
-    connectionId: cfg.connectionId ?? undefined,
-    installId: cfg.installId,
-    staff: { csrfToken: cfg.csrfToken, timezone: cfg.timezone, timezoneSource: cfg.timezoneSource, serverTimezone: cfg.serverTimezone, currency: cfg.currency },
-    refreshToken: async () => (await config())?.csrfToken ?? null,
-    fetchImpl,
-  });
-  return { desk: new AdminiumDesk(transport, cfg), userId: cfg.user.id };
-}
 
 /** This row is the signed-in operator's, by the engine's own invite and confirm. */
 async function linkToOperator(stand: Stand, employeeId: Id): Promise<void> {

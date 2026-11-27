@@ -45,6 +45,8 @@ export interface DeskState {
   dismissed: string[];
   /** The request just sent, as the server answered it: what the Sent screen draws (F10). */
   sent: SentRecord | null;
+  /** Bumped by a write made outside a screen (a sheet): the screen under it reads again. */
+  stamp: number;
 }
 
 export const useDesk = create<DeskState>(() => ({
@@ -56,7 +58,13 @@ export const useDesk = create<DeskState>(() => ({
   overlay: null,
   dismissed: [],
   sent: null,
+  stamp: 0,
 }));
+
+/** A sheet wrote something: the screen under it reads its rows again. */
+export function wrote(): void {
+  useDesk.setState((s) => ({ stamp: s.stamp + 1 }));
+}
 
 export function go(view: View): void {
   useDesk.setState({ view });

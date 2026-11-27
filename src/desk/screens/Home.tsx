@@ -6,19 +6,23 @@
  * door's `away`, and each section reads for itself: one that fails says so in
  * its own card, and never reads as "nothing booked" or "full house".
  */
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { useEnv, useMe, useRead, useRun } from "../env.tsx";
 import { greetingKey, useFmt, useZone } from "../format.ts";
 import { useDeskT, type DeskKey } from "../i18n/index.ts";
 import type { LeaveStanding } from "../leave.ts";
-import { go, openOverlay, toast, useDesk } from "../store.ts";
+import { go, openOverlay, say, toast, useDesk } from "../store.ts";
 import { dayIn } from "../time.ts";
 import { DateFig, Icon, PersonTile, Skeleton } from "../ui.tsx";
 import { text, type Row } from "../wire.ts";
 import { backTodayDay, balanceCards, hasDueNotice, nextTimeOff, noticesToShow, seenOf } from "./home/model.ts";
 import { AwayBody, BalanceCard, firstNameOf, NeedsSection, NextBody, Rich, SectionFailed, SickCard } from "./home/parts.tsx";
 import { readAway, readJoiner, readMine, readNeeds, readPattern, type HomeNeeds } from "./home/reads.ts";
+import { openReport, toldBy } from "./sick/model.ts";
+
+/** A read that only adds words: failing, it adds none. */
+const d0 = (read: () => Promise<Row[]>): Promise<Row[]> => read().catch(() => [] as Row[]);
 
 /** The request form (E15). */
 const toRequest = () => go("request");
@@ -39,29 +43,40 @@ export function Home() {
   const today = dayIn(door.now(), zone);
   const employeeId = me.employee.id;
   const dismissed = useDesk((s) => s.dismissed);
+  // A sheet that wrote (a sick report) bumps this, and Home reads again (P1b-F16).
+  const stamp = useDesk((s) => s.stamp);
+  const [firstDayKept, setFirstDayKept] = useState(false);
   const { busy, run } = useRun();
   const nextId = useId();
   const awayId = useId();
 
-  const standing = useRead((d) => d.leave.state(), []);
-  const mine = useRead((d) => readMine(d, employeeId, today), [employeeId, today]);
+  const standing = useRead((d) => d.leave.state(), [stamp]);
+  const mine = useRead((d) => readMine(d, employeeId, today), [employeeId, today, stamp]);
   const needs = useRead((d) => readNeeds(d, employeeId), [employeeId]);
   const pattern = useRead((d) => readPattern(d, employeeId, today).catch(() => null), [employeeId, today]);
   const types = useRead((d) => d.rows("leave_types").catch(() => [] as Row[]), []);
   const away = useRead((d) => readAway(d, today), [today]);
 
   const sick = mine.state === "ready" ? mine.value.sick : null;
+  const open = mine.state === "ready" ? openReport(mine.value.requests, today) : null;
 
   const backToday = async (report: Row) => {
-    const result = await run((d) => d.leave.sickEnd(report.id, backTodayDay(report, today), seenOf(report)));
+    const day = backTodayDay(report, today);
+    const result = await run((d) => d.leave.sickEnd(report.id, day, seenOf(report)));
     if (result === undefined) return;
     if (!result.ok) {
       toast(t(refusalKey(result.refusal.code)), "danger");
       if (looksAgain(result.refusal.code)) mine.reload();
       return;
     }
-    // The comp adds "We've told your manager". Ending a report tells nobody, so it isn't said (P1a-F21).
-    toast(t("home.sick.backDone"));
+    // Who was told is the server's (S22 b). Without its word, nobody is named (P1a-F21).
+    const told = toldBy(await d0(() => door.rows("request_events", { where: { column: "request_id", op: "eq", value: report.id } })), "sick-ended");
+    toast(t(told === "manager" ? "sick.back.manager" : told === "hr" ? "sick.back.hr" : "home.sick.backDone"));
+    // S15z: a report's first day stays a sick day, and Home says so where it stays.
+    if (day === today) {
+      setFirstDayKept(true);
+      say(t("sick.back.firstDay"));
+    }
     mine.reload();
     standing.reload();
   };
@@ -72,6 +87,12 @@ export function Home() {
 
   return (
     <div className="pd-home">
+      {firstDayKept && (
+        <p className="pd-h-kept" role="status">
+          <Icon name="info" size={16} />
+          <span>{t("sick.back.firstDay")}</span>
+        </p>
+      )}
       {sick !== null && mine.state === "ready" && <SickCard reportedAt={sick["asked_at"]} told={mine.value.told} busy={busy} onBack={() => void backToday(sick)} />}
       <h2 className="pd-h-greet">{t(greetingKey(door.now(), zone), { first: firstNameOf(me.employee) })}</h2>
       <div className="pd-h-big">
@@ -79,7 +100,7 @@ export function Home() {
           <Icon name="calendar-plus" size={19} />
           {t("home.btn.request")}
         </button>
-        <button type="button" className="pd-h-bigbtn" onClick={() => openOverlay({ kind: "sick", reportId: sick?.id ?? null })}>
+        <button type="button" className="pd-h-bigbtn" onClick={() => openOverlay({ kind: "sick", reportId: open?.id ?? null })}>
           <span className="pd-h-sick-ic">
             <Icon name="thermometer" size={19} />
           </span>
