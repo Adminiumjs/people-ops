@@ -18,6 +18,7 @@ import { Home, JoinerHome } from "./Home.tsx";
 import { AddPerson } from "./hr/AddPerson.tsx";
 import { PeopleScreen, PeopleSub } from "./hr/People.tsx";
 import { Rules, RulesSub } from "./hr/Rules.tsx";
+import { Settings } from "./hr/Settings.tsx";
 import { CloseSub, CloseYear, NoticesLog, NoticesSub } from "./hr/Close.tsx";
 import { Slips } from "./hr/Slips.tsx";
 import { requestCode } from "./home/model.ts";
@@ -96,6 +97,7 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   rules: { render: () => <Rules />, sub: () => <RulesSub /> },
   close: { render: () => <CloseYear />, sub: () => <CloseSub /> },
   notices: { render: () => <NoticesLog />, sub: () => <NoticesSub />, back: "close" },
+  settings: { render: () => <Settings />, sub: ({ me, t }) => me.company ?? t("shell.product") },
   slips: { render: () => <Slips />, sub: () => <SlipsSub />, back: "addperson" },
 };
 

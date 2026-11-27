@@ -11,6 +11,7 @@ import { people } from "./groups/people.ts";
 import { request } from "./groups/request.ts";
 import { rules } from "./groups/rules.ts";
 import { shell } from "./groups/shell.ts";
+import { settings } from "./groups/settings.ts";
 import { sick } from "./groups/sick.ts";
 import { slips } from "./groups/slips.ts";
 import { status } from "./groups/status.ts";
@@ -27,4 +28,5 @@ export const GROUPS = {
   slips,
   rules,
   close,
+  settings,
 } as const;

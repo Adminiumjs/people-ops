@@ -19,5 +19,6 @@ export const hr = group({
   "hr.nav.slips": ["Sign-in slips", "Anmeldezettel", "Fiches de connexion", "Přihlašovací lístky", "Login-sedler", "登录单", "登入單", "قسائم تسجيل الدخول"],
   "hr.nav.close": ["Close the year", "Jahr abschließen", "Clôturer l'année", "Uzavřít rok", "Luk året", "年度结算", "年度結算", "إغلاق السنة"],
   "hr.nav.notices": ["Notices log", "Hinweisprotokoll", "Journal des avis", "Přehled upozornění", "Varselslog", "通知记录", "通知紀錄", "سجل الإشعارات"],
+  "hr.nav.settings": ["Settings", "Einstellungen", "Paramètres", "Nastavení", "Indstillinger", "设置", "設定", "الإعدادات"],
   "hr.nav.rules": ["Leave rules", "Urlaubsregeln", "Règles de congé", "Pravidla dovolené", "Ferieregler", "假期规则", "假期規則", "قواعد الإجازات"],
 });
