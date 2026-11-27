@@ -95,10 +95,11 @@ export async function makeCompany(stand: Stand, engine: string): Promise<Company
     return caller;
   };
 
-  const mia = await person("mia");
+  // Carl leads Mia: he is the one who may cover for her, and the next person up from her reports.
+  const carl = await person("carl");
+  const mia = await person("mia", { manager: carl });
   const alice = await person("alice", { manager: mia });
   const bob = await person("bob", { manager: mia });
-  const carl = await person("carl");
   const sue = await person("sue", { start: "2026-12-07" });
   const hana = await person("hana", { extra: [/^hr$/i] });
   const cora = await person("cora", { extra: [/^confidential/i] });

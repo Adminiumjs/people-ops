@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { TABLES } from "../manifest/tables/index.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
+import { door, NOT_FOR_A_DECIDER_ONLY, type Card } from "./door.ts";
 import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
@@ -107,10 +108,13 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
       it("shows each person only their own rows of a personal table", async () => {
         for (const key of ["alice", "bob", "carl", "cora"]) {
           const me = co.people[key]!;
+          // Carl leads Mia, so his manager role reaches her employment and terms, and nothing else of hers.
+          const reports = key === "carl" ? [co.mia.employeeId] : [];
           for (const [ref, column] of Object.entries(OWN_TABLES)) {
             const { status, rows } = await list(me.caller, ref);
             expect(status, `${key} ${ref}`).toBe(200);
-            expect(onlyOwn(rows, column, me), `${key} ${ref}`).toEqual([]);
+            const others = onlyOwn(rows, column, me).filter((row) => !(A_MANAGERS.includes(ref) && reports.includes(String(row[column]))));
+            expect(others, `${key} ${ref}`).toEqual([]);
           }
         }
       }, 600_000);
@@ -123,9 +127,11 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
 
       it("gives a manager their reports' employment and terms, and nothing else of theirs", async () => {
         const reports = [co.alice.employeeId, co.bob.employeeId, co.mia.employeeId].sort();
-        for (const ref of ["employment", "employment_terms"]) {
+        for (const ref of A_MANAGERS) {
           const { rows } = await list(co.mia.caller, ref);
           expect(rows.map((r) => String(r["employee_id"])).sort(), ref).toEqual(reports);
+          // Mia's manager reaches Mia, and not the people Mia leads.
+          expect((await list(co.carl.caller, ref)).rows.map((r) => String(r["employee_id"])).sort(), `carl ${ref}`).toEqual([co.carl.employeeId, co.mia.employeeId].sort());
         }
         for (const [ref, column] of Object.entries(OWN_TABLES)) {
           if (ref === "employment" || ref === "employment_terms") continue;
@@ -247,9 +253,6 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
         for (const who of [co.bob, co.carl]) expect((await list(who.caller, "leave_requests")).rows.filter((r) => String(r["employee_id"]) === co.alice.employeeId)).toEqual([]);
       }, 60_000);
 
-      it.todo("a manager's team card, and a discreet type only from manager_since: waits for A8");
-      it.todo("a cover's and the next person's fixed card, with no type or balance: waits for A8");
-      it.todo("the away answer to a colleague: waits for A8");
       it("reads a request through no notice: a lookup across the link gives a person told nothing of it", async () => {
         const query = ["type:request_id.leave_type_id", "first:request_id.first_day", "units:request_id.units", "who:request_id.person_user_id"].map((l) => `lookup=${encodeURIComponent(l)}`).join("&");
         const reply = await co.mia.caller.get<{ data: Row[] }>(`${stand.data("notices")}?limit=50&${query}`);
@@ -345,6 +348,79 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
             else expect(REFUSED, ref).toContain(answer.status);
           }
         }
+      }, 180_000);
+
+      // From here the leave door's own answers (A8). Each test moves the company on, so they run last and in order.
+
+      it("gives a manager the team card, and a discreet type only from manager_since", async () => {
+        const leave = door(stand);
+        const parental = (await stand.rows("leave_types")).find((t) => t["code"] === "parental")!;
+        const since = (await stand.rows("employees")).find((e) => String(e["id"]) === co.alice.employeeId)!["manager_since"];
+        expect(String(since).slice(0, 10)).toBe("2026-11-17");
+        // HR records a discreet absence from before Mia managed Alice, and Alice books one after.
+        const past = ok(await co.hana.caller.post<{ data: Card }>(leave.leave(`${encodeURIComponent("hr_leave_requests")}/record-past`), { employee_id: co.alice.employeeId, type: parental["id"], first_day: "2026-11-02", last_day: "2026-11-03", reason: "Recorded late" }), 201).data;
+        const ahead = await leave.ask(co.alice.caller, co.alice.employeeId, parental["id"], "2026-12-09", "2026-12-10");
+
+        const asked = await leave.cardOk(co.mia.caller, request["id"]);
+        expect([asked.as, asked.type?.code, asked.label]).toEqual(["manager", "annual", undefined]);
+        expect(asked.balance, "the manager reads the balance either side").toBeDefined();
+        expect(asked.may).toEqual(["approve", "decline"]);
+        const before = await leave.cardOk(co.mia.caller, past.id);
+        expect([before.as, before.label]).toEqual(["manager", "Time off"]);
+        for (const name of NOT_FOR_A_DECIDER_ONLY) if (name !== "events") expect(before, name).not.toHaveProperty(name);
+        expect((await leave.cardOk(co.mia.caller, ahead["id"])).type?.code).toBe("parental");
+
+        const team = ok(await co.mia.caller.get<{ data: { person: string; days: { day: string; type?: { code: string }; label?: string; state?: string }[] }[] }>(leave.leave(`${encodeURIComponent("hr_leave_requests")}/team?from=2026-11-01&to=2026-12-31`))).data;
+        const alices = team.find((line) => line.person === co.alice.employeeId)!.days;
+        const on = (day: string) => alices.filter((d) => d.day === day);
+        // Before manager_since the day is somebody away: no type, and no state, since `recorded` or `reported` would say which.
+        expect(on("2026-11-02").map((d) => [d.label, d.type, d.state])).toEqual([["Away", undefined, undefined]]);
+        expect(on("2026-12-09").map((d) => d.type?.code)).toEqual(["parental"]);
+        expect(on("2026-12-14").map((d) => [d.type?.code, d.state])).toEqual([["annual", "pending"]]);
+        expect(team.map((line) => line.person).sort()).not.toContain(co.carl.employeeId);
+
+        // Nobody else gets a team, or the card: a colleague, nor Mia's own manager while Mia is here to decide.
+        expect(ok(await co.bob.caller.get<{ data: unknown[] }>(leave.leave(`${encodeURIComponent("hr_leave_requests")}/team?from=2026-11-01&to=2026-12-31`))).data).toEqual([]);
+        for (const who of [co.bob, co.carl, co.sue]) expect(REFUSED, "card").toContain((await leave.card(who.caller, request["id"])).status);
+      }, 180_000);
+
+      it("answers a colleague's away question with days alone: no type, and nothing discreet ahead", async () => {
+        const leave = door(stand);
+        expect(ok(await leave.decide(co.mia.caller, request["id"], "approved")).data.status).toBe("approved");
+        const away = (who: Caller) => who.get<{ data: { rows: { person: string; label: string; days: { day: string }[] }[] } }>(leave.leave(`${encodeURIComponent("hr_leave_requests")}/away?from=2026-12-01&to=2026-12-30`));
+        const answer = ok(await away(co.bob.caller));
+        const alices = answer.data.rows.find((row) => row.person === co.alice.employeeId)!;
+        expect(alices.label).toBe("Away");
+        // The approved annual days, and not her parental leave ahead, which is discreet.
+        expect(alices.days.map((d) => d.day)).toEqual(["2026-12-14", "2026-12-15"]);
+        expect(JSON.stringify(answer)).not.toMatch(/"type"|annual|parental|leave_type/i);
+        for (const who of [co.sue.caller, ...Object.values(co.outsiders)]) expect(REFUSED).toContain((await away(who)).status);
+      }, 120_000);
+
+      it("gives a cover, and then the next person up, the fixed card: no type, balance or events", async () => {
+        const leave = door(stand);
+        const annual = (await stand.rows("leave_types")).find((t) => t["code"] === "annual")!;
+        // Mia is off sick today and names Carl, who leads her, to cover.
+        expect((await leave.sick(co.mia.caller, "2026-11-17")).status).toBe(201);
+        const cover = ok(await leave.cover(co.mia.caller, co.mia.userId, co.carl.userId, "2026-11-17", "2026-11-24"), 201).data;
+        expect((await leave.cover(co.bob.caller, co.mia.userId, co.bob.userId, "2026-11-17", "2026-11-24")).status, "only Mia or HR names her cover").toBe(403);
+        const bobs = await leave.ask(co.bob.caller, co.bob.employeeId, annual["id"], "2026-12-07", "2026-12-08");
+
+        const covering = await leave.cardOk(co.carl.caller, bobs["id"]);
+        expect([covering.as, covering.label, covering.name, typeof covering.fits]).toEqual(["cover", "Time off", "Bob Real", "boolean"]);
+        expect(covering.may).toEqual(["approve", "decline"]);
+        for (const name of NOT_FOR_A_DECIDER_ONLY) expect(covering, name).not.toHaveProperty(name);
+        // The card is all a cover gets: no leave table answers them.
+        expect(REFUSED).toContain((await co.carl.caller.get(`${stand.data("leave_requests")}/${String(bobs["id"])}`)).status);
+        expect((await list(co.carl.caller, "leave_requests")).rows.filter((r) => String(r["employee_id"]) === co.bob.employeeId)).toEqual([]);
+
+        ok(await leave.endCover(co.mia.caller, cover.id));
+        const up = await leave.cardOk(co.carl.caller, bobs["id"]);
+        expect([up.as, up.label]).toEqual(["next-up", "Time off"]);
+        for (const name of NOT_FOR_A_DECIDER_ONLY) expect(up, name).not.toHaveProperty(name);
+        // The person reads their own card whole, so the gaps above are the door's.
+        const own = await leave.cardOk(co.bob.caller, bobs["id"]);
+        expect([own.as, own.type?.code]).toEqual(["person", "annual"]);
       }, 180_000);
     });
   });

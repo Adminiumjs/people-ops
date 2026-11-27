@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { KEPT_REFS } from "../manifest/roles.ts";
 import { makeCompany, type Company } from "./company.ts";
+import { door } from "./door.ts";
 import { ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { CLOCK, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
@@ -215,7 +216,92 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect(rows.map((m) => String(m["kind"]))).toContain("leave-asked");
       }, 60_000);
 
-      it.todo("decide, withdraw and the change and back-early moves by a manager or cover: waits for A8");
+      // From here the decide door (S15q) and the moves after it (A8). Each test moves the company on, so they run last.
+
+      it("lets the manager decide, change and withdraw, and nobody else, the person included", async () => {
+        const leave = door(stand);
+        const first = await leave.ask(co.alice.caller, co.alice.employeeId, annual["id"], "2026-12-07", "2026-12-08");
+        const seen = { status: "pending", updated_at: (await leave.cardOk(co.mia.caller, first["id"])).updated_at! };
+        const decide = (who: Company["alice"]) => who.caller.post(leave.row(first["id"], "decide"), { to: "approved", seen });
+        expect((await decide(co.alice)).status, "the person").toBe(403);
+        for (const who of [co.bob, co.carl, co.sue, co.cora]) expect(FORBIDDEN, "not theirs").toContain((await decide(who)).status);
+        // A stale `seen` is a look-again, never a decision.
+        expect((await co.mia.caller.post(leave.row(first["id"], "decide"), { to: "approved", seen: { status: "pending", updated_at: "2026-01-01T00:00:00.000Z" } })).code).toBe("LEAVE_MOVED");
+        // The route sends no state: the verb sets it, so the reply is what says it.
+        expect((ok(await decide(co.mia)) as { data: { status: string } }).data.status).toBe("approved");
+
+        const second = await leave.ask(co.alice.caller, co.alice.employeeId, annual["id"], "2026-12-17", "2026-12-18");
+        expect(ok(await leave.decide(co.mia.caller, second["id"], "declined", "We are short that week")).data.status).toBe("declined");
+
+        // A change: the person asks, the manager decides, and the days move.
+        expect((await leave.move(co.mia.caller, first["id"], "change/ask", { first_day: "2026-12-09", last_day: "2026-12-10" })).status, "a manager asks no change").toBe(403);
+        ok(await leave.move(co.alice.caller, first["id"], "change/ask", { first_day: "2026-12-09", last_day: "2026-12-10" }));
+        expect((await leave.cardOk(co.mia.caller, first["id"])).may).toEqual(["approve-change", "decline-change"]);
+        expect(FORBIDDEN).toContain((await leave.move(co.bob.caller, first["id"], "change/decide", { to: "approved" }, co.alice.caller)).status);
+        const moved = ok(await leave.move(co.mia.caller, first["id"], "change/decide", { to: "approved" })).data;
+        expect([moved.first_day, moved.last_day, moved.status]).toEqual(["2026-12-09", "2026-12-10", "approved"]);
+        const days = (await stand.rows("leave_days")).filter((d) => String(d["request_id"]) === String(first["id"]) && [1, true, "1"].includes(d["live"] as never));
+        expect([...new Set(days.map((d) => String(d["day"]).slice(0, 10)))].sort()).toEqual(["2026-12-09", "2026-12-10"]);
+
+        // Withdrawn by the manager with a reason, and never by the person.
+        expect((await leave.move(co.alice.caller, first["id"], "withdraw", { reason: "Changed my mind" })).status).toBe(403);
+        expect(FORBIDDEN).toContain((await leave.move(co.bob.caller, first["id"], "withdraw", { reason: "No" }, co.alice.caller)).status);
+        expect(ok(await leave.move(co.mia.caller, first["id"], "withdraw", { reason: "The office is closed that week" })).data.status).toBe("withdrawn");
+      }, 180_000);
+
+      it("lets a cover decide, change and withdraw while the manager is away, and the next person up once the cover ends", async () => {
+        const leave = door(stand);
+        // Mia is off sick today and names Carl, who leads her, to cover.
+        expect((await leave.sick(co.mia.caller, "2026-11-17")).status).toBe(201);
+        const cover = ok(await leave.cover(co.mia.caller, co.mia.userId, co.carl.userId, "2026-11-17", "2026-11-24"), 201).data;
+        const covers = await stand.rows("covers");
+        expect(covers.filter((c) => String(c["id"]) === cover.id).map((c) => [String(c["for_user_id"]), String(c["cover_user_id"])])).toEqual([[co.mia.userId, co.carl.userId]]);
+        // A cover is somebody who leads people, or HR: Bob leads nobody.
+        expect((await leave.cover(co.mia.caller, co.mia.userId, co.bob.userId, "2026-11-25", "2026-11-26")).status).toBe(422);
+
+        const bobs = await leave.ask(co.bob.caller, co.bob.employeeId, annual["id"], "2026-12-07", "2026-12-08");
+        expect((await leave.cardOk(co.carl.caller, bobs["id"])).as).toBe("cover");
+        // Mia is away today, so it is not hers to decide now: she can see it, and is told so.
+        expect((await leave.decide(co.mia.caller, bobs["id"], "approved")).code).toBe("LEAVE_NOT_DECIDER");
+        expect(ok(await leave.decide(co.carl.caller, bobs["id"], "approved")).data.status).toBe("approved");
+        ok(await leave.move(co.bob.caller, bobs["id"], "change/ask", { first_day: "2026-12-08", last_day: "2026-12-08" }));
+        expect(ok(await leave.move(co.carl.caller, bobs["id"], "change/decide", { to: "approved" })).data.first_day).toBe("2026-12-08");
+        // Once approved, the request is nobody's to decide, so the door shows the cover no card of it (found, for lane A):
+        // the withdraw verb still takes the cover's word, sent with what Bob's own card shows.
+        expect(FORBIDDEN).toContain((await leave.card(co.carl.caller, bobs["id"])).status);
+        expect(ok(await leave.move(co.carl.caller, bobs["id"], "withdraw", { reason: "Cover for the audit" }, co.bob.caller)).data.status).toBe("withdrawn");
+
+        // The cover ends: Carl decides as the next person up from Mia, and as nothing once she is back.
+        ok(await leave.endCover(co.mia.caller, cover.id));
+        const alices = await leave.ask(co.alice.caller, co.alice.employeeId, annual["id"], "2026-12-15", "2026-12-16");
+        expect((await leave.cardOk(co.carl.caller, alices["id"])).as).toBe("next-up");
+        expect(ok(await leave.decide(co.carl.caller, alices["id"], "declined", "Mia's team is short")).data.status).toBe("declined");
+      }, 180_000);
+
+      it("lets the manager confirm a return before the leave's last day, and the days after it come back", async () => {
+        const leave = door(stand);
+        const theirs = await leave.ask(co.alice.caller, co.alice.employeeId, annual["id"], "2026-11-19", "2026-11-20");
+        expect((await leave.move(co.alice.caller, theirs["id"], "back-early/ask", { last_day: "2026-11-19" }, co.alice.caller)).status, "not decided yet").toBe(409);
+        // Tomorrow Mia is back: she ends her sick report on the day it began, and decides.
+        await stand.server.setClock(Date.parse("2026-11-18T09:40:00Z"));
+        const sick = (await stand.rows("leave_requests")).find((r) => String(r["employee_id"]) === co.mia.employeeId && r["status"] === "reported")!;
+        ok(await leave.move(co.mia.caller, sick["id"], "sick/end", { day: "2026-11-17" }));
+        expect((await leave.cardOk(co.mia.caller, theirs["id"])).may).toEqual(["approve", "decline"]);
+        expect(ok(await leave.decide(co.mia.caller, theirs["id"], "approved")).data.status).toBe("approved");
+        expect((await leave.move(co.alice.caller, theirs["id"], "back-early/ask", { last_day: "2026-11-19" })).code, "not started yet").toBe("VALIDATION_FAILED");
+
+        await stand.server.setClock(Date.parse("2026-11-19T11:00:00Z"));
+        ok(await leave.move(co.alice.caller, theirs["id"], "back-early/ask", { last_day: "2026-11-19" }));
+        expect(FORBIDDEN).toContain((await leave.move(co.bob.caller, theirs["id"], "back-early/confirm", { last_day: "2026-11-19" }, co.alice.caller)).status);
+        expect((await leave.move(co.alice.caller, theirs["id"], "back-early/confirm", { last_day: "2026-11-19" })).status, "the person").toBe(403);
+        const back = ok(await leave.move(co.mia.caller, theirs["id"], "back-early/confirm", { last_day: "2026-11-19" })).data;
+        expect([back.status, back.last_day]).toEqual(["approved", "2026-11-19"]);
+        const days = (await stand.rows("leave_days")).filter((d) => String(d["request_id"]) === String(theirs["id"]));
+        const live = (d: Row) => [1, true, "1"].includes(d["live"] as never);
+        expect([...new Set(days.filter(live).map((d) => String(d["day"]).slice(0, 10)))]).toEqual(["2026-11-19"]);
+        const friday = [...new Set(days.filter((d) => String(d["day"]).slice(0, 10) === "2026-11-20").map((d) => [String(d["state"]), d["live"] ?? null].join(" ")))];
+        expect(friday).toEqual(["returned "]);
+      }, 180_000);
     });
   });
 });
