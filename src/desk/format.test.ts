@@ -41,10 +41,18 @@ describe("dates", () => {
 });
 
 describe("times are the person's", () => {
-  it("reads 09:40 in Sheffield as 10:40 in Hamburg (P1a-F15)", () => {
-    expect(makeFmt("en-US", "Europe/London", () => NOW).time("2026-11-17T09:40:00.000Z")).toBe("09:40");
-    expect(en.time("2026-11-17T09:40:00.000Z")).toBe("10:40");
-    expect(en.dayTime("2026-11-17T09:40:00.000Z")).toBe("Tue 17 Nov, 10:40");
+  it("reads 9:40 in Sheffield as 10:40 in Hamburg (P1a-F15)", () => {
+    expect(makeFmt("en-US", "Europe/London", () => NOW).time("2026-11-17T09:40:00.000Z")).toBe("9:40 AM");
+    expect(en.time("2026-11-17T09:40:00.000Z")).toBe("10:40 AM");
+    expect(en.dayTime("2026-11-17T09:40:00.000Z")).toBe("Tue 17 Nov, 10:40 AM");
+  });
+
+  it("follows the reader's locale: en-US is 12-hour, German and Danish keep two digits (S15z)", () => {
+    expect(makeFmt("en-US", "Europe/London", () => NOW).time("2026-11-17T19:05:00.000Z")).toBe("7:05 PM");
+    expect(makeFmt("de-DE", "Europe/London", () => NOW).time("2026-11-17T09:40:00.000Z")).toBe("09:40");
+    expect(makeFmt("de-DE", "Europe/London", () => NOW).time("2026-11-17T19:05:00.000Z")).toBe("19:05");
+    expect(makeFmt("fr-FR", "Europe/London", () => NOW).time("2026-11-17T09:40:00.000Z")).toBe("09:40");
+    expect(makeFmt("da-DK", "Europe/London", () => NOW).time("2026-11-17T09:40:00.000Z")).toBe("09.40");
   });
 
   it("greets by the person's own hour", () => {

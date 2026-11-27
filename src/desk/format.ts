@@ -23,7 +23,7 @@ export interface Fmt {
   day(value: unknown): string;
   /** The day alone inside the current year, with its year outside it (P1a-F4). */
   dayNear(value: unknown): string;
-  /** "09:40", on the person's clock. */
+  /** "09:40" (en-US "9:40 AM"), on the person's clock, in their locale's own way (S15z). */
   time(value: unknown): string;
   /** "Tue 17 Nov, 09:40". */
   dayTime(value: unknown): string;
@@ -48,7 +48,10 @@ export function makeFmt(locale: LocaleTag, zone: string, now: () => number): Fmt
   const month = lang === "cs" ? "long" : "short";
   const dayParts = (timeZone: string, withYear: boolean) =>
     new Intl.DateTimeFormat(tag, { weekday: "short", day: "numeric", month, ...(withYear ? { year: "numeric" as const } : {}), timeZone });
-  const hourF = new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone });
+  // S15z: the person's locale picks its own clock (en-US "9:40 AM"); a 24-hour one keeps two digits ("09:40").
+  const ownClock = new Intl.DateTimeFormat(tag, { hour: "numeric", minute: "2-digit", timeZone: zone });
+  const cycle = ownClock.resolvedOptions().hourCycle;
+  const hourF = cycle === "h23" || cycle === "h24" ? new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone }) : ownClock;
 
   const spell = (date: Date, timeZone: string, withYear: boolean): string => {
     const f = dayParts(timeZone, withYear);

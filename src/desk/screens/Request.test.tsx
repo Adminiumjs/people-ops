@@ -421,7 +421,7 @@ describe("E25, Sent: the server's reply", () => {
     expect(text).toContain("LR-1456");
     expect(text).toContain("Waiting for Jonas Wilde");
     // Maya is in Hamburg: 09:40 UTC is 10:40 on her clock.
-    expect(text).toContain("Tue 17 Nov, 10:40");
+    expect(text).toContain("Tue 17 Nov, 10:40 AM");
   });
 
   it("names HR as the next step on a two-step request", () => {
