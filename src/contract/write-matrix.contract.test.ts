@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { KEPT_REFS } from "../manifest/roles.ts";
 import { makeCompany, type Company } from "./company.ts";
-import { door } from "./door.ts";
+import { door, retryKey } from "./door.ts";
 import { ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { CLOCK, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
@@ -96,6 +96,24 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         const reply = await co.alice.caller.post(stand.data("asks"), { values: { employee_id: co.bob.employeeId, about: "Name", body: "Change it" } });
         expect(REFUSED).toContain(reply.status);
         expect((await co.alice.caller.post(stand.data("asks"), { values: { employee_id: co.alice.employeeId, about: "Name", body: "Change it" } })).status).toBe(201);
+      }, 60_000);
+
+      it("keeps a note sent twice under one retry key once (S22 i)", async () => {
+        const key = retryKey();
+        const send = () => co.alice.caller.post<{ data: Row; replayed?: true }>(stand.data("request_notes"), { values: { request_id: request["id"], body: "Back by noon" }, clientKey: key });
+        const made = ok(await send(), 201).data;
+        const again = await send();
+        expect(again.status).toBe(200);
+        expect([again.body.replayed, String(again.body.data["id"])]).toEqual([true, String(made["id"])]);
+        // The key is the engine's: kept as its hash, and shown to nobody.
+        expect(made).not.toHaveProperty("client_key");
+        const notes = (await stand.rows("request_notes")).filter((n) => String(n["request_id"]) === String(request["id"]));
+        expect(notes.map((n) => [String(n["body"]), String(n["employee_id"])])).toEqual([["Back by noon", co.alice.employeeId]]);
+        expect(String(notes[0]!["client_key"])).not.toBe(key);
+        // A new key is a new note, and a key can't be typed in as a value.
+        expect(ok(await co.alice.caller.post(stand.data("request_notes"), { values: { request_id: request["id"], body: "Back by noon" }, clientKey: retryKey() }), 201)).toBeTruthy();
+        expect(REFUSED).toContain((await co.alice.caller.post(stand.data("request_notes"), { values: { request_id: request["id"], body: "x", client_key: key } })).status);
+        expect((await stand.rows("request_notes")).filter((n) => String(n["request_id"]) === String(request["id"]))).toHaveLength(2);
       }, 60_000);
 
       it("lets nobody name their own manager, type an account or make a loop", async () => {

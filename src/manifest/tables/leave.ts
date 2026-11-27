@@ -292,9 +292,12 @@ export const LEAVE_TABLES: Table[] = [
       fk("request_id", "leave_requests", "Request"),
       // Its own link to the person, so the account can follow them: a copy follows one level.
       fk("employee_id", "employees", "Person", { ...opt, rules: { copy: { via: "request_id", from: "employee_id", mode: "always" } } }),
-      personOf(),
+      // The request's own account, copied once: a copy through the copied link above is empty while a person writes the note.
+      staff("person_user_id", "Person's account", { rules: { copy: { via: "request_id", from: "person_user_id", mode: "always" } } }),
       // Empty once its period ends: the note's row stays and its words go.
       text("body", 1000, "Note", opt),
+      // A note sent again after a reply that never came finds the first, so it is kept once (S22 i).
+      text("client_key", 64, "Retry key", { ...opt, unique: true, rules: { retryKey: true } }),
       at("at", "When", { rules: { stamp: { set: "now", on: "create", strict: true } } }),
     ],
   },

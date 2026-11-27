@@ -1785,10 +1785,9 @@
             "rules": {
               "staff": true,
               "copy": {
-                "via": "employee_id",
-                "from": "user_id",
-                "mode": "always",
-                "follow": true
+                "via": "request_id",
+                "from": "person_user_id",
+                "mode": "always"
               }
             }
           },
@@ -1802,6 +1801,19 @@
             "nullable": true,
             "rules": {
               "personal": true
+            }
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Retry key"
+            },
+            "nullable": true,
+            "unique": true,
+            "rules": {
+              "retryKey": true
             }
           },
           {
@@ -5662,6 +5674,14 @@
               "reach": "own"
             }
           },
+          "readable": [
+            "id",
+            "request_id",
+            "employee_id",
+            "person_user_id",
+            "body",
+            "at"
+          ],
           "creatable": [
             "request_id",
             "body"
@@ -5998,6 +6018,20 @@
             "first_part",
             "last_part",
             "client_key"
+          ]
+        },
+        "request_notes": {
+          "readable": [
+            "id",
+            "request_id",
+            "employee_id",
+            "person_user_id",
+            "body",
+            "at"
+          ],
+          "creatable": [
+            "request_id",
+            "body"
           ]
         },
         "asks": {
