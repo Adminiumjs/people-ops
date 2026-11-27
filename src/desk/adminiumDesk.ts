@@ -165,28 +165,33 @@ export class AdminiumDesk implements DeskDoor {
   }
 
   /**
-   * This account's `employees` row, by its identity column. No row, or a person
-   * whose grants don't reach the table at all, is `unlinked`. A read that
-   * failed for any other reason throws: "we can't tell" is never "not linked".
+   * This account's `employees` row, found through its own `employment` row
+   * (`person_user_id = me`, S18): an employee's grants never read a colleague's
+   * account id. No row, or a person whose grants don't reach the table at all,
+   * is `unlinked`. A read that failed for any other reason throws: "we can't
+   * tell" is never "not linked".
    */
   standing(): Promise<Standing> {
     return this.run(async () => {
       // The session's write token comes with the first read.
       await this.t.port.config();
       const person = this.who();
-      if (person.id === null || !person.can("employees", "read")) return { state: "unlinked" };
+      if (person.id === null || !person.can("employment", "read") || !person.can("employees", "read")) return { state: "unlinked" };
       let found: Row[];
       try {
-        found = await this.read("employees", { where: { column: "user_id", op: "eq", value: person.id }, limit: 2 });
+        found = await this.read("employment", { where: { column: "person_user_id", op: "eq", value: person.id }, limit: 2 });
       } catch (error) {
-        // Refused outright: no grant, so no person here. A masked `user_id` is a grant the manifest forgot, and a 404 a table
-        // that is not there: neither says this account is unlinked.
+        // Refused outright: no grant, so no person here. A masked `person_user_id` is a grant the manifest forgot, and a 404
+        // a table that is not there: neither says this account is unlinked.
         if (error instanceof SessionPortError && error.status === 403 && error.code !== "COLUMN_FORBIDDEN") return { state: "unlinked" };
         throw error;
       }
-      const employee = found[0];
-      if (employee === undefined) return { state: "unlinked" };
-      return { state: "linked", me: await this.meFrom(employee) };
+      const employment = found[0];
+      if (employment === undefined || employment["employee_id"] === null || employment["employee_id"] === undefined) return { state: "unlinked" };
+      // The person's own row, by its key. Refused or missing while their employment names it is a grant the manifest
+      // forgot, never "not linked".
+      const got = await this.t.get<{ data: Row }>(await this.path("employees", `/${encodeURIComponent(String(employment["employee_id"]))}`));
+      return { state: "linked", me: await this.meFrom(this.shaped("employees", got.data), employment) };
     });
   }
 
@@ -199,10 +204,9 @@ export class AdminiumDesk implements DeskDoor {
     }
   }
 
-  private async meFrom(employee: Row): Promise<Me> {
+  private async meFrom(employee: Row, employment: Row): Promise<Me> {
     const one = (table: Table, id: unknown): Promise<Row | null> => (id === null || id === undefined ? Promise.resolve(null) : this.optional(() => this.row(table, id as Id), null));
-    const [employment, location, position, settings] = await Promise.all([
-      this.optional(async () => (await this.read("employment", { where: { column: "employee_id", op: "eq", value: employee.id }, limit: 1 }))[0] ?? null, null),
+    const [location, position, settings] = await Promise.all([
       one("locations", employee["location_id"]),
       one("positions", employee["position_id"]),
       this.optional(() => this.rows("settings", { limit: 1 }), []),

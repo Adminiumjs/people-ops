@@ -23,7 +23,7 @@ export const MOMENTS: Readonly<Partial<Record<Table, readonly string[]>>> = {
   asks: ["asked_at", "answered_at"],
   checklist_tasks: ["done_at"],
   read_receipts: ["read_at"],
-  outbox: ["due_at", "created_at", "sent_at"],
+  outbox: ["due_at", "created_at", "sent_at", "relay_accepted_at"],
 };
 
 /** Calendar days: `YYYY-MM-DD`, however the engine spells a date. */

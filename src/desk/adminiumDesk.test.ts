@@ -47,10 +47,10 @@ const maya = { id: 7, name: "Maya Torres", location_id: 2, position_id: 3 };
 const ok = (data: unknown): Answer => ({ status: 200, body: { data } });
 
 describe("the door's standing", () => {
-  it("finds the person's row by their account, and reads their zone from their location", async () => {
+  it("finds the person's row through their own employment row, and reads their zone from their location", async () => {
     const { desk, seen } = door((path) => {
-      if (path.includes("/hr_employees?")) return ok([maya]);
-      if (path.includes("/hr_employment?")) return ok([{ id: 1, employee_id: 7, start_date: "2022-04-19T00:00:00.000Z", welcomed: 1 }]);
+      if (path.endsWith("/hr_employees/7")) return ok(maya);
+      if (path.includes("/hr_employment?")) return ok([{ id: 1, employee_id: 7, person_user_id: "u-maya", start_date: "2022-04-19T00:00:00.000Z", welcomed: 1 }]);
       if (path.endsWith("/hr_locations/2")) return ok({ id: 2, name: "Hamburg", time_zone: "Europe/Berlin" });
       if (path.endsWith("/hr_positions/3")) return ok({ id: 3, name: "Industrial Designer" });
       if (path.includes("/hr_settings?")) return ok([{ id: 1, company_name: "Foundry" }]);
@@ -64,9 +64,11 @@ describe("the door's standing", () => {
     expect(got.me.position?.["name"]).toBe("Industrial Designer");
     expect(got.me.employment?.["start_date"]).toBe("2022-04-19");
     expect(got.me.employment?.["welcomed"]).toBe(true);
-    const asked = decodeURIComponent(seen.find((p) => p.includes("/hr_employees?"))!);
-    expect(asked).toContain('"column":"user_id"');
+    const asked = decodeURIComponent(seen.find((p) => p.includes("/hr_employment?"))!);
+    expect(asked).toContain('"column":"person_user_id"');
     expect(asked).toContain('"value":"u-maya"');
+    // S18: never a filter on `employees.user_id`, which a person's grants don't read.
+    expect(seen.some((p) => decodeURIComponent(p).includes('"column":"user_id"'))).toBe(false);
   });
 
   it("keeps only this app's roles", () => {
@@ -95,13 +97,18 @@ describe("the door's standing", () => {
     await expect(desk.standing()).rejects.toMatchObject({ code: "COLUMN_FORBIDDEN" });
   });
 
+  it("does not call an own employment row whose person can't be read 'not linked'", async () => {
+    const { desk } = door((path) => (path.includes("/hr_employment?") ? ok([{ id: 1, employee_id: 7 }]) : { status: 403, body: { error: { code: "FORBIDDEN", message: "no" } } }));
+    await expect(desk.standing()).rejects.toMatchObject({ status: 403 });
+  });
+
   it("does not call a missing table 'not linked'", async () => {
     const { desk } = door(() => ({ status: 404, body: { error: { code: "NOT_FOUND", message: "no table" } } }));
     await expect(desk.standing()).rejects.toMatchObject({ status: 404 });
   });
 
   it("falls back to the connection's zone for a person with no location", async () => {
-    const { desk } = door((path) => (path.includes("/hr_employees?") ? ok([{ id: 7, name: "Sam", location_id: null, position_id: null }]) : ok([])));
+    const { desk } = door((path) => (path.endsWith("/hr_employees/7") ? ok({ id: 7, name: "Sam", location_id: null, position_id: null }) : path.includes("/hr_employment?") ? ok([{ id: 1, employee_id: 7 }]) : ok([])));
     const got = await desk.standing();
     expect(got.state === "linked" && got.me.zone).toBe("Europe/London");
   });
