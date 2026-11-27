@@ -397,6 +397,17 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
         for (const who of [co.sue.caller, ...Object.values(co.outsiders)]) expect(REFUSED).toContain((await away(who)).status);
       }, 120_000);
 
+      it("counts the hr role as HR at the leave door, by its named read of period runs (S15x)", async () => {
+        const leave = door(stand);
+        // Every holder of the hr role is HR there, and reads the card whole: its events included.
+        for (const key of ["hana", "hazel", "rex"]) {
+          const card = await leave.cardOk(co.people[key]!.caller, request["id"]);
+          expect([card.as, card.type?.code, Array.isArray(card.events)], key).toEqual(["hr", "annual", true]);
+        }
+        // Somebody without the role is not, a wildcard admin included.
+        for (const who of [co.cora.caller, co.carl.caller, ...Object.values(co.outsiders)]) expect(REFUSED).toContain((await leave.card(who, request["id"])).status);
+      }, 120_000);
+
       it("gives a cover, and then the next person up, the fixed card: no type, balance or events", async () => {
         const leave = door(stand);
         const annual = (await stand.rows("leave_types")).find((t) => t["code"] === "annual")!;

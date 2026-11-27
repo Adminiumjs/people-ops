@@ -63,6 +63,11 @@ describe("the roles", () => {
     expect(roles.filter((r) => r.permissions.includes("people:@:manage")).map((r) => r.key)).toEqual(["hr"]);
   });
 
+  it("keep HR HR at the leave door: its role names the read of period runs, which no other role holds (S15x)", () => {
+    expect(roles.filter((r) => holds(r, "period_runs", "read")).map((r) => r.key)).toEqual(["hr"]);
+    expect(role("hr").permissions.filter((p) => p.includes("*"))).toEqual([]);
+  });
+
   it("let no role but HR read manager_since, a staff reference, an account or a leaving date", () => {
     for (const r of roles.filter((x) => x.key !== "hr" && holds(x, "employees", "read"))) {
       const readable = r.limits?.["employees"]?.readable;
