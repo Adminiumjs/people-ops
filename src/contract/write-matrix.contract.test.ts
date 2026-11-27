@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { KEPT_REFS } from "../manifest/roles.ts";
 import { makeCompany, type Company } from "./company.ts";
-import { door, retryKey } from "./door.ts";
+import { door, retryKey, seenOf, type Card } from "./door.ts";
 import { ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { CLOCK, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
@@ -319,6 +319,39 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect([...new Set(days.filter(live).map((d) => String(d["day"]).slice(0, 10)))]).toEqual(["2026-11-19"]);
         const friday = [...new Set(days.filter((d) => String(d["day"]).slice(0, 10) === "2026-11-20").map((d) => [String(d["state"]), d["live"] ?? null].join(" ")))];
         expect(friday).toEqual(["returned "]);
+      }, 180_000);
+
+      /** One request's events, oldest first, with their details read. */
+      const eventsOf = async (id: unknown) =>
+        (await stand.rows("request_events"))
+          .filter((e) => String(e["request_id"]) === String(id))
+          .sort((a, b) => Number(a["id"]) - Number(b["id"]))
+          .map((e) => ({ kind: String(e["kind"]), as: String(e["as_role"]), data: (typeof e["data"] === "string" ? JSON.parse(e["data"]) : e["data"]) as Row | null }));
+
+      it("takes a request of over five days in two steps: the manager's, then HR's", async () => {
+        const leave = door(stand);
+        // Seven working days, over the England policy's five.
+        const long = await leave.ask(co.bob.caller, co.bob.employeeId, annual["id"], "2026-12-14", "2026-12-22");
+        const before = await leave.cardOk(co.mia.caller, long["id"]);
+        expect([before.status, before.may, before.noteNeeded]).toEqual(["pending", ["approve", "decline"], undefined]);
+        const first = ok(await co.mia.caller.post<{ data: Card }>(leave.row(long["id"], "decide"), { to: "approved", seen: seenOf(before) })).data;
+        expect([first.status, first.step]).toEqual(["pending", 2]);
+        // Whoever signed the first step signs no second.
+        expect((await leave.cardOk(co.mia.caller, long["id"])).may).toEqual([]);
+        expect((await leave.decide(co.mia.caller, long["id"], "approved")).code).toBe("LEAVE_NOT_DECIDER");
+        // What was seen before the first step is stale after it, though the state still reads `pending`.
+        const stale = await co.hana.caller.post(leave.row(long["id"], "decide"), { to: "approved", seen: seenOf(before) });
+        expect([stale.status, stale.code]).toEqual([409, "LEAVE_MOVED"]);
+        expect((await leave.cardOk(co.bob.caller, long["id"])).status).toBe("pending");
+        // HR is named at the second step, so needs no reason.
+        const hanas = await leave.cardOk(co.hana.caller, long["id"]);
+        expect([hanas.as, hanas.step, hanas.may, hanas.noteNeeded]).toEqual(["hr", 2, ["approve", "decline"], undefined]);
+        const done = ok(await co.hana.caller.post<{ data: Card }>(leave.row(long["id"], "decide"), { to: "approved", seen: seenOf(hanas) })).data;
+        expect([done.status, done.step]).toEqual(["approved", null]);
+        expect((await eventsOf(long["id"])).filter((e) => e.kind !== "asked").map((e) => [e.kind, e.as])).toEqual([["step-approved", "manager"], ["approved", "hr"]]);
+        const days = (await stand.rows("leave_days")).filter((d) => String(d["request_id"]) === String(long["id"]) && [1, true, "1"].includes(d["live"] as never));
+        expect([...new Set(days.map((d) => String(d["state"])))]).toEqual(["approved"]);
+        expect(new Set(days.map((d) => String(d["day"]).slice(0, 10))).size).toBe(7);
       }, 180_000);
     });
   });

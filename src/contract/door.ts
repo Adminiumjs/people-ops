@@ -23,6 +23,8 @@ export interface Card {
   updated_at: string | null;
   fits: boolean;
   may: string[];
+  /** HR is stepping in, and must say why (S15q). */
+  noteNeeded?: true;
   type?: { id: string; code: string };
   label?: "Time off";
   balance?: unknown[];
