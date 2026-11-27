@@ -1,0 +1,185 @@
+/**
+ * THE DESK'S SCREENS, AS THE PEOPLE WHO USE THEM.
+ *
+ * On each engine, the shipped app is installed with its own roles, and real
+ * people get their accounts through the app's door (`company.ts`). Each screen
+ * group's own reads and moves (`screens/<group>/reads.ts`) then run through
+ * `AdminiumDesk` over that person's session, as the staff build runs them. So
+ * this proves the routes AND what each role's grants reach: a read their role
+ * doesn't allow would come back empty or refused here.
+ *
+ * These are SOURCE engines: the app's tables live on SQLite, Postgres or
+ * MySQL, and the meta store is the harness's own SQLite.
+ */
+import { beforeAll, afterAll, describe, expect, it } from "vitest";
+
+import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
+import type { Me } from "../desk/door.ts";
+import { backTodayDay, seenOf } from "../desk/screens/home/model.ts";
+import { mintKey } from "../desk/screens/request/model.ts";
+import { extendCode, sheetMode } from "../desk/screens/sick/model.ts";
+import { endReport, extendReport, readSickOpening, sendReport } from "../desk/screens/sick/reads.ts";
+import { dayOf, type Row as DeskRow } from "../desk/wire.ts";
+import { makeCompany, type Company, type Person } from "./company.ts";
+import { deskOf, meOf } from "./desk.ts";
+import { door } from "./door.ts";
+import { ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
+import { PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
+
+const why = missing();
+if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the desk's screens contract must run here, and cannot: ${why}`);
+
+/** This file's own databases, apart from lane D's and the verbs proof's. */
+const DB = "lane_e_screens";
+const at = (day: string, time = "09:40") => Date.parse(`${day}T${time}:00Z`);
+
+interface Seat {
+  person: Person;
+  desk: AdminiumDesk;
+  me: Me;
+}
+
+describe.skipIf(why !== null)(`the desk's screens as their people${why === null ? "" : ` — skipped: ${why}`}`, () => {
+  ENGINES.forEach(([engine, available], index) => {
+    describe.skipIf(!available)(`on ${engine}`, () => {
+      let stand: Stand;
+      let co: Company;
+      let alice: Seat;
+      let bob: Seat;
+      let annual: Row;
+      const seat = async (person: Person): Promise<Seat> => {
+        const { desk } = await deskOf(person.caller);
+        return { person, desk, me: await meOf(desk) };
+      };
+
+      beforeAll(async () => {
+        stand = await standUp(engine as Engine, PORT_BASE + 120 + index * PORTS_PER_ENGINE, DB);
+        co = await makeCompany(stand, engine);
+        alice = await seat(co.alice);
+        bob = await seat(co.bob);
+        annual = (await stand.rows("leave_types")).find((t) => t["code"] === "annual")!;
+      }, 900_000);
+      afterAll(async () => {
+        await stand?.server.stop();
+      });
+
+      describe("who is signed in (S18)", () => {
+        it("finds each person's own row through their employment, as the employee role", () => {
+          expect(String(alice.me.employee.id)).toBe(co.alice.employeeId);
+          expect(String(bob.me.employee.id)).toBe(co.bob.employeeId);
+          expect(alice.desk.who().roles).toEqual(["employee"]);
+          // A colleague's account id is never read: the employee role's directory has no `user_id`.
+          expect(alice.me.employee).not.toHaveProperty("user_id");
+          expect(alice.me.employment?.["employee_id"] !== undefined).toBe(true);
+          expect(alice.me.zone).toBe("Europe/London");
+        });
+
+        it("resolves a joiner the same way, as a starter", async () => {
+          const sue = await seat(co.sue);
+          expect(String(sue.me.employee.id)).toBe(co.sue.employeeId);
+          expect(sue.desk.who().roles).toEqual(["starter"]);
+        });
+      });
+
+      describe("I'm off sick, E26-E29", () => {
+        it("E26 then E27: reports today in two taps, and opens again on today's report", async () => {
+          // The company's sign-ins moved the clock on to about 10:10; it never goes back.
+          await stand.server.setClock(at("2026-11-17", "10:30"));
+          const before = await readSickOpening(alice.desk, alice.me, "2026-11-17");
+          expect(sheetMode(before.report, "2026-11-17").kind).toBe("report");
+          // Sheffield's policy group is read by its preset, as the employee: no doctor's note line.
+          expect(before.german).toBe(false);
+          expect(before.place).toBe("Sheffield");
+
+          const key = mintKey();
+          const sent = await sendReport(alice.desk, alice.me, "2026-11-17", key);
+          if (!sent.ok) throw new Error(`refused: ${sent.refusal.wireCode} ${sent.refusal.message}`);
+          expect([sent.value.card.status, sent.value.card.first_day, sent.value.card.last_day]).toEqual(["reported", "2026-11-17", "2026-11-17"]);
+          expect(sent.value.displaced).toBeNull();
+          // S22 a is not on this engine: the event holds no `told`, so the sheet names nobody. Either answer is drawn.
+          expect([null, "manager", "hr", "other"]).toContain(sent.value.told);
+
+          const again = await sendReport(alice.desk, alice.me, "2026-11-17", key);
+          expect(again.ok && again.value.card.id).toBe(sent.value.card.id);
+
+          const after = await readSickOpening(alice.desk, alice.me, "2026-11-17");
+          expect(String(after.report?.id)).toBe(String(sent.value.card.id));
+          expect(sheetMode(after.report, "2026-11-17").kind).toBe("today");
+
+          const twice = await sendReport(alice.desk, alice.me, "2026-11-17", mintKey());
+          expect(!twice.ok && twice.refusal.code).toBe("LEAVE_OVERLAP");
+        }, 120_000);
+
+        it("never shows a colleague's report: Bob's sheet is a fresh E26", async () => {
+          const bobs = await readSickOpening(bob.desk, bob.me, "2026-11-17");
+          expect(bobs.report).toBeNull();
+          const seen = await bob.desk.rows("leave_requests", { where: { column: "status", op: "eq", value: "reported" } });
+          expect(seen).toEqual([]);
+        });
+
+        it("E28 the morning after: Still off adds today", async () => {
+          await stand.server.setClock(at("2026-11-18", "07:30"));
+          const open = await readSickOpening(alice.desk, alice.me, "2026-11-18");
+          const mode = sheetMode(open.report, "2026-11-18");
+          expect(mode.kind).toBe("still");
+          if (mode.kind !== "still") return;
+          const still = await extendReport(alice.desk, mode.report, "2026-11-18");
+          if (!still.ok) throw new Error(`refused: ${still.refusal.wireCode} ${still.refusal.message}`);
+          expect([still.value.card.status, still.value.card.last_day]).toEqual(["reported", "2026-11-18"]);
+          expect(sheetMode((await readSickOpening(alice.desk, alice.me, "2026-11-18")).report, "2026-11-18").kind).toBe("today");
+        }, 120_000);
+
+        it("E28 Back today, from the morning after: the report ends on its last reported day", async () => {
+          await stand.server.setClock(at("2026-11-19", "07:30"));
+          const open = await readSickOpening(alice.desk, alice.me, "2026-11-19");
+          const mode = sheetMode(open.report, "2026-11-19");
+          if (mode.kind !== "still") throw new Error(`expected still, got ${mode.kind}`);
+          const back = await endReport(alice.desk, mode.report);
+          if (!back.ok) throw new Error(`refused: ${back.refusal.wireCode} ${back.refusal.message}`);
+          expect([back.value.card.status, back.value.card.last_day]).toEqual(["closed", "2026-11-18"]);
+          expect(sheetMode((await readSickOpening(alice.desk, alice.me, "2026-11-19")).report, "2026-11-19").kind).toBe("report");
+        }, 120_000);
+
+        it("E28 Still off after a working day nobody reported is refused one day at a time", async () => {
+          const sent = await sendReport(bob.desk, bob.me, "2026-11-19", mintKey());
+          if (!sent.ok) throw new Error(`refused: ${sent.refusal.wireCode}`);
+          await stand.server.setClock(at("2026-11-23", "07:30"));
+          const mode = sheetMode((await readSickOpening(bob.desk, bob.me, "2026-11-23")).report, "2026-11-23");
+          if (mode.kind !== "still") throw new Error(`expected still, got ${mode.kind}`);
+          const gap = await extendReport(bob.desk, mode.report, "2026-11-23");
+          expect(!gap.ok && [gap.refusal.code, extendCode(gap.refusal.details)]).toEqual(["VALIDATION_FAILED", "one-at-a-time"]);
+          const back = await endReport(bob.desk, mode.report);
+          expect(back.ok && back.value.card.status).toBe("closed");
+        }, 120_000);
+
+        it("E29: a report on a booked day of time off lands, and names that day", async () => {
+          await stand.server.setClock(at("2026-11-23", "09:40"));
+          const leave = door(stand);
+          const booked = await leave.ask(co.alice.caller, co.alice.employeeId, annual["id"], "2026-11-25", "2026-11-25");
+          expect(ok(await leave.decide(co.mia.caller, booked["id"], "approved")).data.status).toBe("approved");
+          await stand.server.setClock(at("2026-11-25", "07:05"));
+          const sent = await sendReport(alice.desk, alice.me, "2026-11-25", mintKey());
+          if (!sent.ok) throw new Error(`refused: ${sent.refusal.wireCode} ${sent.refusal.message}`);
+          expect(sent.value.card.status).toBe("reported");
+          expect(sent.value.displaced).toBe("2026-11-25");
+        }, 120_000);
+
+        it("Back today on a report's first day keeps that day as a sick day (S15z)", async () => {
+          const open = await readSickOpening(alice.desk, alice.me, "2026-11-25");
+          const report = open.report!;
+          // The person cannot take it back: no verb of theirs withdraws a report (lane A's choice 1).
+          const withdraw = await co.alice.caller.post(door(stand).row(report.id, "withdraw"), { seen: seenOf(report), reason: "I came in" });
+          expect([403, 404], JSON.stringify(withdraw.body)).toContain(withdraw.status);
+          const day = backTodayDay(report, "2026-11-25");
+          expect(day).toBe("2026-11-25");
+          const back = await endReport(alice.desk, report, day);
+          if (!back.ok) throw new Error(`refused: ${back.refusal.wireCode} ${back.refusal.message}`);
+          expect([back.value.card.status, back.value.card.first_day, back.value.card.last_day, back.value.card.units]).toEqual(["closed", "2026-11-25", "2026-11-25", 1000]);
+          const days = await alice.desk.rows("leave_days", { where: { column: "request_id", op: "eq", value: report.id } });
+          // One row per half of the day, both still the report's.
+          expect([...new Set(days.map((d: DeskRow) => `${String(dayOf(d["day"]))} ${String(d["state"])}`))]).toEqual(["2026-11-25 reported"]);
+        }, 120_000);
+      });
+    });
+  });
+});

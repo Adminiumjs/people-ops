@@ -1,0 +1,169 @@
+/**
+ * The desk's shell (comp 216-253, 919-925): the 222 px sidebar with the person
+ * at its foot, the top bar with the title and one line, the screen, the phone's
+ * five-item bottom bar, the toasts and one polite live region.
+ *
+ * Which items show comes from the roles a person holds; what they may reach is
+ * Adminium's to judge. Inside the dashboard its sidebar and header name the
+ * section, so the desk draws neither twice.
+ */
+import { useEffect, useState } from "react";
+
+import { isEmbedded } from "../embed.ts";
+import { retrySession, useEnv, useMe } from "./env.tsx";
+import { useFmt, useZone } from "./format.ts";
+import { useDeskT } from "./i18n/index.ts";
+import { barFor, canOpen, DESK_NAV, firstViewFor, labelKeyOf, litViewOf, navKind, sidebarFor, type NavView } from "./nav.ts";
+import { JOINER_LANDING, SCREENS } from "./screens/index.tsx";
+import { OverlayHost } from "./screens/Overlays.tsx";
+import { LoadingScreen, NoAccessScreen, NotFoundScreen, OfflineScreen, UnlinkedScreen } from "./screens/Status.tsx";
+import { go, useDesk, type View } from "./store.ts";
+import { dayIn } from "./time.ts";
+import { Icon, Latin, PersonTile } from "./ui.tsx";
+import { text } from "./wire.ts";
+
+const entryOf = (view: NavView) => DESK_NAV.find((entry) => entry.view === view)!;
+
+function Shell() {
+  const { door } = useEnv();
+  const me = useMe();
+  const t = useDeskT();
+  const fmt = useFmt();
+  const zone = useZone();
+  const view = useDesk((s) => s.view);
+  const [, tick] = useState(0);
+  // The date in the top bar turns over at the person's midnight.
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const { roles } = door.who();
+  const shown: View = view ?? firstViewFor(roles);
+  // A joiner with no address yet lands on E13, which no menu item stands for.
+  const landing = view === null && navKind(roles) === "joiner";
+  const barred = shown !== "notfound" && !canOpen(shown, roles);
+  const screen = landing ? JOINER_LANDING : shown === "notfound" || barred ? null : SCREENS[shown];
+
+  const name = text(me.employee["name"]) ?? door.who().name;
+  const tint = text(me.employee["tint"]);
+  const jobTitle = text(me.position?.["name"]);
+  const brand = me.company !== null ? t("shell.brand", { company: me.company }) : (door.facts().appName ?? t("shell.product"));
+  const letter = [...(me.company ?? door.facts().appName ?? t("shell.product"))][0] ?? "";
+
+  const titleKey = screen === null || landing ? null : (screen.titleOf?.() ?? screen.titleKey ?? labelKeyOf(shown));
+  const today = dayIn(door.now(), zone);
+  const sub = screen?.sub?.({ t, fmt, me, today }) ?? null;
+  const framed = isEmbedded();
+  const joiner = navKind(roles) === "joiner";
+  const start = text(me.employment?.["start_date"]);
+  const startDay = start === null ? null : fmt.date(start);
+  const home = () => go(firstViewFor(roles));
+
+  const navButton = (item: NavView, className: string, iconSize: number) => {
+    const entry = entryOf(item);
+    return (
+      <button key={item} type="button" className={className} aria-current={!landing && litViewOf(shown) === item ? "page" : undefined} onClick={() => go(item)}>
+        <Icon name={entry.icon} size={iconSize} />
+        <span className={className === "pd-bar-item" ? "pd-bar-label" : undefined}>{t(entry.labelKey)}</span>
+      </button>
+    );
+  };
+
+  return (
+    <>
+      {!framed && (
+        <aside className="pd-side">
+          <div className="pd-brand">
+            <span className="pd-logo" aria-hidden="true">
+              {letter}
+            </span>
+            <span className="pd-brand-name">{brand}</span>
+          </div>
+          <nav aria-label={t("shell.nav.menu")}>
+            {sidebarFor(roles).map((group) => (
+              <div key={group.labelKey} className="pd-nav-group">
+                <div className="pd-eyebrow">{t(group.labelKey)}</div>
+                <div className="pd-nav-list">{group.views.map((item) => navButton(item, "pd-nav-item", 18))}</div>
+              </div>
+            ))}
+          </nav>
+          <div className="pd-foot">
+            <PersonTile name={name} tint={tint} size={34} />
+            <span className="pd-foot-text">
+              <span className="pd-foot-name">
+                <Latin>{name}</Latin>
+              </span>
+              {jobTitle !== null && <span className="pd-foot-role">{jobTitle}</span>}
+            </span>
+          </div>
+        </aside>
+      )}
+      <div className="pd-column">
+        <header className="pd-top">
+          {screen?.back !== undefined && (
+            <button type="button" className="pd-back" aria-label={t("shell.back")} onClick={() => go(screen.back!)}>
+              <Icon name="arrow-left" flip />
+            </button>
+          )}
+          <div className="pd-top-text">
+            {!framed && (
+              <div role="heading" aria-level={1} className="pd-top-title">
+                {titleKey === null ? brand : t(titleKey)}
+              </div>
+            )}
+            {sub !== null && <div className="pd-top-sub">{sub}</div>}
+          </div>
+          {!framed && (
+            <span className="pd-top-tile">
+              <PersonTile name={name} tint={tint} size={36} />
+            </span>
+          )}
+        </header>
+        <main className="pd-main" id="main">
+          <div className="pd-main-inner">
+            {landing ? screen!.render() : shown === "notfound" ? <NotFoundScreen joiner={joiner} onHome={home} /> : barred ? <NoAccessScreen joiner={joiner} startDay={startDay} onHome={home} /> : screen!.render()}
+          </div>
+        </main>
+        {!framed && (
+          <nav className="pd-bar" aria-label={t("shell.nav.menu")}>
+            {barFor(roles).map((item) => navButton(item, "pd-bar-item", 21))}
+          </nav>
+        )}
+      </div>
+      <OverlayHost />
+    </>
+  );
+}
+
+export function DeskApp() {
+  const { door } = useEnv();
+  const session = useDesk((s) => s.session);
+  const said = useDesk((s) => s.said);
+  const toasts = useDesk((s) => s.toasts);
+  const theme = useDesk((s) => s.theme);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === null) root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", theme);
+  }, [theme]);
+  return (
+    <div className="pd-root pd-app">
+      <div aria-live="polite" className="pd-sr-only">
+        {said}
+      </div>
+      {session.kind === "loading" && <LoadingScreen />}
+      {session.kind === "unlinked" && <UnlinkedScreen />}
+      {session.kind === "failed" && <OfflineScreen busy={session.retrying} stillOff={session.stillOff} onRetry={() => void retrySession(door)} />}
+      {session.kind === "ready" && <Shell />}
+      <div className="pd-toasts">
+        {toasts.map((one) => (
+          <div key={one.id} className="pd-toast" aria-hidden="true">
+            <Icon name={one.tone === "pos" ? "check" : "cloud-off"} size={15} />
+            <span>{one.text}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

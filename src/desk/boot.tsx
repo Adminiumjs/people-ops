@@ -1,21 +1,116 @@
-/*
- * The staff desk's start. A placeholder until the desk is built (plan 81, T05):
- * it says what this page is and reaches for no data.
+/**
+ * The staff build's start: the desk served by Adminium at `/apps/hr/staff/`,
+ * riding the signed-in person's session.
+ *
+ * It reads the staff `surface-config.json` (who is signed in, the tables' real
+ * names, the zone, the person's language), opens the door over the session,
+ * resolves the person to their row, and draws the desk. Nobody signed in goes
+ * to Adminium's sign-in and comes back. A server that does not answer the config
+ * is "We can't reach People Ops": the desk never guesses a database and never
+ * shows sample data. Every screen's address is kept in step with the URL, and,
+ * inside the dashboard, with the host's sidebar, theme and language.
  */
-import { StrictMode } from "react";
+import { StrictMode, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { I18nProvider } from "../i18n/index.tsx";
+import "./desk.css";
 
-export function bootDesk(mount: HTMLElement): void {
+import { connectToHost } from "../embed.ts";
+import { I18nProvider, useI18n } from "../i18n/index.tsx";
+import { resolveLocale } from "../i18n/locales.ts";
+import { AdminiumDesk, APP_KEY } from "./adminiumDesk.ts";
+import { DeskApp } from "./DeskApp.tsx";
+import { DeskProvider, startSession, type DeskEnv } from "./env.tsx";
+import { DESK_NAV } from "./nav.ts";
+import { OfflineScreen } from "./screens/Status.tsx";
+import { currentView, go, useDesk, type View } from "./store.ts";
+import { createSessionTransport } from "./transport/sessionSource.ts";
+import { loadStaffConfig } from "./transport/staffConnection.ts";
+
+/** The language to show: the host's last word, or the one the person chose in Adminium. */
+let hostLocale: string | null = null;
+const localeListeners = new Set<() => void>();
+
+function HostLocale() {
+  const { setLocale } = useI18n();
+  useEffect(() => {
+    const apply = () => {
+      if (hostLocale !== null) setLocale(resolveLocale([hostLocale]));
+    };
+    apply();
+    localeListeners.add(apply);
+    return () => void localeListeners.delete(apply);
+  }, [setLocale]);
+  return null;
+}
+
+function render(mount: HTMLElement, tree: ReactNode): void {
   createRoot(mount).render(
     <StrictMode>
       <I18nProvider>
-        <main style={{ padding: "2rem", fontFamily: "var(--font-sans)" }}>
-          <h1>People</h1>
-          <p>This desk is being rebuilt.</p>
-        </main>
+        <HostLocale />
+        {tree}
       </I18nProvider>
     </StrictMode>,
   );
+}
+
+export async function bootDesk(mount: HTMLElement): Promise<void> {
+  const cfg = await loadStaffConfig();
+  if (cfg === null) {
+    render(
+      mount,
+      <div className="pd-root pd-app">
+        <OfflineScreen busy={false} stillOff={false} onRetry={() => window.location.reload()} />
+      </div>,
+    );
+    return;
+  }
+  if (cfg.user === null || cfg.csrfToken === null) {
+    window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+    return;
+  }
+  if (cfg.appName !== null) document.title = cfg.appName;
+  hostLocale = cfg.locale;
+  const transport = createSessionTransport({
+    tableOfRef: cfg.tables,
+    connectionId: cfg.connectionId ?? undefined,
+    installId: cfg.installId,
+    staff: { csrfToken: cfg.csrfToken, timezone: cfg.timezone, timezoneSource: cfg.timezoneSource, serverTimezone: cfg.serverTimezone, currency: cfg.currency },
+    refreshToken: async () => (await loadStaffConfig())?.csrfToken ?? null,
+  });
+  const said = cfg.now === undefined || cfg.now === null ? Number.NaN : Date.parse(cfg.now);
+  const door = new AdminiumDesk(transport, cfg, { skew: Number.isNaN(said) ? 0 : said - Date.now() });
+
+  const { attachUrlSync, entryForPath, surfaceBase } = await import("../urlSync.ts");
+  const env: DeskEnv = {
+    door,
+    // Signed out, the next person signs in to the desk's own address, never to the screen this person was on.
+    signedOut: () => window.location.assign(`/login?next=${encodeURIComponent(surfaceBase(window.location.pathname, import.meta.env.BASE_URL))}`),
+  };
+  let bridge: { navigated: (path: string) => void } | null = null;
+  const sync = attachUrlSync({ nav: DESK_NAV, side: "staff", go: (view) => go(view as View), current: currentView, onPath: (path) => bridge?.navigated(path) });
+  /** An address no screen answers is E08, not a silent stay on the last screen. */
+  const applyPath = (path: string): void => {
+    if (path !== "" && entryForPath(DESK_NAV, path) === null) go("notfound");
+    else sync.applyPath(path);
+  };
+  applyPath(sync.path());
+  bridge = await connectToHost(APP_KEY, "staff", sync.path(), {
+    onTheme: (theme) => useDesk.setState({ theme }),
+    onLocale: (locale) => {
+      hostLocale = locale;
+      for (const listener of localeListeners) listener();
+    },
+    onPath: applyPath,
+  });
+  useDesk.subscribe(sync.reflect);
+
+  render(
+    mount,
+    <DeskProvider env={env}>
+      <DeskApp />
+    </DeskProvider>,
+  );
+  await startSession(door);
 }

@@ -1,0 +1,53 @@
+/** The menu each person gets, from the roles they hold (plan §4.1). */
+import { describe, expect, it } from "vitest";
+
+import { barFor, canOpen, DESK_NAV, firstViewFor, navKind, sidebarFor } from "./nav.ts";
+
+const labels = (roles: Parameters<typeof barFor>[0]) => barFor(roles).map((v) => DESK_NAV.find((e) => e.view === v)!.id);
+
+describe("the menu by role", () => {
+  it("gives an employee five flat items", () => {
+    expect(labels(["employee"])).toEqual(["home", "timeoff", "calendar", "people", "me"]);
+    expect(sidebarFor(["employee"]).map((g) => g.labelKey)).toEqual(["shell.nav.menu"]);
+    expect(sidebarFor(["employee"])[0]!.views).toEqual(["home", "timeoff", "calendar", "people", "me"]);
+  });
+
+  it("gives a joiner exactly three, in the comp's order", () => {
+    expect(labels(["starter"])).toEqual(["first", "docs", "me"]);
+    expect(sidebarFor(["starter"])[0]!.views).toEqual(["first", "docs", "me"]);
+    expect(firstViewFor(["starter"])).toBe("first");
+    for (const view of ["home", "timeoff", "calendar", "people", "approvals"]) expect(canOpen(view, ["starter"]), view).toBe(false);
+    for (const view of ["first", "docs", "me"]) expect(canOpen(view, ["starter"]), view).toBe(true);
+  });
+
+  it("gives a manager Approvals on the phone and a My team group", () => {
+    expect(labels(["employee", "manager"])).toEqual(["home", "approvals", "timeoff", "calendar", "me"]);
+    expect(sidebarFor(["employee", "manager"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.team"]);
+  });
+
+  it("gives HR its bar, and draws no group that has no screens yet", () => {
+    expect(labels(["employee", "manager", "hr", "confidential"])).toEqual(["home", "approvals", "people", "calendar", "me"]);
+    expect(sidebarFor(["hr"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.team"]);
+  });
+
+  it("does not take a held role for a starter's menu", () => {
+    expect(navKind(["starter", "employee"])).toBe("employee");
+    expect(navKind(["starter", "manager"])).toBe("manager");
+  });
+
+  it("keeps Approvals from someone who decides nothing", () => {
+    expect(canOpen("approvals", ["employee"])).toBe(false);
+    expect(canOpen("approvals", ["manager"])).toBe(true);
+    expect(canOpen("approvals", ["hr"])).toBe(true);
+  });
+
+  it("gives a person with no role of the app the plain menu, which grants them nothing", () => {
+    expect(navKind([])).toBe("employee");
+    expect(canOpen("home", [])).toBe(true);
+    expect(canOpen("approvals", [])).toBe(false);
+  });
+
+  it("opens no screen it does not know", () => {
+    expect(canOpen("nowhere", ["hr"])).toBe(false);
+  });
+});
