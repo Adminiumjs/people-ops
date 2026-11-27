@@ -30,7 +30,7 @@ export interface Toast {
  * A sheet over the current screen. `sick` is "I'm off sick": `reportId` is the
  * report running today, if there is one, so the sheet can ask "still off?".
  */
-export type DeskOverlay = { kind: "sick"; reportId: Id | null } | { kind: "balance" } | { kind: "person"; id: string };
+export type DeskOverlay = { kind: "sick"; reportId: Id | null } | { kind: "balance" } | { kind: "person"; id: string } | { kind: "ask" } | { kind: "doc"; id: string };
 
 export interface DeskState {
   /** Null until the address or the person picks one: the person's own first screen. */
@@ -49,6 +49,8 @@ export interface DeskState {
   stamp: number;
   /** The month the calendar shows, `YYYY-MM`, for the top line. */
   calMonth: string | null;
+  /** Welcome (E04) was finished on this page. */
+  welcomed: boolean;
 }
 
 export const useDesk = create<DeskState>(() => ({
@@ -62,6 +64,7 @@ export const useDesk = create<DeskState>(() => ({
   sent: null,
   stamp: 0,
   calMonth: null,
+  welcomed: false,
 }));
 
 /** A sheet wrote something: the screen under it reads its rows again. */

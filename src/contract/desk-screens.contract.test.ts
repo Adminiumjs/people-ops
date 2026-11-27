@@ -25,12 +25,13 @@ import { summaryOf } from "../desk/screens/request/model.ts";
 import { awayByDay, awayToday, chainOf, filterPeople } from "../desk/screens/people/model.ts";
 import { readMonth, readPeople } from "../desk/screens/people/reads.ts";
 import { DIRECTORY } from "../manifest/roles.ts";
+import { askHr, changedDetails, markRead, readDocs, readFirst, readMeFacts, saveDetails, tickTask, isMine } from "../desk/screens/me/reads.ts";
 import { dayOf, type Row as DeskRow } from "../desk/wire.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
 import { door } from "./door.ts";
 import { ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
-import { PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
+import { ADMIN, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
 const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the desk's screens contract must run here, and cannot: ${why}`);
@@ -84,7 +85,20 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           const sue = await seat(co.sue);
           expect(String(sue.me.employee.id)).toBe(co.sue.employeeId);
           expect(sue.desk.who().roles).toEqual(["starter"]);
-        });
+          // E40, while her session is fresh: only what has been shown to her, and she ticks her own.
+          // HR sets up her list: one task shown now (as the timed move leaves it) and hers, one that opens on her first day.
+          const list = await stand.create("checklists", { employee_id: co.sue.employeeId, kind: "joining", anchor_date: "2026-12-07" });
+          const shownNow = await stand.create("checklist_tasks", { checklist_id: list["id"], group_name: "Before day 1", title: "Send your bank form", position: 1, assignee_id: co.sue.employeeId, offset_days: -7, visible_offset_days: -30 });
+          await stand.patch("checklist_tasks", shownNow["id"], { visibility: "visible" });
+          await stand.create("checklist_tasks", { checklist_id: list["id"], group_name: "Day 1", title: "Collect your keys", position: 2, assignee_id: co.sue.employeeId, offset_days: 0, visible_offset_days: 0 });
+          const first = await readFirst(sue.desk, sue.me);
+          expect(first.list).not.toBeNull();
+          expect(first.tasks.map((t) => t["title"])).toEqual(["Send your bank form"]);
+          expect(first.tasks.every((t) => t["shown"] === undefined || [1, true, "1"].includes(t["shown"] as never))).toBe(true);
+          const own = first.tasks.find((t) => isMine(t, sue.desk.who().id) && ![1, true, "1"].includes(t["done"] as never));
+          expect(own).toBeDefined();
+          expect([1, true, "1"]).toContain((await tickTask(sue.desk, own!))["done"]);
+        }, 120_000);
       });
 
       describe("I'm off sick, E26-E29", () => {
@@ -320,6 +334,56 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           expect(feb.own.size).toBe(0);
           const nov = await readMonth(alice.desk, alice.me, "2026-11", "2026-11-26");
           expect(nov.own.get("2026-11-25")).toBe("sick");
+        }, 120_000);
+      });
+
+      describe("Me, Documents, First weeks and Welcome, E37-E40, E04", () => {
+        it("E37: changes the person's own details only, and refuses a stale save", async () => {
+          const facts = await readMeFacts(alice.desk, alice.me, "2026-11-26");
+          expect(facts.private).not.toBeNull();
+          expect(String(facts.manager?.id)).toBe(co.mia.employeeId);
+          const { values, seen } = changedDetails(facts.private!, { phone: "+44 7700 900111", emergency_relation: "Sister" });
+          const saved = await saveDetails(alice.desk, facts.private!, values, seen);
+          expect([saved["phone"], saved["emergency_relation"]]).toEqual(["+44 7700 900111", "Sister"]);
+          await expect(saveDetails(alice.desk, facts.private!, { phone: "+44 7700 900222" }, { phone: facts.private!["phone"] ?? null })).rejects.toMatchObject({ status: 409 });
+          // Bob's row is not Alice's to change.
+          await expect(alice.desk.saveOwn("employee_private", co.bob.privateId, { phone: "+44 1" }, {})).rejects.toMatchObject({ status: expect.any(Number) });
+          const bobs = (await readMeFacts(bob.desk, bob.me, "2026-11-26")).private!;
+          expect(bobs["phone"]).toBe("+44 7700 900999");
+        }, 120_000);
+
+        it("E37: an ask to HR is a row of the person's own, open until HR answers (P1b-F2)", async () => {
+          const made = await askHr(alice.desk, alice.me, "job", "My title changed in October.");
+          expect(made["state"]).toBe("open");
+          const facts = await readMeFacts(alice.desk, alice.me, "2026-11-26");
+          expect(facts.asks.map((a) => a["body"])).toContain("My title changed in October.");
+          expect((await readMeFacts(bob.desk, bob.me, "2026-11-26")).asks).toEqual([]);
+        }, 120_000);
+
+        it("E38: a document of the person's own, and a policy read once", async () => {
+          // The operator's session went idle while the clock moved on.
+          await stand.staff.signIn(ADMIN.email, ADMIN.password);
+          await stand.create("documents", { employee_id: co.alice.employeeId, title: "Contract of employment", kind: "contract", added_on: "2026-11-02" });
+          const version = (await stand.rows("handbook_versions")).find((v) => v["state"] === "published")!;
+          await stand.create("read_receipts", { version_id: version["id"], employee_id: co.alice.employeeId, state: "unread" });
+          const docs = await readDocs(alice.desk, alice.me);
+          expect(docs.documents.map((d) => d["title"])).toEqual(["Contract of employment"]);
+          const card = docs.policies.find((p) => String(p.receipt["version_id"]) === String(version["id"]))!;
+          expect(card.readAt).toBeNull();
+          const read = await markRead(alice.desk, card.receipt);
+          expect(read["state"]).toBe("read");
+          const again = (await readDocs(alice.desk, alice.me)).policies.find((p) => String(p.receipt.id) === String(card.receipt.id))!;
+          expect(again.readAt).not.toBeNull();
+          expect((await readDocs(bob.desk, bob.me)).documents).toEqual([]);
+        }, 120_000);
+
+        it("E04: the person stamps their own welcome once", async () => {
+          const employment = alice.me.employment!;
+          const saved = await alice.desk.saveOwn("employment", employment.id, { welcomed: true }, { seen: { welcomed: employment["welcomed"] ?? false } });
+          expect([1, true, "1"]).toContain(saved["welcomed"]);
+          const fresh = await meOf(alice.desk);
+          expect(fresh.employment?.["welcomed"]).toBe(true);
+          await expect(alice.desk.saveOwn("employment", employment.id, { welcomed: false }, {})).rejects.toMatchObject({ status: expect.any(Number) });
         }, 120_000);
       });
     });

@@ -37,6 +37,7 @@ export const DESK_NAV = [
   { id: "me", path: "me", view: "me", side: "staff", icon: "user-round", labelKey: "shell.nav.me", opens: JOINERS_TOO },
   { id: "first", path: "first-weeks", view: "first", side: "staff", icon: "list-checks", labelKey: "shell.nav.first", opens: JOINERS_TOO },
   { id: "docs", path: "documents", view: "docs", side: "staff", icon: "folder-open", labelKey: "shell.nav.docs", opens: JOINERS_TOO },
+  { id: "records", path: "records", view: "records", side: "staff", icon: "shield", labelKey: "me.records", opens: JOINERS_TOO, lights: "me" },
 ] as const satisfies readonly DeskNavEntry[];
 
 export type NavView = (typeof DESK_NAV)[number]["view"];

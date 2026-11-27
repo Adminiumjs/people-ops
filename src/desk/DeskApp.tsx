@@ -7,15 +7,17 @@
  * Adminium's to judge. Inside the dashboard its sidebar and header name the
  * section, so the desk draws neither twice.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { isEmbedded } from "../embed.ts";
-import { retrySession, useEnv, useMe } from "./env.tsx";
+import { retrySession, useEnv, useMe, useSignOut } from "./env.tsx";
 import { useFmt, useZone } from "./format.ts";
 import { useDeskT } from "./i18n/index.ts";
 import { barFor, canOpen, DESK_NAV, firstViewFor, labelKeyOf, litViewOf, navKind, sidebarFor, type NavView } from "./nav.ts";
 import { JOINER_LANDING, SCREENS } from "./screens/index.tsx";
+import { useIdleSignOut } from "./screens/me/shared.ts";
 import { OverlayHost } from "./screens/Overlays.tsx";
+import { Welcome } from "./screens/Welcome.tsx";
 import { LoadingScreen, NoAccessScreen, NotFoundScreen, OfflineScreen, UnlinkedScreen } from "./screens/Status.tsx";
 import { go, useDesk, type View } from "./store.ts";
 import { dayIn } from "./time.ts";
@@ -42,6 +44,11 @@ function Shell() {
   const shown: View = view ?? firstViewFor(roles);
   // A joiner with no address yet lands on E13, which no menu item stands for.
   const landing = view === null && navKind(roles) === "joiner";
+  // E04: once, from day one, until the person finishes it (their own `welcomed` stamp).
+  const welcomedHere = useDesk((s) => s.welcomed);
+  const welcoming = view === null && !landing && me.employment !== null && me.employment["welcomed"] === false && !welcomedHere;
+  const signOut = useSignOut();
+  useIdleSignOut(useCallback(() => void signOut("idle"), [signOut]));
   const barred = shown !== "notfound" && !canOpen(shown, roles);
   const screen = landing ? JOINER_LANDING : shown === "notfound" || barred ? null : SCREENS[shown];
 
@@ -122,7 +129,7 @@ function Shell() {
         </header>
         <main className="pd-main" id="main">
           <div className="pd-main-inner">
-            {landing ? screen!.render() : shown === "notfound" ? <NotFoundScreen joiner={joiner} onHome={home} /> : barred ? <NoAccessScreen joiner={joiner} startDay={startDay} onHome={home} /> : screen!.render()}
+            {welcoming ? <Welcome onDone={() => useDesk.setState({ welcomed: true })} /> : landing ? screen!.render() : shown === "notfound" ? <NotFoundScreen joiner={joiner} onHome={home} /> : barred ? <NoAccessScreen joiner={joiner} startDay={startDay} onHome={home} /> : screen!.render()}
           </div>
         </main>
         {!framed && (

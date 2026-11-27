@@ -13,8 +13,8 @@ import { toast, useDesk } from "./store.ts";
 
 export interface DeskEnv {
   door: DeskDoor;
-  /** Where the desk goes once its person signed out. */
-  signedOut?: () => void;
+  /** Where the desk goes once its person signed out; `idle` when a shared device went untouched (E41). */
+  signedOut?: (why?: "idle") => void;
 }
 
 const Ctx = createContext<DeskEnv | null>(null);
@@ -128,13 +128,18 @@ export function useRun(): { busy: boolean; run: <T>(work: (door: DeskDoor) => Pr
 }
 
 /** Signs the person out, and goes wherever the desk was told to. */
-export function useSignOut(): () => Promise<void> {
+export function useSignOut(): (why?: "idle") => Promise<void> {
   const { door, signedOut } = useEnv();
-  return useCallback(async () => {
-    try {
-      await door.signOut?.();
-    } finally {
-      signedOut?.();
-    }
-  }, [door, signedOut]);
+  return useCallback(
+    async (why?: "idle") => {
+      // Nothing of this person stays on screen: no sheet, no reply, no toast (E41).
+      useDesk.setState({ overlay: null, sent: null, toasts: [], said: "", dismissed: [] });
+      try {
+        await door.signOut?.();
+      } finally {
+        signedOut?.(why);
+      }
+    },
+    [door, signedOut],
+  );
 }

@@ -20,6 +20,8 @@ import { Request } from "./Request.tsx";
 import { Sent, sentTitleKey } from "./request/Sent.tsx";
 import { Calendar, CalendarSub } from "./Calendar.tsx";
 import { People } from "./People.tsx";
+import { Documents, FirstWeeks, Records } from "./Documents.tsx";
+import { MeScreen } from "./Me.tsx";
 import { TimeOff } from "./TimeOff.tsx";
 
 export interface TopLineFacts {
@@ -86,7 +88,8 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   calendar: { render: () => <Calendar />, sub: ({ today }) => <CalendarSub today={today} /> },
   people: { render: () => <People /> },
   approvals: soon(),
-  me: soon({ sub: ({ me }) => <Latin>{text(me.employee["name"]) ?? ""}</Latin> }),
-  first: soon({ sub: dateAndPlace }),
-  docs: soon(),
+  me: { render: () => <MeScreen />, sub: ({ me }) => <Latin>{text(me.employee["name"]) ?? ""}</Latin> },
+  first: { render: () => <FirstWeeks />, sub: dateAndPlace },
+  docs: { render: () => <Documents />, sub: ({ t }) => t("me.docs.mine") },
+  records: { render: () => <Records />, sub: ({ t }) => t("me.recordsSub"), back: "me" },
 };

@@ -4,6 +4,7 @@
  * refuses a key two groups share.
  */
 import { home } from "./groups/home.ts";
+import { me } from "./groups/me.ts";
 import { people } from "./groups/people.ts";
 import { request } from "./groups/request.ts";
 import { shell } from "./groups/shell.ts";
@@ -19,4 +20,5 @@ export const GROUPS = {
   sick,
   timeoff,
   people,
+  me,
 } as const;

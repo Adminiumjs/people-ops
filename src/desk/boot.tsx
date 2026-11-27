@@ -86,7 +86,8 @@ export async function bootDesk(mount: HTMLElement): Promise<void> {
   const env: DeskEnv = {
     door,
     // Signed out, the next person signs in to the desk's own address, never to the screen this person was on.
-    signedOut: () => window.location.assign(`/login?next=${encodeURIComponent(surfaceBase(window.location.pathname, import.meta.env.BASE_URL))}`),
+    // `why=idle` asks the sign-in page for E41's line; it shows nothing of the person who left.
+    signedOut: (why) => window.location.assign(`/login?next=${encodeURIComponent(surfaceBase(window.location.pathname, import.meta.env.BASE_URL))}${why === "idle" ? "&why=idle" : ""}`),
   };
   let bridge: { navigated: (path: string) => void } | null = null;
   const sync = attachUrlSync({ nav: DESK_NAV, side: "staff", go: (view) => go(view as View), current: currentView, onPath: (path) => bridge?.navigated(path) });
