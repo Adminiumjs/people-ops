@@ -18,6 +18,7 @@ import { Home, JoinerHome } from "./Home.tsx";
 import { requestCode } from "./home/model.ts";
 import { Request } from "./Request.tsx";
 import { Sent, sentTitleKey } from "./request/Sent.tsx";
+import { TimeOff } from "./TimeOff.tsx";
 
 export interface TopLineFacts {
   t: DeskT;
@@ -69,7 +70,7 @@ export const JOINER_LANDING: ScreenDef = { render: () => <JoinerHome />, sub: da
 
 export const SCREENS: Record<NavView, ScreenDef> = {
   home: { render: () => <Home />, sub: dateAndPlace },
-  timeoff: soon(),
+  timeoff: { render: () => <TimeOff /> },
   request: { render: () => <Request />, sub: ({ t }) => t("request.sub"), back: "home" },
   sent: {
     render: () => <Sent />,

@@ -19,6 +19,9 @@ import { backTodayDay, seenOf } from "../desk/screens/home/model.ts";
 import { mintKey } from "../desk/screens/request/model.ts";
 import { extendCode, sheetMode } from "../desk/screens/sick/model.ts";
 import { endReport, extendReport, readSickOpening, sendReport } from "../desk/screens/sick/reads.ts";
+import { groupsOf, movesOf, panelOf, pillOf, storyOf, wroteOf } from "../desk/screens/timeoff/model.ts";
+import { askBackEarly, askChange, cancelRequest, overlapsItself, quoteChange, readMyTimeOff, typeCodeOf } from "../desk/screens/timeoff/reads.ts";
+import { summaryOf } from "../desk/screens/request/model.ts";
 import { dayOf, type Row as DeskRow } from "../desk/wire.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
@@ -178,6 +181,105 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           const days = await alice.desk.rows("leave_days", { where: { column: "request_id", op: "eq", value: report.id } });
           // One row per half of the day, both still the report's.
           expect([...new Set(days.map((d: DeskRow) => `${String(dayOf(d["day"]))} ${String(d["state"])}`))]).toEqual(["2026-11-25 reported"]);
+        }, 120_000);
+      });
+
+      describe("My time off and the balance panel, E30-E33", () => {
+        const find = async (seat: Seat, id: unknown) => (await readMyTimeOff(seat.desk, seat.me)).requests.find((r) => String(r.id) === String(id))!;
+        const asked = async (first: string, last: string) => {
+          const made = await alice.desk.leave.request({ employee_id: alice.me.employee.id, leave_type_id: annual["id"] as string, first_day: first, last_day: last, first_part: "full", last_part: "full" }, mintKey());
+          if (!made.ok) throw new Error(`refused: ${made.refusal.wireCode} ${made.refusal.message}`);
+          return made.value;
+        };
+
+        it("E30: lists only the person's own requests, with their events and types", async () => {
+          await stand.server.setClock(at("2026-11-25", "10:00"));
+          const mine = await readMyTimeOff(alice.desk, alice.me);
+          expect(mine.requests.length).toBeGreaterThan(0);
+          expect(mine.requests.every((r) => String(r["employee_id"]) === co.alice.employeeId)).toBe(true);
+          expect(mine.events.length).toBeGreaterThan(0);
+          expect(mine.events.every((e) => mine.requests.some((r) => String(r.id) === String(e["request_id"])))).toBe(true);
+          const sick = mine.requests.find((r) => typeCodeOf(r, mine.types) === "sick")!;
+          expect(pillOf(sick, "2026-11-25")).toBe("reported");
+          expect(storyOf(sick, mine.events, "2026-11-25")[0]?.key).toBe("timeoff.ev.reported");
+          // Bob's list has none of Alice's.
+          const bobs = await readMyTimeOff(bob.desk, bob.me);
+          expect(bobs.requests.some((r) => String(r["employee_id"]) === co.alice.employeeId)).toBe(false);
+        }, 120_000);
+
+        it("E31: cancels a waiting request after asking once, and it moves to the closed group", async () => {
+          const made = await asked("2026-12-14", "2026-12-15");
+          const row = await find(alice, made.id);
+          expect(movesOf(row, "2026-11-25", "annual")).toEqual(["cancel"]);
+          const done = await cancelRequest(alice.desk, row);
+          expect(done.ok && done.value.status).toBe("cancelled");
+          const after = await readMyTimeOff(alice.desk, alice.me);
+          const { upcoming, past } = groupsOf(after.requests, "2026-11-25");
+          expect(upcoming.some((r) => String(r.id) === String(made.id))).toBe(false);
+          expect(past.some((r) => String(r.id) === String(made.id))).toBe(true);
+          expect(storyOf((await find(alice, made.id)), after.events, "2026-11-25").map((s) => s.key)).toEqual(["timeoff.ev.asked", "timeoff.ev.cancelled"]);
+          const stale = await cancelRequest(alice.desk, row);
+          expect(!stale.ok && stale.refusal.code).toBe("LEAVE_MOVED");
+        }, 120_000);
+
+        it("E31: changes the days of approved leave, counted on the dry-run, and waits with the days still booked", async () => {
+          const made = await asked("2026-12-21", "2026-12-22");
+          const leave = door(stand);
+          expect(ok(await leave.decide(co.mia.caller, made.id, "approved")).data.status).toBe("approved");
+          const row = await find(alice, made.id);
+          expect(movesOf(row, "2026-11-25", "annual")).toEqual(["change"]);
+          // S22 h is not on this engine: the request's own days answer as an overlap, and the form says so.
+          const over = await quoteChange(alice.desk, row, "2026-12-22", "2026-12-23");
+          expect([over.refusal === null, overlapsItself(over, row)]).toEqual(over.refusal === null ? [true, false] : [false, true]);
+          const clear = summaryOf(await quoteChange(alice.desk, row, "2027-01-05", "2027-01-06"));
+          expect([clear.refused, clear.days]).toEqual([null, "2"]);
+          const sent = await askChange(alice.desk, row, "2027-01-05", "2027-01-06");
+          if (!sent.ok) throw new Error(`refused: ${sent.refusal.wireCode} ${sent.refusal.message}`);
+          expect([sent.value.status, sent.value.first_day, sent.value.proposal_first_day]).toEqual(["approved", "2026-12-21", "2027-01-05"]);
+          const after = await readMyTimeOff(alice.desk, alice.me);
+          const moved = after.requests.find((r) => String(r.id) === String(made.id))!;
+          expect(pillOf(moved, "2026-11-25")).toBe("change");
+          expect(movesOf(moved, "2026-11-25", "annual")).toEqual([]);
+          expect(storyOf(moved, after.events, "2026-11-25").map((s) => [s.key, s.who ?? null])).toEqual([
+            ["timeoff.ev.asked", null],
+            ["timeoff.ev.approved", "manager"],
+            ["timeoff.ev.change", null],
+            ["timeoff.ev.waiting", null],
+          ]);
+          const same = await askChange(alice.desk, moved, "2027-01-05", "2027-01-06");
+          expect(!same.ok && same.refusal.code).toBe("LEAVE_MOVED");
+        }, 120_000);
+
+        it("E33: a declined request shows what the decider wrote", async () => {
+          const made = await asked("2026-12-07", "2026-12-07");
+          ok(await door(stand).decide(co.mia.caller, made.id, "declined", "Studio launch lands that week."));
+          const after = await readMyTimeOff(alice.desk, alice.me);
+          const row = after.requests.find((r) => String(r.id) === String(made.id))!;
+          expect(pillOf(row, "2026-11-25")).toBe("declined");
+          expect(wroteOf(row, after.events)).toEqual({ who: "manager", words: "Studio launch lands that week." });
+        }, 120_000);
+
+        it("E31: back early on leave that has begun (P1b-F14)", async () => {
+          const made = await asked("2026-11-26", "2026-11-27");
+          ok(await door(stand).decide(co.mia.caller, made.id, "approved"));
+          await stand.server.setClock(at("2026-11-26", "11:00"));
+          const row = await find(alice, made.id);
+          expect(movesOf(row, "2026-11-26", "annual")).toEqual(["back"]);
+          const back = await askBackEarly(alice.desk, row, "2026-11-26");
+          if (!back.ok) throw new Error(`refused: ${back.refusal.wireCode} ${back.refusal.message}`);
+          expect([back.value.status, back.value.proposal_last_day]).toEqual(["approved", "2026-11-26"]);
+          expect(pillOf(await find(alice, made.id), "2026-11-26")).toBe("change");
+        }, 120_000);
+
+        it("E32: the panel is the person's own figures, with dated lots", async () => {
+          const standing = await alice.desk.leave.state();
+          expect(standing).not.toBeNull();
+          const panels = panelOf(standing!);
+          const annualPanel = panels.find((p) => p.code === "annual" && p.year === 2026)!;
+          expect(annualPanel).toBeDefined();
+          expect(annualPanel.lots.length).toBeGreaterThan(0);
+          expect(annualPanel.lots.every((l) => /^\d{4}-\d{2}-\d{2}$/.test(l.from))).toBe(true);
+          expect(annualPanel.figures.left).toBe(annualPanel.figures.granted + annualPanel.figures.carried + annualPanel.figures.restored - annualPanel.figures.taken - annualPanel.figures.booked - annualPanel.figures.pending - annualPanel.figures.lapsed + annualPanel.figures.overdraft * 0);
         }, 120_000);
       });
     });

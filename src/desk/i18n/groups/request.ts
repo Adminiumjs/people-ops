@@ -47,6 +47,7 @@ export const request = group({
 
   "request.skip.weekend": ["Weekend", "Wochenende", "Week-end", "Víkend", "Weekend", "周末", "週末", "عطلة نهاية الأسبوع"],
   "request.skip.holiday": ["Public holiday: {name}", "Feiertag: {name}", "Jour férié : {name}", "Státní svátek: {name}", "Helligdag: {name}", "公共假日：{name}", "國定假日：{name}", "عطلة رسمية: {name}"],
+  "request.skip.holidayWithin": ["Public holiday: {name} (already in your allowance)", "Feiertag: {name} (bereits in deinem Kontingent enthalten)", "Jour férié : {name} (déjà compris dans votre droit)", "Státní svátek: {name} (už je ve vašem nároku)", "Helligdag: {name} (allerede i din tildeling)", "公共假日：{name}（已含在您的额度中）", "公眾假日：{name}（已含在您的額度中）", "عطلة رسمية: {name} (مضمّنة في رصيدك بالفعل)"],
   "request.skip.company": ["Company day: {name}", "Betriebsfreier Tag: {name}", "Jour d'entreprise : {name}", "Firemní den: {name}", "Firmadag: {name}", "公司假日：{name}", "公司假日：{name}", "يوم عطلة للشركة: {name}"],
   "request.skip.notEmployed": ["Outside your dates with us", "Außerhalb deiner Beschäftigung", "En dehors de vos dates chez nous", "Mimo dobu vašeho zaměstnání", "Uden for din ansættelse", "不在您的任职期间内", "不在您的任職期間內", "خارج فترة عملك معنا"],
   "request.skip.mon": ["You don't work Mondays", "Montags arbeitest du nicht", "Vous ne travaillez pas le lundi", "V pondělí nepracujete", "Du arbejder ikke om mandagen", "您周一不上班", "您週一不上班", "لا تعمل أيام الاثنين"],

@@ -8,6 +8,7 @@ import { request } from "./groups/request.ts";
 import { shell } from "./groups/shell.ts";
 import { sick } from "./groups/sick.ts";
 import { status } from "./groups/status.ts";
+import { timeoff } from "./groups/timeoff.ts";
 
 export const GROUPS = {
   shell,
@@ -15,4 +16,5 @@ export const GROUPS = {
   home,
   request,
   sick,
+  timeoff,
 } as const;

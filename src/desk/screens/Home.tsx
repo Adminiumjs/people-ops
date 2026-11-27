@@ -124,7 +124,10 @@ export function Home() {
         figures !== null && (
           <div className="pd-h-grid">
             {balanceCards(figures).map((b) => (
-              <BalanceCard key={b.key} b={b} typeName={typeName(b.typeId)} pattern={patternNow} onWhy={() => go("timeoff")} />
+              <BalanceCard key={b.key} b={b} typeName={typeName(b.typeId)} pattern={patternNow} onWhy={() => {
+                  go("timeoff");
+                  openOverlay({ kind: "balance" });
+                }} />
             ))}
           </div>
         )

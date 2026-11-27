@@ -62,7 +62,8 @@ export interface LeaveStanding {
   types: { typeId: string; code: string; years: LeaveYearFigures[]; lots: LeaveLotFigures[] }[];
 }
 
-export type LeaveDecider = { step: number; userId: string } | { step: number; role: "hr" };
+/** `name` is S22 c: the name the card already shows, so a person learns who decides without reading an account id. */
+export type LeaveDecider = { step: number; userId: string; name?: string } | { step: number; role: "hr"; name?: string };
 
 export interface LeaveQuoteRefusal {
   code: QuoteRefusalCode | (string & {});
@@ -73,7 +74,8 @@ export interface LeaveQuoteRefusal {
 /** The dry-run's answer: what the request would take. A refusal is data here. */
 export interface LeaveQuote {
   days: string;
-  skipped: { day: string; why: string; name?: string }[];
+  /** `inAllowance` (S22 g): a public holiday already inside a part-timer's allowance. */
+  skipped: { day: string; why: string; name?: string; inAllowance?: boolean }[];
   balanceBefore: string | null;
   balanceAfter: string | null;
   shortBy: string | null;
@@ -81,6 +83,10 @@ export interface LeaveQuote {
   /** Who would decide, by name alone: never why it is them. */
   deciders: LeaveDecider[];
   refusal: LeaveQuoteRefusal | null;
+  /** S22 d: one line per leave year the request touches; absent on an engine before it. */
+  years?: { year: number; days: string; before: string | null; after: string | null }[];
+  /** S22 e: how the request would start. Absent on an engine before it. */
+  startsAs?: "pending" | "approved" | "recorded" | "undecidable";
 }
 
 /** What every move answers, whoever asks: the row's fixed card. It holds no type (`cardReply` in the leave routes). */
@@ -227,8 +233,12 @@ export interface CoverInput {
 export interface LeaveDoor {
   /** The person's own figures; null when they are nobody in this app. */
   state(): Promise<LeaveStanding | null>;
-  /** The dry-run: writes nothing, takes no lock. A refusal is in the answer's `refusal`. */
-  quote(ask: LeaveAsk): Promise<LeaveQuote>;
+  /**
+   * The dry-run: writes nothing, takes no lock. A refusal is in the answer's `refusal`.
+   * `changing` judges the days as a change of that request, with its own days let go
+   * (S22 h). An engine without it ignores the key, and its own days overlap.
+   */
+  quote(ask: LeaveAsk, options?: { changing?: Id }): Promise<LeaveQuote>;
   /**
    * Sends the request. A retry with the same key answers the first row. The key
    * is 22 to 64 letters, digits, `-` or `_` (a UUID fits), or the engine refuses it.
@@ -299,8 +309,9 @@ export function makeLeave(wire: LeaveWire): LeaveDoor {
       }
     },
 
-    async quote(ask) {
-      const reply = await wire.send<{ leave?: LeaveQuote }>("POST", await data("/dry-run"), { values: { ...ask } });
+    async quote(ask, options) {
+      const changing = options?.changing === undefined ? {} : { changing: options.changing };
+      const reply = await wire.send<{ leave?: LeaveQuote }>("POST", await data("/dry-run"), { values: { ...ask }, ...changing });
       if (reply.leave === undefined) throw new Error("This Adminium answered the dry-run without a leave quote.");
       return reply.leave;
     },

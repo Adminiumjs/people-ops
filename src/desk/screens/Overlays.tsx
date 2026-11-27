@@ -4,9 +4,10 @@
  */
 import { useDesk } from "../store.ts";
 import { SickSheet } from "./sick/SickSheet.tsx";
+import { BalanceSheet } from "./timeoff/BalanceSheet.tsx";
 
 export function OverlayHost() {
   const overlay = useDesk((s) => s.overlay);
   if (overlay === null) return null;
-  return <SickSheet />;
+  return overlay.kind === "balance" ? <BalanceSheet /> : <SickSheet />;
 }

@@ -30,7 +30,7 @@ export interface Toast {
  * A sheet over the current screen. `sick` is "I'm off sick": `reportId` is the
  * report running today, if there is one, so the sheet can ask "still off?".
  */
-export type DeskOverlay = { kind: "sick"; reportId: Id | null };
+export type DeskOverlay = { kind: "sick"; reportId: Id | null } | { kind: "balance" };
 
 export interface DeskState {
   /** Null until the address or the person picks one: the person's own first screen. */

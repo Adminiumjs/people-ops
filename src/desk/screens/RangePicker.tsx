@@ -194,7 +194,8 @@ export function skipWords(t: ReturnType<typeof useDeskT>, one: LeaveQuote["skipp
     case "company":
       return t("request.skip.company", { name: one.name ?? "" });
     case "holiday":
-      return t("request.skip.holiday", { name: one.name ?? "" });
+      // S22 g: a part-timer's holiday already inside their allowance says so (E-D31), when the server says it.
+      return one.inAllowance === true ? t("request.skip.holidayWithin", { name: one.name ?? "" }) : t("request.skip.holiday", { name: one.name ?? "" });
     default:
       return t("request.skip.notEmployed");
   }
