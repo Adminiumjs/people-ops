@@ -98,3 +98,22 @@ describe("named access and record classes", () => {
     expect(RECORD_CLASSES.filter((c) => c.law !== undefined).map((c) => c.key)).toEqual(["time-off", "expiry-notices", "confidential-documents"]);
   });
 });
+
+describe("the outbox", () => {
+  const manifest = buildManifest() as unknown as {
+    outbox: { kinds: Record<string, string>; classes: Record<string, string>; recipient: { via: string; table: string } };
+    emailTemplates: { key: string; locales: Record<string, { subject: string }> }[];
+  };
+
+  it("sends a change of terms or a recount to the person, in plain words (B10's `adjusted`)", () => {
+    expect(manifest.outbox.kinds["leave-adjusted"]).toBe("hr-leave-adjusted");
+    expect(manifest.outbox.classes["leave-adjusted"]).toBe("service");
+    expect(manifest.outbox.recipient).toMatchObject({ via: "employee_id", table: "employees" });
+    const template = manifest.emailTemplates.find((t) => t.key === "hr-leave-adjusted");
+    expect(template?.locales["en-US"]?.subject).toBe("Your time off has been updated");
+  });
+
+  it("has a template for every kind, and a kind for every template", () => {
+    expect(manifest.emailTemplates.map((t) => t.key).sort()).toEqual(Object.values(manifest.outbox.kinds).sort());
+  });
+});
