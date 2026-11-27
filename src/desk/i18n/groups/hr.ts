@@ -1,0 +1,21 @@
+/** Words every HR screen shares: the menu items, a required field, Cancel, and the setup screens' phone message (comp 812). */
+import { group } from "../group.ts";
+
+export const hr = group({
+  "hr.required": ["Required", "Pflichtfeld", "Obligatoire", "Povinné", "Påkrævet", "必填", "必填", "مطلوب"],
+  "hr.cancel": ["Cancel", "Abbrechen", "Annuler", "Zrušit", "Annuller", "取消", "取消", "إلغاء"],
+  "hr.computer.title": ["Open this on a computer", "Öffne das auf einem Computer", "Ouvrez ceci sur un ordinateur", "Otevřete to na počítači", "Åbn dette på en computer", "请在电脑上打开", "請在電腦上開啟", "افتح هذا على حاسوب"],
+  "hr.computer.body": [
+    "Setup needs a bigger screen. Everything else works on your phone.",
+    "Die Einrichtung braucht einen größeren Bildschirm. Alles andere geht auch auf dem Handy.",
+    "La configuration demande un plus grand écran. Tout le reste fonctionne sur votre téléphone.",
+    "Nastavení potřebuje větší obrazovku. Vše ostatní funguje i na telefonu.",
+    "Opsætningen kræver en større skærm. Alt andet virker på din telefon.",
+    "设置需要更大的屏幕。其他功能都可以在手机上使用。",
+    "設定需要更大的螢幕。其他功能都可以在手機上使用。",
+    "يحتاج الإعداد إلى شاشة أكبر. كل ما عدا ذلك يعمل على هاتفك.",
+  ],
+  "hr.nav.addPerson": ["Add a person", "Person hinzufügen", "Ajouter une personne", "Přidat osobu", "Tilføj en person", "添加人员", "新增人員", "إضافة شخص"],
+  "hr.nav.slips": ["Sign-in slips", "Anmeldezettel", "Fiches de connexion", "Přihlašovací lístky", "Login-sedler", "登录单", "登入單", "قسائم تسجيل الدخول"],
+  "hr.nav.peopleHr": ["People", "Personen", "Personnes", "Lidé", "Personer", "人员", "人員", "الأشخاص"],
+});

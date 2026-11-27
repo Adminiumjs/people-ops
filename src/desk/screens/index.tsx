@@ -15,9 +15,13 @@ import { useDesk } from "../store.ts";
 import { DateFig, Fig, Latin } from "../ui.tsx";
 import { text } from "../wire.ts";
 import { Home, JoinerHome } from "./Home.tsx";
+import { AddPerson } from "./hr/AddPerson.tsx";
+import { PeopleScreen, PeopleSub } from "./hr/People.tsx";
+import { Slips } from "./hr/Slips.tsx";
 import { requestCode } from "./home/model.ts";
 import { Request } from "./Request.tsx";
 import { Sent, sentTitleKey } from "./request/Sent.tsx";
+import { useHr } from "./hr/store.ts";
 
 export interface TopLineFacts {
   t: DeskT;
@@ -81,9 +85,17 @@ export const SCREENS: Record<NavView, ScreenDef> = {
     back: "timeoff",
   },
   calendar: soon(),
-  people: soon(),
+  people: { render: () => <PeopleScreen />, sub: () => <PeopleSub /> },
   approvals: soon(),
   me: soon({ sub: ({ me }) => <Latin>{text(me.employee["name"]) ?? ""}</Latin> }),
   first: soon({ sub: dateAndPlace }),
   docs: soon(),
+  addperson: { render: () => <AddPerson />, sub: ({ t }) => t("add.sub"), back: "people" },
+  slips: { render: () => <Slips />, sub: () => <SlipsSub />, back: "addperson" },
 };
+
+function SlipsSub() {
+  const t = useDeskT();
+  const count = useHr((s) => s.slips.length);
+  return <>{t("slips.sub", {}, count)}</>;
+}

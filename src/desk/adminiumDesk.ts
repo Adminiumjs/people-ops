@@ -9,6 +9,7 @@
  */
 import { DAYS, MOMENTS, YES_NO } from "./columns.ts";
 import type { Action, DeskDoor, DeskFacts, DeskRole, Me, OwnTable, OwnWrite, Person, RowQuery, Standing, Table } from "./door.ts";
+import { makeHr, type HrDoor } from "./hr/door.ts";
 import { makeLeave, type LeaveDoor } from "./leave.ts";
 import { momentOf } from "./time.ts";
 import { SessionPortError, type SessionTransport } from "./transport/sessionSource.ts";
@@ -55,6 +56,7 @@ export class AdminiumDesk implements DeskDoor {
   /** Bumped by every write: a read that began before it may not be kept. */
   private readonly written = new Map<string, number>();
   readonly leave: LeaveDoor;
+  readonly hr: HrDoor;
 
   constructor(transport: SessionTransport, config: StaffConfig, options: DeskDoorOptions = {}) {
     this.t = transport;
@@ -71,6 +73,18 @@ export class AdminiumDesk implements DeskDoor {
           return this.t.mutate(path, method, body);
         }),
       shaped: (table, row) => this.shaped(table, row),
+    });
+    this.hr = makeHr({
+      connection: () => this.conn(),
+      table: (table) => this.real(table),
+      get: (path) => this.run(() => this.t.get(path)),
+      send: (method, path, body) =>
+        this.run(async () => {
+          await this.t.port.config();
+          return this.t.mutate(path, method, body);
+        }),
+      shaped: (table, row) => this.shaped(table, row),
+      forget: (table) => this.forget(table),
     });
   }
 

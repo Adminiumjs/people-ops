@@ -3,10 +3,14 @@
  * one line here. Keys are prefixed with their group, and the parity test
  * refuses a key two groups share.
  */
+import { add } from "./groups/add.ts";
 import { home } from "./groups/home.ts";
+import { hr } from "./groups/hr.ts";
+import { people } from "./groups/people.ts";
 import { request } from "./groups/request.ts";
 import { shell } from "./groups/shell.ts";
 import { sick } from "./groups/sick.ts";
+import { slips } from "./groups/slips.ts";
 import { status } from "./groups/status.ts";
 
 export const GROUPS = {
@@ -15,4 +19,8 @@ export const GROUPS = {
   home,
   request,
   sick,
+  hr,
+  people,
+  add,
+  slips,
 } as const;

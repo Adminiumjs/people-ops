@@ -1,0 +1,259 @@
+/**
+ * HR's door: the writes only HR makes, and the app's people door. Reached as
+ * `door.hr`, beside `door.leave`, and never past it.
+ *
+ * THE CLIENT DECIDES NOTHING here either. Which role a new person gets, whether
+ * a sign-in link may be issued, what a run would change and what it changed are
+ * the server's answers, carried as they came. A refusal is a value with its
+ * code and, for the people door, its `reason`; only a lost session, a rate
+ * limit or a server that did not answer throws.
+ *
+ * ON THE ENGINE (`59846637a`): `/data` creates and saves (a tree create takes
+ * its one-to-one rows in `children`, by the app's table refs), the people door
+ * (`/apps/hr/people/access`, `invite`, `:row/suspend`, `:row/sign-in-link`,
+ * `claim-me`), and the leave runs (`/leave/:connectionId/runs*`, kind `close`).
+ */
+import type { Table } from "../door.ts";
+import { isApiError, type Id, type Row } from "../wire.ts";
+
+// ── the people door ─────────────────────────────────────────────────────────
+
+/** Where a person's account stands, as the door reads it. `none`: no account yet. */
+export type AccessState = "none" | "invited" | "active" | "suspended";
+
+export interface PersonAccess {
+  /** The `employees` row's key. */
+  row: string;
+  state: AccessState;
+  /** The sign-in name, for someone with no company mailbox; null when they sign in by address. */
+  signInName: string | null;
+  /** Whether a link or slip handed out is still waiting to be used. */
+  linkLive: boolean;
+  linkExpiresAt: number | null;
+  /** Whether HR may hand out a new sign-in link. When not, `why` is the server's sentence. */
+  mayIssue: boolean;
+  why?: string;
+}
+
+export interface InviteLine {
+  row: string;
+  /** For someone with no company mailbox. Absent: the row's work e-mail. */
+  signInName?: string;
+  deliver?: "mail" | "slip";
+  /** The row a person who is coming back last held. */
+  rehireOf?: string;
+}
+
+/** A printed slip's code. `short` is what a person types under "Have a code?". */
+export interface Slip {
+  token: string;
+  short: string | null;
+  expiresAt: number;
+}
+
+export interface InviteResult {
+  row: string;
+  outcome: "invited" | "confirm-sent" | "refused";
+  /** Why a line was refused: `HAS_ACCOUNT`, `NO_ADDRESS`, `SIGN_IN_NAME_TAKEN`, `ADDRESS_ON_ANOTHER_ACCOUNT`, … */
+  reason?: string;
+  /** A free sign-in name, when the asked one was taken. */
+  suggestion?: string;
+  userId?: string;
+  emailSent?: boolean;
+  slip?: Slip;
+}
+
+export interface IssuedLink {
+  emailSent: boolean;
+  slip?: Slip;
+}
+
+// ── leave runs ──────────────────────────────────────────────────────────────
+
+export interface RunView {
+  id: string;
+  kind: string;
+  year: number | null;
+  /** `preview`, then `applied` or `partly` as lines are posted. The server's word. */
+  state: string;
+  made_by: string | null;
+  at: string | null;
+  /** How many lines fall in each outcome, as the server counts them. */
+  counts: Record<string, number>;
+}
+
+export interface RunLine {
+  id: string;
+  employee_id: string;
+  name: string;
+  leave_type_id: string | null;
+  /** The line's group: for a close, `carries`, `lapses`, `no-notice`, `away`, … */
+  outcome: string;
+  figures: Record<string, unknown>;
+  applied_at: string | null;
+  undone_at: string | null;
+  error: string | null;
+}
+
+export interface RunPage {
+  run: RunView;
+  lines: RunLine[];
+  nextCursor: string | null;
+}
+
+export interface RunAsk {
+  kind: string;
+  year?: number;
+  scope?: { employee_id?: string };
+  input?: Record<string, unknown>;
+}
+
+export interface RunApplied {
+  run: RunView;
+  applied: string[];
+  changed: string[];
+  failed: { id: string; code: string; message: string }[];
+  skipped: string[];
+}
+
+export interface RunUndone {
+  run: RunView;
+  undone: string[];
+  refused: { id: string; code: string; message: string; details?: unknown }[];
+}
+
+// ── refusals ────────────────────────────────────────────────────────────────
+
+export interface HrRefusal {
+  /** The server's code: `CONFLICT`, `FORBIDDEN`, `VALIDATION_FAILED`, `LEAVE_*`, … */
+  code: string;
+  /** The people door's reason (`NO_ACCOUNT`, `ACCOUNT_STOPPED`, `NOT_SUPER_ADMIN`, …), when it gave one. */
+  reason: string | null;
+  status: number;
+  message: string;
+  details: Readonly<Record<string, unknown>>;
+}
+
+export type HrResult<T> = { ok: true; value: T } | { ok: false; refusal: HrRefusal };
+
+/** The `children` of a tree create, by the app's table refs: one-to-one rows made with their parent, in one write. */
+export type Children = Partial<Record<Table, Record<string, unknown>[]>>;
+
+export interface HrDoor {
+  /** A new row, with its one-to-one rows under it in the same write. Refused: the server's field codes. */
+  create(table: Table, values: Record<string, unknown>, children?: Children): Promise<HrResult<Row>>;
+  /** A change to a row. `seen` holds columns as the screen saw them, so a change made since is refused. */
+  save(table: Table, id: Id, values: Record<string, unknown>, seen?: Record<string, unknown>): Promise<HrResult<Row>>;
+  remove(table: Table, id: Id): Promise<HrResult<null>>;
+
+  /** Where each person's account stands. At most 100 rows a call; the door asks in pages. */
+  access(rows: readonly string[]): Promise<PersonAccess[]>;
+  /** One outcome per line. A refused line never stops the others. The role is the server's pick. */
+  invite(lines: readonly InviteLine[]): Promise<InviteResult[]>;
+  suspend(row: string): Promise<HrResult<{ state: AccessState }>>;
+  signInLink(row: string, deliver: "mail" | "slip"): Promise<HrResult<IssuedLink>>;
+  /** A Super Admin's own row: the one with their address that nobody holds, or a new one. */
+  claimMe(name?: string): Promise<HrResult<{ row: string }>>;
+
+  runs: {
+    preview(ask: RunAsk): Promise<HrResult<RunPage>>;
+    read(id: string, cursor?: string): Promise<RunPage>;
+    apply(id: string, lines?: readonly string[]): Promise<HrResult<RunApplied>>;
+    undo(id: string, lines: readonly string[]): Promise<HrResult<RunUndone>>;
+  };
+}
+
+// ── over the wire ───────────────────────────────────────────────────────────
+
+export interface HrWire {
+  connection(): Promise<string>;
+  /** A table's real name in this install. */
+  table(table: Table): string;
+  get<T>(path: string): Promise<T>;
+  send<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T>;
+  shaped(table: Table, row: Row): Row;
+  /** What this desk keeps of a table is dropped, so the next read is fresh. */
+  forget(table: Table): void;
+}
+
+/** The install's key in the people door's routes. */
+const APP = "hr";
+const PAGE = 100;
+
+/** A 4xx is the server's answer to this request; a lost session, a rate limit and a 5xx are not. */
+const isRefusal = (error: unknown): boolean => isApiError(error) && error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 429;
+
+async function refusable<T>(work: () => Promise<T>): Promise<HrResult<T>> {
+  try {
+    return { ok: true, value: await work() };
+  } catch (error) {
+    if (!isRefusal(error) || !isApiError(error)) throw error;
+    const reason = error.params["reason"];
+    return { ok: false, refusal: { code: error.code, reason: typeof reason === "string" ? reason : null, status: error.status, message: error.message, details: error.params } };
+  }
+}
+
+export function makeHr(wire: HrWire): HrDoor {
+  const seg = encodeURIComponent;
+  const data = async (table: Table, rest = "") => `/api/v1/data/${seg(await wire.connection())}/${seg(wire.table(table))}${rest}`;
+  const people = (rest: string) => `/api/v1/apps/${APP}/people${rest}`;
+  const runs = async (rest = "") => `/api/v1/leave/${seg(await wire.connection())}/runs${rest}`;
+  const writing = async <T>(table: Table, work: () => Promise<T>): Promise<T> => {
+    wire.forget(table);
+    try {
+      return await work();
+    } finally {
+      wire.forget(table);
+    }
+  };
+
+  return {
+    create: (table, values, children) =>
+      refusable(() =>
+        writing(table, async () => {
+          const kids = children === undefined ? undefined : Object.fromEntries(Object.entries(children).map(([ref, rows]) => [ref, (rows ?? []).map((v) => ({ values: v }))]));
+          for (const ref of Object.keys(children ?? {})) wire.forget(ref as Table);
+          const reply = await wire.send<{ data: Row }>("POST", await data(table), kids === undefined ? { values } : { values, children: kids });
+          return wire.shaped(table, reply.data);
+        }),
+      ),
+    save: (table, id, values, seen) =>
+      refusable(() =>
+        writing(table, async () => {
+          const reply = await wire.send<{ data: Row }>("PATCH", await data(table, `/${seg(String(id))}`), seen === undefined ? { values } : { values, seen });
+          return wire.shaped(table, reply.data);
+        }),
+      ),
+    remove: (table, id) =>
+      refusable(() =>
+        writing(table, async () => {
+          await wire.send("DELETE", await data(table, `/${seg(String(id))}`));
+          return null;
+        }),
+      ),
+
+    async access(rows) {
+      const out: PersonAccess[] = [];
+      for (let at = 0; at < rows.length; at += PAGE) {
+        const page = rows.slice(at, at + PAGE);
+        out.push(...(await wire.get<{ people: PersonAccess[] }>(people(`/access?rows=${seg(page.join(","))}`))).people);
+      }
+      return out;
+    },
+    async invite(lines) {
+      const out: InviteResult[] = [];
+      for (let at = 0; at < lines.length; at += PAGE) out.push(...(await wire.send<{ results: InviteResult[] }>("POST", people("/invite"), { rows: lines.slice(at, at + PAGE) })).results);
+      return out;
+    },
+    suspend: (row) => refusable(() => wire.send<{ state: AccessState }>("POST", people(`/${seg(row)}/suspend`))),
+    signInLink: (row, deliver) => refusable(() => wire.send<IssuedLink>("POST", people(`/${seg(row)}/sign-in-link`), { deliver })),
+    claimMe: (name) => refusable(() => writing("employees", () => wire.send<{ row: string }>("POST", people("/claim-me"), name === undefined ? {} : { name }))),
+
+    runs: {
+      preview: (ask) => refusable(async () => (await wire.send<{ data: RunPage }>("POST", await runs(), ask)).data),
+      read: async (id, cursor) => (await wire.get<{ data: RunPage }>(await runs(`/${seg(id)}?limit=200${cursor === undefined ? "" : `&cursor=${seg(cursor)}`}`))).data,
+      apply: (id, lines) => refusable(async () => (await wire.send<{ data: RunApplied }>("POST", await runs(`/${seg(id)}/apply`), lines === undefined ? {} : { lines })).data),
+      undo: (id, lines) => refusable(async () => (await wire.send<{ data: RunUndone }>("POST", await runs(`/${seg(id)}/undo`), { lines })).data),
+    },
+  };
+}

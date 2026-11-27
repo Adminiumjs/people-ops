@@ -1,0 +1,25 @@
+/**
+ * What the HR screens keep between screens on this page: the slips handed
+ * out and not yet printed. A slip's code is a way in, so it is never stored
+ * anywhere else and goes when the page does.
+ */
+import { create } from "zustand";
+
+import type { SlipCard } from "./people/model.ts";
+
+export interface HrState {
+  slips: SlipCard[];
+  /** People's own read, counted, for its top line. */
+  people: { count: number; places: number } | null;
+}
+
+export const useHr = create<HrState>(() => ({ slips: [], people: null }));
+
+/** A slip for a person replaces any earlier one of theirs: only the newest code works. */
+export function keepSlip(slip: SlipCard): void {
+  useHr.setState((s) => ({ slips: [...s.slips.filter((one) => one.row !== slip.row), slip] }));
+}
+
+export function clearSlips(): void {
+  useHr.setState({ slips: [] });
+}

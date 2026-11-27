@@ -9,6 +9,7 @@
  * colleague may see are Adminium's answers, carried as they came. A figure a
  * screen shows is a figure the door was handed.
  */
+import type { HrDoor } from "./hr/door.ts";
 import type { LeaveDoor } from "./leave.ts";
 import type { ListCondition } from "./transport/snapshotPort.ts";
 import type { Id, Row } from "./wire.ts";
@@ -148,5 +149,7 @@ export interface DeskDoor {
   saveOwn(table: OwnTable, id: Id, values: Record<string, unknown>, write?: OwnWrite): Promise<Row>;
   /** Every move of a request, and the one colleague read. */
   readonly leave: LeaveDoor;
+  /** HR's writes and the people door. The server judges every call: holding this is no grant. */
+  readonly hr?: HrDoor;
   signOut?(): Promise<void>;
 }

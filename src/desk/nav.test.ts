@@ -27,7 +27,7 @@ describe("the menu by role", () => {
 
   it("gives HR its bar, and draws no group that has no screens yet", () => {
     expect(labels(["employee", "manager", "hr", "confidential"])).toEqual(["home", "approvals", "people", "calendar", "me"]);
-    expect(sidebarFor(["hr"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.team"]);
+    expect(sidebarFor(["hr"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.team", "shell.group.ops"]);
   });
 
   it("does not take a held role for a starter's menu", () => {
