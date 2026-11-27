@@ -7,7 +7,7 @@
  * Setup screens are for a computer (comp 812): under the desk's phone width
  * they say "Open this on a computer" and draw nothing else.
  */
-import { ArchiveRestore, CalendarCheck, CircleAlert, CircleStop, Contact, FileUp, KeyRound, MapPin, Monitor, Printer, Rocket, Scale, Settings, ShieldX, TriangleAlert, Undo, UserPlus, UserX, type LucideIcon } from "lucide-react";
+import { ArchiveRestore, CalendarCheck, CircleAlert, CircleStop, Contact, FileUp, KeyRound, MapPin, Monitor, Play, Printer, Rocket, Scale, Settings, ShieldX, TriangleAlert, Undo, UserPlus, UserX, type LucideIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { useDeskT } from "../i18n/index.ts";
@@ -25,6 +25,7 @@ const HR_ICONS: Record<string, LucideIcon> = {
   "key-round": KeyRound,
   "map-pin": MapPin,
   monitor: Monitor,
+  play: Play,
   printer: Printer,
   rocket: Rocket,
   scale: Scale,

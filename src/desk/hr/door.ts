@@ -155,6 +155,9 @@ export interface HrDoor {
   /** A Super Admin's own row: the one with their address that nobody holds, or a new one. */
   claimMe(name?: string): Promise<HrResult<{ row: string }>>;
 
+  /** Sends a due notice that days may lapse now, instead of waiting for the daily job. */
+  sendNotice(id: Id): Promise<HrResult<{ id: string; sent_at: string }>>;
+
   runs: {
     preview(ask: RunAsk): Promise<HrResult<RunPage>>;
     read(id: string, cursor?: string): Promise<RunPage>;
@@ -248,6 +251,8 @@ export function makeHr(wire: HrWire): HrDoor {
     suspend: (row) => refusable(() => wire.send<{ state: AccessState }>("POST", people(`/${seg(row)}/suspend`))),
     signInLink: (row, deliver) => refusable(() => wire.send<IssuedLink>("POST", people(`/${seg(row)}/sign-in-link`), { deliver })),
     claimMe: (name) => refusable(() => writing("employees", () => wire.send<{ row: string }>("POST", people("/claim-me"), name === undefined ? {} : { name }))),
+
+    sendNotice: (id) => refusable(async () => (await wire.send<{ data: { id: string; sent_at: string } }>("POST", `/api/v1/leave/${seg(await wire.connection())}/expiry/${seg(String(id))}/send`)).data),
 
     runs: {
       preview: (ask) => refusable(async () => (await wire.send<{ data: RunPage }>("POST", await runs(), ask)).data),

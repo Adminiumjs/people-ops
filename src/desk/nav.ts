@@ -40,6 +40,8 @@ export const DESK_NAV = [
   // HR's screens (T07).
   { id: "addperson", path: "people/add", view: "addperson", side: "staff", icon: "user-plus", labelKey: "hr.nav.addPerson", opens: ["hr"] },
   { id: "rules", path: "setup/leave-rules", view: "rules", side: "staff", icon: "scale", labelKey: "hr.nav.rules", opens: ["hr"] },
+  { id: "close", path: "setup/close-year", view: "close", side: "staff", icon: "calendar-check", labelKey: "hr.nav.close", opens: ["hr"] },
+  { id: "notices", path: "setup/close-year/notices", view: "notices", side: "staff", icon: "mail", labelKey: "hr.nav.notices", opens: ["hr"], lights: "close" },
   { id: "slips", path: "people/slips", view: "slips", side: "staff", icon: "printer", labelKey: "hr.nav.slips", opens: ["hr"], lights: "addperson" },
 ] as const satisfies readonly DeskNavEntry[];
 
@@ -82,7 +84,7 @@ const SIDEBARS: Record<NavKind, readonly NavGroup[]> = {
     { labelKey: "shell.group.me", views: MINE },
     { labelKey: "shell.group.team", views: ["approvals"] },
     { labelKey: "shell.group.ops", views: ["addperson"] },
-    { labelKey: "shell.group.setup", views: ["rules"] },
+    { labelKey: "shell.group.setup", views: ["rules", "close"] },
   ],
 };
 

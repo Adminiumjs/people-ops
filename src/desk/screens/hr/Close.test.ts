@@ -1,0 +1,63 @@
+/** Close the year (D48-D50), as pure answers: the run's lines grouped and added up, and each notice's state. */
+import { describe, expect, it } from "vitest";
+
+import type { RunLine } from "../../hr/door.ts";
+import type { Row } from "../../wire.ts";
+import { batches, groupsOf, latestRun, noticesFrom, toApply, viewOf } from "./close/model.ts";
+
+const line = (id: string, figures: Record<string, unknown>, outcome = "previewed"): RunLine => ({ id, employee_id: id, name: `P${id}`, leave_type_id: "1", outcome, figures, applied_at: null, undone_at: null, error: null });
+const row = (id: string | number, more: Record<string, unknown>): Row => ({ id, ...more });
+
+describe("the close's preview (D48)", () => {
+  const lines = [
+    line("1", { group: "carries", left: 3000, carry: 3000, until: "2027-03-31", lapse: 0, held: 0 }),
+    line("2", { group: "wouldLapse", left: 8000, carry: 5000, lapse: 3000, held: 0 }),
+    line("3", { group: "noNotice", left: 23000, carry: 5000, lapse: 0, held: 18000, noticeDueBy: "2026-10-02" }, "done"),
+    line("4", { group: "away", left: 4000, carry: 0, lapse: 0, held: 4000 }),
+    line("5", { group: "nothing", left: 0 }),
+  ].map(viewOf);
+
+  it("groups the lines and adds up each group's own days", () => {
+    const g = groupsOf(lines);
+    expect([g.carries.units, g.wouldLapse.units, g.noNotice.units, g.away.units]).toEqual([3000, 3000, 18000, 4000]);
+    expect(g.noNotice.lines[0]).toMatchObject({ noticeDueBy: "2026-10-02", outcome: "done" });
+    expect(Object.values(g).flatMap((x) => x.lines)).toHaveLength(4);
+  });
+
+  it("applies only what is still previewed, a few at a time", () => {
+    expect(toApply(lines).map((l) => l.id)).toEqual(["1", "2", "4", "5"]);
+    expect(batches([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+  });
+
+  it("finds the year's newest close run", () => {
+    expect(latestRun([row(1, { kind: "close", year: 2026 }), row(3, { kind: "close", year: 2026 }), row(4, { kind: "close", year: 2025 }), row(5, { kind: "other", year: 2026 })], 2026)?.id).toBe(3);
+    expect(latestRun([], 2026)).toBeNull();
+  });
+});
+
+describe("the notices log (D50)", () => {
+  const people = [row(1, { name: "Ana" }), row(2, { name: "Ben" }), row(3, { name: "Cy" }), row(4, { name: "Di" })];
+  const n = (id: number, more: Record<string, unknown>) => row(id, { employee_id: id, source_year: 2026, kind: "yearly", at_risk: 1000, sent_at: null, seen_at: null, relay_accepted_at: null, outbox_id: null, ...more });
+  it("reads each notice's state from its stamps and its mail", () => {
+    const out = noticesFrom(
+      [n(1, { sent_at: "2026-09-01T10:00:00Z", relay_accepted_at: "2026-09-01T10:00:01Z", seen_at: "2026-09-02T08:00:00Z" }), n(2, { sent_at: "2026-09-01T10:00:00Z", relay_accepted_at: "2026-09-01T10:00:01Z" }), n(3, { sent_at: "2026-09-01T10:00:00Z" }), n(4, {}), n(5, { source_year: 2025 })],
+      people,
+      [],
+      2026,
+    );
+    expect(out.map((x) => [x.name, x.state])).toEqual([
+      ["Cy", "failed"],
+      ["Di", "due"],
+      ["Ben", "sent"],
+      ["Ana", "seen"],
+    ]);
+  });
+
+  it("counts a notice whose mail is still queued as sent, and one whose mail failed as failed", () => {
+    const out = noticesFrom([n(1, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 7 }), n(2, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 8 })], people, [row(7, { status: "queued" }), row(8, { status: "failed" })], 2026);
+    expect(out.map((x) => [x.name, x.state])).toEqual([
+      ["Ben", "failed"],
+      ["Ana", "sent"],
+    ]);
+  });
+});

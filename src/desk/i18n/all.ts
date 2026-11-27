@@ -4,6 +4,7 @@
  * refuses a key two groups share.
  */
 import { add } from "./groups/add.ts";
+import { close } from "./groups/close.ts";
 import { home } from "./groups/home.ts";
 import { hr } from "./groups/hr.ts";
 import { people } from "./groups/people.ts";
@@ -25,4 +26,5 @@ export const GROUPS = {
   add,
   slips,
   rules,
+  close,
 } as const;

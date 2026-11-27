@@ -13,9 +13,11 @@ export interface HrState {
   people: { count: number; places: number } | null;
   /** Leave rules' groups, counted, for its top line. */
   groups: number | null;
+  /** The year Close the year and its notices log are about; null until HR picks one. */
+  closeYear: number | null;
 }
 
-export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null }));
+export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null }));
 
 /** A slip for a person replaces any earlier one of theirs: only the newest code works. */
 export function keepSlip(slip: SlipCard): void {
