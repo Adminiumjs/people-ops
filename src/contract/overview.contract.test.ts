@@ -161,7 +161,8 @@ describe.skipIf(why !== null)(`the Overview${why === null ? "" : ` — skipped: 
 
       it("shows the year's close as things stand, writing no run (P5 row 4)", async () => {
         const runs = (await stand.rows("period_runs")).length;
-        const closing = byLabel((await answer("closing")).items ?? []);
+        // By key: the engine words each line's label in the reader's language now (p81-core's leave figure labels).
+        const closing = Object.fromEntries(((await answer("closing")).items ?? []).map((i) => [i.key, num(i.value)]));
         // 45 people, Callum left to his leaving run (Found 43); Maya and Gethin have no notice that counts (Found 46).
         // DEPARTURE E-D92 (S42): the comp's close is 32 · 8 · 2 · 3. Lotte's and Sibel's days carry only once HR records
         // their reasons in the close run; this projection runs with none, so they would lapse, and the card says a
@@ -220,7 +221,9 @@ describe.skipIf(why !== null)(`the Overview${why === null ? "" : ` — skipped: 
         // Every leave figure reaches Rex whole, as it reaches the owner.
         for (const c of cards.filter((one) => one.config.binding.kind === "leave-figures")) {
           const reply = await asked(co.rex.caller, c.i);
-          expect(reply.status, `${c.i}: ${JSON.stringify(reply.body).slice(0, 300)}`).toBe(200);
+          // The figure by team waits for Settings' Absence switch (S53), off by default, for Rex as for the owner.
+          if (c.config.binding.leave?.["figure"] === "by-team") expect([reply.status, reply.body.error?.code], c.i).toEqual([403, "LEAVE_TEAM_REPORT_OFF"]);
+          else expect(reply.status, `${c.i}: ${JSON.stringify(reply.body).slice(0, 300)}`).toBe(200);
         }
         expect(await value("people", co.rex.caller)).toBe(await value("people"));
         // Rex holds no confidential read: his "Needs you" has no such line, and says nothing of it.
