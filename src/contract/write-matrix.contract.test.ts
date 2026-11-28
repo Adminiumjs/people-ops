@@ -160,6 +160,44 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect(await stored()).toEqual({ time_in_lieu_on: true, checklists_on: true, company_documents_on: true, confidential_area_on: true, absence_by_team_on: false });
       }, 120_000);
 
+      it("lets HR remove a team or a position nothing links to, and refuses one still linked (lane F's Found 30)", async () => {
+        const remove = (who: { caller: Company["hana"]["caller"] }, ref: string, id: unknown) => who.caller.send("DELETE", `${stand.data(ref)}/${String(id)}`);
+        const has = async (ref: string, id: unknown) => (await stand.rows(ref)).some((r) => String(r["id"]) === String(id));
+        // Asked plainly, the engine names what links to the row; confirmed, the database refuses it (no link cascades).
+        const refused = async (ref: string, id: unknown, linked: string) => {
+          const asked = await remove(co.hana, ref, id);
+          expect(asked.status, `${ref} ${String(id)}`).toBe(409);
+          const references = (asked.body as { error?: { details?: { references?: { table: string; count: number }[] } } }).error?.details?.references ?? [];
+          expect(references.filter((r) => r.count > 0).map((r) => r.table.replace(/^(.*\.)?hr_/, "")), ref).toContain(linked);
+          const confirmed = await co.hana.caller.send("DELETE", `${stand.data(ref)}/${String(id)}?confirm=true`);
+          expect(confirmed.status, `${ref} confirmed`).toBe(409);
+          expect(JSON.stringify(confirmed.body), ref).toContain("FK_VIOLATION");
+          expect(await has(ref, id), ref).toBe(true);
+        };
+        // A position someone holds, and the team it is in.
+        const held = (await stand.rows("employees")).find((e) => e["position_id"] !== null && e["position_id"] !== undefined)!;
+        const position = (await stand.rows("positions")).find((p) => String(p["id"]) === String(held["position_id"]))!;
+        await refused("positions", position["id"], "employees");
+        await refused("departments", position["department_id"], "positions");
+        // A new team with one position, and a blocked period for it.
+        const kiln = ok(await co.hana.caller.post<{ data: Row }>(stand.data("departments"), { values: { name: `Kiln ${engine}` } }), 201).data;
+        const glazer = ok(await co.hana.caller.post<{ data: Row }>(stand.data("positions"), { values: { name: `Glazer ${engine}`, department_id: kiln["id"] } }), 201).data;
+        const blocked = ok(await co.hana.caller.post<{ data: Row }>(stand.data("blocked_days"), { values: { department_id: kiln["id"], first_day: "2027-02-01", last_day: "2027-02-05", reason: "Kiln rebuild" } }), 201).data;
+        for (const who of [co.mia, co.alice, co.cora]) {
+          expect(FORBIDDEN, `${who.employeeId} position`).toContain((await remove(who, "positions", glazer["id"])).status);
+          expect(FORBIDDEN, `${who.employeeId} team`).toContain((await remove(who, "departments", kiln["id"])).status);
+        }
+        await refused("departments", kiln["id"], "positions");
+        ok(await remove(co.hana, "positions", glazer["id"]));
+        expect(await has("positions", glazer["id"])).toBe(false);
+        // The blocked period still names the team.
+        await refused("departments", kiln["id"], "blocked_days");
+        ok(await remove(co.hana, "blocked_days", blocked["id"]));
+        ok(await remove(co.hana, "departments", kiln["id"]));
+        expect(await has("departments", kiln["id"])).toBe(false);
+        expect(await has("positions", position["id"])).toBe(true);
+      }, 120_000);
+
       // FOUND (for lane A): on SQLite a date column takes any text. Postgres and MySQL refuse it; S27 (c) closed only
       // the empty one. Turns plain when the write path checks a date as a date on every engine.
       (engine === "sqlite" ? it.fails : it)("refuses a go-live day that is not a date", async () => {

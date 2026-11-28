@@ -99,8 +99,9 @@ const OWN_LIMITS = {
 };
 
 const HR_READ_ONLY = [...KEPT_REFS, "outbox"];
-const HR_NO_DELETE = ["employees", "employment", "leaving_cases", "employee_private", "employment_terms", "documents", "checklists", "checklist_tasks", "handbook", "handbook_versions", "departments", "positions", "locations", "work_patterns", "policy_groups", "leave_types", "leave_policies", "calendar_years", "sick_records"];
-const HR_DELETES = ["pattern_days", "days", "blocked_days", "absence_limits", "checklist_templates", "template_tasks"];
+const HR_NO_DELETE = ["employees", "employment", "leaving_cases", "employee_private", "employment_terms", "documents", "checklists", "checklist_tasks", "handbook", "handbook_versions", "locations", "work_patterns", "policy_groups", "leave_types", "leave_policies", "calendar_years", "sick_records"];
+/** A team or a position goes only once nothing links to it: the database refuses it while anything does (Found 30). */
+const HR_DELETES = ["departments", "positions", "pattern_days", "days", "blocked_days", "absence_limits", "checklist_templates", "template_tasks"];
 const PERSONAL_TO_HR = ["employees", "employment", "leaving_cases", "employee_private", "documents", "checklist_tasks", "leave_requests", "request_notes", "request_events", "leave_days", "leave_lots", "leave_entries", "leave_balances", "period_run_lines", "sick_records", "expiry_notices", "asks", "outbox"];
 
 export const ROLES = [

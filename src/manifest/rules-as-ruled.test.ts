@@ -135,3 +135,13 @@ describe("the roles", () => {
     }
   });
 });
+
+describe("HR removes a team or a position (lane F's Found 30)", () => {
+  it("is HR's alone, on departments and positions, and nothing they link to cascades", () => {
+    for (const ref of ["departments", "positions"]) expect(roles.filter((r) => holds(r, ref, "delete")).map((r) => r.key), ref).toEqual(["hr"]);
+    // The database refuses the delete while a row links to it: no link into either table removes or empties its rows.
+    const links = TABLES.flatMap((t) => t.columns.filter((c) => c.references === "departments" || c.references === "positions").map((c) => `${t.ref}.${c.ref}`));
+    expect(links.sort()).toEqual(["absence_limits.department_id", "blocked_days.department_id", "employees.position_id", "positions.department_id"]);
+    expect(JSON.stringify(buildManifest())).not.toMatch(/onDelete|cascade/i);
+  });
+});
