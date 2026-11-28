@@ -8,7 +8,7 @@
  */
 import { LOCALES } from "../labels.ts";
 import { KINDS } from "../outbox.ts";
-import { MINE, at, bool, choice, date, fk, id, int, mine, named, opt, personOf, staff, text, type Column, type Table } from "../columns.ts";
+import { MINE, address, at, bool, choice, date, fk, id, int, mine, named, opt, personOf, staff, text, type Column, type Table } from "../columns.ts";
 
 const FILE_RULE = { file: { accept: ["pdf", "png", "jpeg", "webp", "office", "text"], maxBytes: 26214400 } };
 const file = (): Column => text("file", 255, "File", { ...opt, rules: FILE_RULE });
@@ -194,7 +194,7 @@ export const RECORD_TABLES: Table[] = [
       id,
       choice("kind", "Kind", Object.fromEntries(KINDS.map((kind) => [kind, kind]))),
       choice("status", "Status", { queued: "Going out", sent: "Sent", failed: "Not sent", skipped: "Skipped" }, { default: "queued", tones: { queued: "info", sent: "pos", failed: "danger", skipped: "neutral" } }),
-      text("to_address", 254, "Sent to", { ...opt, semantic: "email" }),
+      address(text("to_address", 254, "Sent to", { ...opt, semantic: "email" })),
       text("language", 16, "Language", opt),
       fk("notice_id", "notices", "Notice", opt),
       fk("request_id", "leave_requests", "Request", opt),
@@ -218,7 +218,7 @@ export const RECORD_TABLES: Table[] = [
     columns: [
       id,
       text("company_name", 120, "Company name", opt),
-      text("reply_to", 254, "Reply-to address", { ...opt, semantic: "email" }),
+      address(text("reply_to", 254, "Reply-to address", { ...opt, semantic: "email" })),
       text("help_line", 200, "Who to ask for help", opt),
       choice("default_language", "Default language", LANGUAGES, opt),
       // Q16: people in the same team or location, unless HR opens it to everyone.

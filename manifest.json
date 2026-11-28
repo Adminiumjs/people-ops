@@ -730,7 +730,10 @@
             "unique": true,
             "rules": {
               "personal": true,
-              "history": "audit"
+              "history": "audit",
+              "validation": {
+                "format": "email"
+              }
             }
           },
           {
@@ -1189,7 +1192,10 @@
             },
             "nullable": true,
             "rules": {
-              "personal": true
+              "personal": true,
+              "validation": {
+                "format": "email"
+              }
             }
           },
           {
@@ -4972,7 +4978,12 @@
               "en-US": "Sent to"
             },
             "nullable": true,
-            "semantic": "email"
+            "semantic": "email",
+            "rules": {
+              "validation": {
+                "format": "email"
+              }
+            }
           },
           {
             "ref": "language",
@@ -5131,7 +5142,12 @@
               "en-US": "Reply-to address"
             },
             "nullable": true,
-            "semantic": "email"
+            "semantic": "email",
+            "rules": {
+              "validation": {
+                "format": "email"
+              }
+            }
           },
           {
             "ref": "help_line",

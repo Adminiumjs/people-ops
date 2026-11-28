@@ -84,6 +84,26 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         for (const who of [co.bob, co.mia, co.carl]) expect(FORBIDDEN).toContain((await who.caller.patch(mine, { values: { phone: "+44 7700 900222" } })).status);
       }, 60_000);
 
+      it("takes only an e-mail address in an e-mail column, on every write (S27 e)", async () => {
+        const settings = (await stand.rows("settings"))[0]!;
+        const setting = `${stand.data("settings")}/${String(settings["id"])}`;
+        const person = `${stand.data("employees")}/${co.carl.employeeId}`;
+        const mine = `${stand.data("employee_private")}/${co.alice.privateId}`;
+        const refused = async (reply: Promise<{ status: number }>) => expect([400, 422]).toContain((await reply).status);
+        for (const bad of ["not an address", "hr@", "hr@foundry", "two words@foundry.dev"]) {
+          await refused(co.hana.caller.patch(setting, { values: { reply_to: bad } }));
+          await refused(co.hana.caller.patch(person, { values: { work_email: bad } }));
+          await refused(co.alice.caller.patch(mine, { values: { personal_email: bad } }));
+        }
+        await refused(co.hana.caller.post(stand.data("employees"), { values: { name: "Nobody Real", work_email: "nobody at foundry", listed: false } }));
+        expect((await stand.rows("settings"))[0]!["reply_to"] ?? null).toBe(settings["reply_to"] ?? null);
+        ok(await co.hana.caller.patch(setting, { values: { reply_to: `hr.${engine}@foundry-staff.dev` } }));
+        ok(await co.alice.caller.patch(mine, { values: { personal_email: `alice.${engine}@home.example` } }));
+        // Empty stays allowed: a person with no mailbox signs in by name.
+        ok(await co.alice.caller.patch(mine, { values: { personal_email: null } }));
+        expect((await stand.rows("settings"))[0]!["reply_to"]).toBe(`hr.${engine}@foundry-staff.dev`);
+      }, 60_000);
+
       it("keeps a person's own employment from them but for the welcome", async () => {
         const row = (await stand.rows("employment")).find((e) => String(e["employee_id"]) === co.alice.employeeId)!;
         const path = `${stand.data("employment")}/${String(row["id"])}`;
