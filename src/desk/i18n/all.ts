@@ -8,6 +8,7 @@ import { checklists } from "./groups/checklists.ts";
 import { close } from "./groups/close.ts";
 import { closure } from "./groups/closure.ts";
 import { docs } from "./groups/docs.ts";
+import { follow } from "./groups/follow.ts";
 import { home } from "./groups/home.ts";
 import { hr } from "./groups/hr.ts";
 import { importing } from "./groups/import.ts";
@@ -49,4 +50,5 @@ export const GROUPS = {
   closure,
   opening,
   start,
+  follow,
 } as const;

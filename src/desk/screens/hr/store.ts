@@ -32,9 +32,11 @@ export interface HrState {
   startDone: number | null;
   /** "Start from the allowance" on Get started's balances step: it writes nothing, so it lasts for this page. */
   allowance: boolean;
+  /** Follow-ups' lines that want a look, for its top line. */
+  followUps: number | null;
 }
 
-export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null, recountAsk: null, docs: null, confidential: null, leaving: null, importStep: 1, bringBack: null, goLive: null, startDone: null, allowance: false }));
+export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null, recountAsk: null, docs: null, confidential: null, leaving: null, importStep: 1, bringBack: null, goLive: null, startDone: null, allowance: false, followUps: null }));
 
 /** A slip for a person replaces any earlier one of theirs: only the newest code works. */
 export function keepSlip(slip: SlipCard): void {
