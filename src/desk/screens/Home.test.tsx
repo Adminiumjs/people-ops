@@ -124,12 +124,15 @@ describe("the notice (BN-07, P1a-F2, F3, F4)", () => {
     expect(shown).toHaveLength(1);
   });
 
-  it("E10: a due notice is a plain reminder in today's figure, its date with its year", async () => {
+  it("E10: a due notice is a plain reminder in today's figure, with no carry date the preset doesn't give", async () => {
     const needs = await readNeeds(door("maya"), "maya");
     const [notice] = noticesToShow(needs.notices, await door("maya").leave.state(), []);
-    expect(notice).toMatchObject({ sent: false, left: 3000, until: "2027-03-31" });
+    // S42: Germany's preset carries nothing to 31 March, so Maya's days are held after the close, with no date to promise
+    // (E-D94: the comp's "If they carry over, they run to Wed 31 Mar 2027").
+    expect(notice).toMatchObject({ sent: false, left: 3000, until: null });
     const html = drawn(<NoticeCard notice={notice!} seenOn={null} busy={false} onBook={() => {}} onSeen={() => {}} />);
-    expect(html).toContain("You have 3 days of 2026 left. If they carry over, they run to Wed 31 Mar 2027.");
+    expect(html).toContain("You have 3 days of 2026 left.");
+    expect(html).not.toContain("carry over");
     expect(html).not.toContain("Du hast noch");
     expect(html).not.toContain("Sent on");
   });

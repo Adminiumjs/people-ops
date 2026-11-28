@@ -48,6 +48,7 @@ export const DAYS: Readonly<Partial<Record<Table, readonly string[]>>> = {
   documents: ["added_on", "expires_on"],
   confidential_documents: ["added_on", "expires_on"],
   handbook_versions: ["published_on"],
+  settings: ["go_live"],
 };
 
 /** Yes/no columns: SQLite and MySQL hand back 0 or 1. */
