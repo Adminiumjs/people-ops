@@ -3,10 +3,8 @@
  *
  * The screen's own reads (`screens/hr/reports/reads.ts`) run through
  * `AdminiumDesk` over Hana's session. The accountant's report needs the
- * install's `leave:<app>:report` grant, which the shipped manifest does not
- * give HR yet (lane D: `roles.leaveReport`), so this contract installs the
- * shipped manifest with that one grant added to the `hr` role, and pins the
- * gap. SOURCE engines; the meta store is the harness's SQLite.
+ * install's `leave:<app>:report` grant, which the shipped manifest gives HR
+ * (lane D's S6). SOURCE engines; the meta store is the harness's SQLite.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -27,16 +25,8 @@ if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new 
 const DB = "lane_f_reports";
 const REPORT = "leave:@:report";
 
-/** The shipped manifest, with HR given the report grant lane D is to add. */
-function withReportGrant(): string {
-  const doc = JSON.parse(MANIFEST_TEXT) as { roles: { key: string; permissions: string[] }[] };
-  const hr = doc.roles.find((r) => r.key === "hr")!;
-  if (!hr.permissions.includes(REPORT)) hr.permissions.push(REPORT);
-  return JSON.stringify(doc, null, 2);
-}
-
 describe.skipIf(why !== null)(`HR's reports on the real routes${why === null ? "" : ` — skipped: ${why}`}`, () => {
-  it.fails("gives HR the accountant's report in the shipped manifest (lane D: roles.leaveReport)", () => {
+  it("gives HR the accountant's report in the shipped manifest (lane D's S6)", () => {
     const doc = JSON.parse(MANIFEST_TEXT) as { roles: { key: string; permissions: string[] }[] };
     expect(doc.roles.find((r) => r.key === "hr")!.permissions).toContain(REPORT);
   });
@@ -48,7 +38,7 @@ describe.skipIf(why !== null)(`HR's reports on the real routes${why === null ? "
       let hana: AdminiumDesk;
 
       beforeAll(async () => {
-        stand = await standUp(engine as Engine, PORT_BASE + 150 + index * PORTS_PER_ENGINE, DB, { manifest: withReportGrant() });
+        stand = await standUp(engine as Engine, PORT_BASE + 150 + index * PORTS_PER_ENGINE, DB);
         co = await makeCompany(stand, engine);
         hana = (await deskOf(co.hana.caller)).desk;
         await meOf(hana);

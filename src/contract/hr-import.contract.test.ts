@@ -4,9 +4,8 @@
  * The screen's own calls (`screens/hr/importing/reads.ts`) run through
  * `AdminiumDesk` over Hana's session: the CSV goes up as `/imports/upload`
  * takes it, the people door keeps the import and judges every line, and the
- * run is a job. The shipped manifest has no `personImport` block yet (lane D),
- * so this contract installs it with the block below added, and pins the gap.
- * Steps 2 and 3 (balances, leave already agreed) wait on lane A's `opening`
+ * run is a job, on the shipped manifest's `personImport` block (lane D's
+ * S15u). Steps 2 and 3 (balances, leave already agreed) wait on lane A's `opening`
  * run (B13). SOURCE engines; the meta store is the harness's SQLite.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -26,26 +25,8 @@ if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new 
 
 const DB = "lane_f_import";
 
-/** The block the HR app is to carry (S15u), without `employee_private`: the door brings no file into a private table. */
-export const PERSON_IMPORT = {
-  root: "employees",
-  keys: ["staff_ref", "work_email"],
-  self: { column: "manager_id", header: "manager" },
-  parts: [
-    { table: "employment", via: "employee_id" },
-    { table: "employment_terms", via: "employee_id", firstFrom: "valid_from" },
-  ],
-  find: [
-    { column: "location_id", table: "locations", by: "name" },
-    { in: "employment_terms", column: "pattern_id", table: "work_patterns", by: "name" },
-  ],
-  findOrCreate: [{ column: "position_id", table: "positions", by: "name", within: { column: "department_id", table: "departments", by: "name" } }],
-};
-
-const withImport = (): string => JSON.stringify({ ...(JSON.parse(MANIFEST_TEXT) as object), personImport: PERSON_IMPORT }, null, 2);
-
 describe.skipIf(why !== null)(`HR's import on the real routes${why === null ? "" : ` — skipped: ${why}`}`, () => {
-  it.fails("carries the personImport block in the shipped manifest (lane D, S15u)", () => {
+  it("carries the personImport block in the shipped manifest (lane D's S15u)", () => {
     expect((JSON.parse(MANIFEST_TEXT) as { personImport?: unknown }).personImport).toBeDefined();
   });
 
@@ -58,7 +39,7 @@ describe.skipIf(why !== null)(`HR's import on the real routes${why === null ? ""
       let pattern: string;
 
       beforeAll(async () => {
-        stand = await standUp(engine as Engine, PORT_BASE + 180 + index * PORTS_PER_ENGINE, DB, { manifest: withImport() });
+        stand = await standUp(engine as Engine, PORT_BASE + 180 + index * PORTS_PER_ENGINE, DB);
         co = await makeCompany(stand, engine);
         hana = (await deskOf(co.hana.caller)).desk;
         await meOf(hana);
