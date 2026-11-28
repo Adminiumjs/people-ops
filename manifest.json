@@ -5952,7 +5952,7 @@
             },
             {
               "i": "where",
-              "widget": "chart-ranking-bars",
+              "widget": "chart-bar",
               "x": 8,
               "y": 13,
               "w": 4,
@@ -5968,8 +5968,7 @@
                   "titleKey": "No people yet",
                   "titles": {}
                 },
-                "n": 8,
-                "metricFormat": "plain",
+                "highlight": "none",
                 "href": "@staff/people",
                 "binding": {
                   "kind": "table-query",

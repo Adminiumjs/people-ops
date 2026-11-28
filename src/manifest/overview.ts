@@ -136,9 +136,9 @@ export const OVERVIEW_LAYOUT = {
       highlight: "none",
       binding: figures("by-team", "categorical"),
     }, { subtitle: "Annual leave taken this year, days. A team under 5 people is not shown", empty: "No team of 5 or more yet" }),
-    card("where", "chart-ranking-bars", [8, 13, 4, 6], "Where people are", {
-      n: 8,
-      metricFormat: "plain",
+    // Columns, not ranking bars: the ranking card loses its labels and figures right to left (Found 49).
+    card("where", "chart-bar", [8, 13, 4, 6], "Where people are", {
+      highlight: "none",
       href: "@staff/people",
       binding: query("employees", { shape: "categorical", groupBy: ["location_id"], groupLabel: "location_id.name", aggregations: [count("people")], filters: [ON_THE_BOOKS], limit: 8 }),
     }, { subtitle: "People on the books, by location", empty: "No people yet" }),
