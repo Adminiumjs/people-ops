@@ -204,6 +204,8 @@ export interface LeaveFeedLink {
 export interface LeaveTeamLine {
   person: string;
   name: string;
+  /** A sample person: listed like anyone, never in a weekly note. */
+  sample?: true;
   days: { day: string; parts: string[]; state?: string; type?: { id: string; code: string }; label?: "Away" }[];
 }
 

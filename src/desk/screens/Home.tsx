@@ -15,10 +15,12 @@ import type { LeaveStanding } from "../leave.ts";
 import { go, openOverlay, say, toast, useDesk } from "../store.ts";
 import { dayIn } from "../time.ts";
 import { DateFig, Icon, PersonTile, Skeleton } from "../ui.tsx";
-import { text, type Row } from "../wire.ts";
+import { text, type Id, type Row } from "../wire.ts";
 import { backTodayDay, balanceCards, hasDueNotice, nextTimeOff, noticesToShow, seenOf } from "./home/model.ts";
 import { AwayBody, BalanceCard, firstNameOf, NeedsSection, NextBody, Rich, SectionFailed, SickCard, SignInIssued } from "./home/parts.tsx";
-import { readAway, readJoiner, readMine, readNeeds, readPattern, type HomeNeeds } from "./home/reads.ts";
+import { readAway, readJoiner, readMine, readNeeds, readPattern, readWeekly, type HomeNeeds } from "./home/reads.ts";
+import type { WeeklyNote } from "./home/model.ts";
+import { WeeklyNotes } from "./home/Weekly.tsx";
 import { openReport, toldBy } from "./sick/model.ts";
 import { YearNotClosed } from "./hr/close/YearBanner.tsx";
 import { QueueRow } from "./manager/parts.tsx";
@@ -66,6 +68,8 @@ export function Home() {
   const decides = door.who().roles.includes("manager") || door.who().roles.includes("hr");
   // A decider's queue opens "Needs you" (D01). Failing, it adds nothing, and never reads as "Queue clear".
   const queue = useRead((d) => (decides ? readQueue(d, 1).catch(() => null) : Promise.resolve(null)), [decides, stamp]);
+  // S54: the weekly team note, kept for a manager whether or not a mail went. Failing, it adds nothing.
+  const weekly = useRead((d) => readWeekly(d, employeeId, zone).catch(() => [] as WeeklyNote[]), [employeeId, zone, stamp]);
 
   const sick = mine.state === "ready" ? mine.value.sick : null;
   const open = mine.state === "ready" ? openReport(mine.value.requests, today) : null;
@@ -129,7 +133,7 @@ export function Home() {
       ) : needs.state === "failed" ? (
         <SectionFailed onRetry={needs.reload} />
       ) : (
-        <NeedsView needs={needs.value} figures={figures} dismissed={dismissed} unknownDue={standing.state === "failed" && hasDueNotice(needs.value.notices)} queue={queue.state === "ready" ? queue.value : decides ? null : undefined} types={types.state === "ready" ? types.value : []} today={today} />
+        <NeedsView needs={needs.value} figures={figures} dismissed={dismissed} unknownDue={standing.state === "failed" && hasDueNotice(needs.value.notices)} queue={queue.state === "ready" ? queue.value : decides ? null : undefined} onQueueRetry={queue.reload} weekly={weekly.state === "ready" ? weekly.value : []} managerId={employeeId} types={types.state === "ready" ? types.value : []} today={today} />
       )}
 
       {standing.state === "loading" ? (
@@ -187,14 +191,14 @@ function IssuedNotice() {
 }
 
 /** `queue`: a decider's first page; null while unread or failed (nothing is claimed); undefined for someone who decides nothing. */
-function NeedsView({ needs, figures, dismissed, unknownDue, queue, types, today }: { needs: HomeNeeds; figures: LeaveStanding | null; dismissed: readonly string[]; unknownDue: boolean; queue: QueueRead | null | undefined; types: readonly Row[]; today: string }) {
+function NeedsView({ needs, figures, dismissed, unknownDue, queue, onQueueRetry, weekly, managerId, types, today }: { needs: HomeNeeds; figures: LeaveStanding | null; dismissed: readonly string[]; unknownDue: boolean; queue: QueueRead | null | undefined; onQueueRetry: () => void; weekly: readonly WeeklyNote[]; managerId: Id; types: readonly Row[]; today: string }) {
   const t = useDeskT();
   const notices = noticesToShow(needs.notices, figures, dismissed);
   // Policies to read live in Documents: with Documents switched off (S45) none is shown here either.
   const off = useOff();
   const policies = off.includes("docs") ? [] : needs.policies;
   const lines = queue?.lines ?? [];
-  const empty = policies.length === 0 && notices.length === 0 && lines.length === 0 && queue !== null;
+  const empty = policies.length === 0 && notices.length === 0 && lines.length === 0 && weekly.length === 0 && queue !== null;
   const waiting =
     lines.length === 0 ? null : (
       <>
@@ -209,7 +213,8 @@ function NeedsView({ needs, figures, dismissed, unknownDue, queue, types, today 
       </>
     );
   // With the balance unread, a due reminder can't be drawn, and "nothing needs you" could be untrue.
-  return <NeedsSection policies={policies} notices={notices} clear={empty && !unknownDue} onPolicy={() => go("docs")} onBook={toRequest} queue={waiting} />;
+  const notes = weekly.length === 0 ? null : <WeeklyNotes notes={weekly} managerId={managerId} queue={queue ?? null} onQueueRetry={onQueueRetry} today={today} />;
+  return <NeedsSection policies={policies} notices={notices} clear={empty && !unknownDue} onPolicy={() => go("docs")} onBook={toRequest} queue={waiting} weekly={notes} />;
 }
 
 /**

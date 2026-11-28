@@ -3,8 +3,8 @@
  * works out a balance, a state or who decides: a figure is one the server sent,
  * and these only pick which of its rows belongs on the screen.
  */
-import type { LeaveSeen, LeaveStanding } from "../../leave.ts";
-import { addDays, type Day } from "../../time.ts";
+import type { LeaveQueueLine, LeaveSeen, LeaveStanding, LeaveTeamLine } from "../../leave.ts";
+import { addDays, dayIn, type Day } from "../../time.ts";
 import { dayOf, num, same, text, type Id, type Row } from "../../wire.ts";
 
 // ── balances ────────────────────────────────────────────────────────────────
@@ -89,6 +89,88 @@ export function noticesToShow(rows: readonly Row[], standing: LeaveStanding | nu
 
 /** Whether a row is unseen and unsent: a reminder that needs today's balance before it can be shown. */
 export const hasDueNotice = (rows: readonly Row[]): boolean => rows.some((row) => text(row["seen_at"]) === null && !isSent(row));
+
+// ── the weekly team note (M18, S53, S54) ────────────────────────────────────
+
+/**
+ * A weekly team note the engine kept for this manager (`notices`, kind
+ * `weekly`): the row holds no words, only the week it is about, in its key
+ * (`weekly:week-<Monday>:…`). Opening it reads that week's two halves again,
+ * as the mail put them: what waits for the manager, and who of their team is away.
+ */
+export interface WeeklyNote {
+  id: Id;
+  /** Monday and Sunday of the week the note is about. */
+  from: Day;
+  to: Day;
+}
+
+const WEEK_KEY = /(?:^|:)week-(\d{4}-\d{2}-\d{2})(?::|$)/;
+
+/** The Monday after the week this day is in: the week a note written that day is about. */
+export function nextMondayOf(day: Day): Day {
+  const back = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
+  return addDays(day, 7 - back);
+}
+
+/** The unread weekly notes, newest week first. Without its key, a note's week is the one after the day it was written. */
+export function weeklyNotes(rows: readonly Row[], zone: string): WeeklyNote[] {
+  const out: WeeklyNote[] = [];
+  for (const row of rows) {
+    if (row["kind"] !== "weekly" || text(row["read_at"]) !== null) continue;
+    const keyed = WEEK_KEY.exec(text(row["post_key"]) ?? "")?.[1];
+    const at = text(row["at"]);
+    const from = keyed ?? (at === null ? null : nextMondayOf(dayIn(at, zone)));
+    if (from === null) continue;
+    out.push({ id: row.id, from, to: addDays(from, 6) });
+  }
+  return out.sort((a, b) => (a.from < b.from ? 1 : a.from > b.from ? -1 : 0));
+}
+
+/** Days in a row, each taken whole, are one run; a half day, or a gap, starts another (the engine's `runsOf`). */
+export type WeeklyRun = { first: Day; last: Day; part: "am" | "pm" | null };
+
+export interface WeeklyAwayLine {
+  id: string;
+  name: string;
+  runs: WeeklyRun[];
+}
+
+/**
+ * Who of this manager's direct reports is away in the week, as the note says
+ * it: booked days only (a request still waiting is not that yet), every type
+ * alike, no sample person, by name. `reports` holds the direct reports' ids:
+ * HR's team view holds everyone, the note only their own team.
+ */
+export function weeklyAway(lines: readonly LeaveTeamLine[], reports: ReadonlySet<string>): WeeklyAwayLine[] {
+  const out: WeeklyAwayLine[] = [];
+  for (const line of lines) {
+    if (line.sample === true || !reports.has(String(line.person))) continue;
+    const parts = new Map<Day, Set<string>>();
+    for (const one of line.days) {
+      if (one.state === "pending") continue;
+      const held = parts.get(one.day) ?? new Set<string>();
+      for (const part of one.parts) held.add(part === "pm" ? "pm" : "am");
+      parts.set(one.day, held);
+    }
+    if (parts.size === 0) continue;
+    const runs: WeeklyRun[] = [];
+    for (const [day, held] of [...parts.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+      const part = held.has("am") && held.has("pm") ? null : held.has("pm") ? "pm" : "am";
+      const last = runs.at(-1);
+      if (last !== undefined && part === null && last.part === null && addDays(last.last, 1) === day) last.last = day;
+      else runs.push({ first: day, last: day, part });
+    }
+    out.push({ id: String(line.person), name: line.name, runs });
+  }
+  const byId = (a: string, b: string) => (/^\d+$/.test(a) && /^\d+$/.test(b) ? Number(a) - Number(b) : a < b ? -1 : a > b ? 1 : 0);
+  return out.sort((a, b) => a.name.localeCompare(b.name) || byId(a.id, b.id));
+}
+
+/** What waits for the manager, as the note counts it: the badge the queue's first page counted, and each request by its days alone. */
+export function weeklyWaiting(queue: { lines: readonly LeaveQueueLine[]; badge: string | null }): { count: string; lines: { id: string; first: Day | null; last: Day | null; units: number }[] } {
+  return { count: queue.badge ?? String(queue.lines.length), lines: queue.lines.map((line) => ({ id: line.id, first: line.first_day, last: line.last_day, units: line.units })) };
+}
 
 // ── policies ────────────────────────────────────────────────────────────────
 

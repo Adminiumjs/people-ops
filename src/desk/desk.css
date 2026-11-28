@@ -720,6 +720,34 @@
   font-weight: 500;
   color: var(--fg-subtle);
 }
+.pd-h-weekly-half {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  min-inline-size: 0;
+}
+.pd-h-weekly-h {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-wrap: pretty;
+}
+.pd-h-weekly-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
 .pd-h-seen {
   margin: 0;
   display: flex;

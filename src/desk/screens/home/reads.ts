@@ -5,8 +5,8 @@
 import type { DeskDoor } from "../../door.ts";
 import { dismissReminder } from "../../store.ts";
 import type { Day } from "../../time.ts";
-import { text, type Id, type Row } from "../../wire.ts";
-import { joinerCount, openSickToday, partTimeTermOn, patternLine, policiesToRead, toldOf, type NoticeView, type PatternView, type PolicyToRead, type ToldWho } from "./model.ts";
+import { same, text, type Id, type Row } from "../../wire.ts";
+import { joinerCount, openSickToday, partTimeTermOn, patternLine, policiesToRead, toldOf, weeklyAway, weeklyNotes, type NoticeView, type PatternView, type PolicyToRead, type ToldWho, type WeeklyAwayLine, type WeeklyNote } from "./model.ts";
 
 const mine = (id: Id) => ({ column: "employee_id", op: "eq" as const, value: id });
 
@@ -99,4 +99,28 @@ export async function pressSeen(door: Pick<DeskDoor, "leave">, notice: NoticeVie
   const result = await door.leave.expirySeen(notice.id);
   // The server's moment: pressed twice, it is still the first time.
   return result.ok ? { outcome: "seen", at: Date.parse(result.value.seen_at) } : { outcome: "refused" };
+}
+
+// ── the weekly team note (S54) ──────────────────────────────────────────────
+
+/**
+ * This person's unread weekly team notes: the rows the engine keeps whether or
+ * not a mail went, so a manager with no mailbox still gets the note here.
+ */
+export async function readWeekly(door: DeskDoor, employeeId: Id, zone: string): Promise<WeeklyNote[]> {
+  const rows = await door.rows("notices", { where: { and: [mine(employeeId), { column: "kind", op: "eq", value: "weekly" }, { column: "read_at", op: "is_null" }] } });
+  return weeklyNotes(rows, zone);
+}
+
+/** Who of this manager's direct reports is away in the note's week: My team's own answer for that week. */
+export async function readWeeklyAway(door: DeskDoor, note: WeeklyNote, managerId: Id): Promise<WeeklyAwayLine[]> {
+  const [lines, people] = await Promise.all([door.leave.team(note.from, note.to), door.rows("employees")]);
+  const reports = new Set(people.filter((one) => same(one["manager_id"], managerId) && !same(one.id, managerId)).map((one) => String(one.id)));
+  return weeklyAway(lines, reports);
+}
+
+/** "Mark as read": the notices route the engine already has. The server's moment, the first time. */
+export async function markWeeklyRead(door: Pick<DeskDoor, "leave">, note: WeeklyNote): Promise<{ at: number } | null> {
+  const result = await door.leave.noticeRead(note.id);
+  return result.ok ? { at: Date.parse(result.value.read_at) } : null;
 }

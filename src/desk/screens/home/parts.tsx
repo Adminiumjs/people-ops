@@ -125,7 +125,7 @@ export function SickCard({ reportedAt, told, busy, onBack }: { reportedAt: unkno
 
 // ── Needs you ───────────────────────────────────────────────────────────────
 
-function NeedRow({ icon, title, meta, metaLang, onClick }: { icon: string; title: ReactNode; meta: ReactNode; metaLang?: string; onClick: () => void }) {
+export function NeedRow({ icon, title, meta, metaLang, onClick }: { icon: string; title: ReactNode; meta: ReactNode; metaLang?: string; onClick: () => void }) {
   return (
     <button type="button" className="pd-h-row" onClick={onClick}>
       <span className="pd-h-ic pd-h-ic--accent">
@@ -204,7 +204,7 @@ export function NoticeCard({ notice, seenOn, busy, onBook, onSeen }: { notice: N
   );
 }
 
-export function NeedsSection({ policies, notices, clear, onPolicy, onBook, queue }: { policies: readonly PolicyToRead[]; notices: readonly NoticeView[]; clear: boolean; onPolicy: () => void; onBook: () => void; queue?: ReactNode }) {
+export function NeedsSection({ policies, notices, clear, onPolicy, onBook, queue, weekly }: { policies: readonly PolicyToRead[]; notices: readonly NoticeView[]; clear: boolean; onPolicy: () => void; onBook: () => void; queue?: ReactNode; weekly?: ReactNode }) {
   const t = useDeskT();
   const fmt = useFmt();
   const { busy, run } = useRun();
@@ -234,6 +234,7 @@ export function NeedsSection({ policies, notices, clear, onPolicy, onBook, queue
         {t("home.needs")}
       </h2>
       {queue}
+      {weekly}
       {policies.map((p) => (
         <NeedRow
           key={String(p.versionId)}
