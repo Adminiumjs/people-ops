@@ -47,18 +47,7 @@ export function fakeQuote(world: FakeWorld, viewer: string): (ask: LeaveAsk) => 
       if (hit !== undefined) return { ...blank, ...shown, refusal: { code: "LEAVE_BLOCKED", message: hit.why, details: { first: hit.from, last: hit.to, reason: hit.why } } };
     }
 
-    const isBalance = world.types.find((t) => t.id === type)?.["kind"] === "balance";
-    const before = isBalance ? leftOf(type, year) : null;
-    let after: number | null = null;
-    if (isBalance) {
-      const byYear = new Map<number, number>();
-      for (const one of count.days) byYear.set(yearOf(one.day), (byYear.get(yearOf(one.day)) ?? 0) + one.units);
-      let short = 0;
-      for (const [y, units] of byYear) short += Math.max(0, units - (leftOf(type, y) ?? 0));
-      if (short > 0) return { ...blank, ...shown, balanceBefore: before === null ? null : inDays(before), shortBy: inDays(short), refusal: { code: "LEAVE_SHORT", message: "Short.", details: { shortBy: short } } };
-      after = before === null ? null : before - (byYear.get(year) ?? 0);
-    }
-
+    // Who would decide is worked out before the balance: a short request still says who would have (as the engine does).
     const deciders: LeaveDecider[] = [];
     if (!NO_DECISION.has(type) && person.mgr !== null) {
       const today = world.now.iso;
@@ -69,6 +58,18 @@ export function fakeQuote(world: FakeWorld, viewer: string): (ask: LeaveAsk) => 
       const firstIsHr = world.people.find((p) => p.id === first)?.roles.includes("hr") === true;
       if (count.units > threshold && !firstIsHr) deciders.push({ step: 2, role: "hr" });
     }
+    const isBalance = world.types.find((t) => t.id === type)?.["kind"] === "balance";
+    const before = isBalance ? leftOf(type, year) : null;
+    let after: number | null = null;
+    if (isBalance) {
+      const byYear = new Map<number, number>();
+      for (const one of count.days) byYear.set(yearOf(one.day), (byYear.get(yearOf(one.day)) ?? 0) + one.units);
+      let short = 0;
+      for (const [y, units] of byYear) short += Math.max(0, units - (leftOf(type, y) ?? 0));
+      if (short > 0) return { ...blank, ...shown, balanceBefore: before === null ? null : inDays(before), shortBy: inDays(short), deciders, refusal: { code: "LEAVE_SHORT", message: "Short.", details: { shortBy: short } } };
+      after = before === null ? null : before - (byYear.get(year) ?? 0);
+    }
+
     return { ...blank, ...shown, balanceBefore: before === null ? null : inDays(before), balanceAfter: after === null ? null : inDays(after), deciders };
   };
 }
