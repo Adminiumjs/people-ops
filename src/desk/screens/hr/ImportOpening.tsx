@@ -27,6 +27,7 @@ import { Banner, Btn, Btns, Card, Empty, Field, P, Page, Row, Rows, Table } from
 import { CantReach } from "../Status.tsx";
 import { agreedFrom, applied, balancesFrom, guessColumns, parseCsv, refused, toApply, type Agreed, type AgreedTarget, type Balance, type BalanceTarget, type OpeningLine, type RowProblem } from "./importing/opening.ts";
 import { applyOpening, previewOpening, undoOpening, type OpeningRead } from "./importing/reads.ts";
+import { useHr } from "./store.ts";
 
 const BALANCE_TARGETS = ["person", "left"] as const satisfies readonly BalanceTarget[];
 const AGREED_TARGETS = ["person", "type", "first", "last", "firstPart", "lastPart"] as const satisfies readonly AgreedTarget[];
@@ -106,7 +107,8 @@ export function OpeningSteps({ steps, step, onStep }: { steps: ReactNode; step: 
   const ids = { balances: useId(), agreed: useId() };
   const facts = useRead(async (d) => ({ employees: await d.rows("employees"), types: await d.rows("leave_types") }), []);
   const { busy, run } = useRun();
-  const [goLive, setGoLive] = useState(today);
+  // The go-live day Get started asked for (step 7), else today.
+  const [goLive, setGoLive] = useState(() => useHr.getState().goLive ?? today);
   const [balanceFile, setBalanceFile] = useState<File | null>(null);
   const [balanceCols, setBalanceCols] = useState<Record<BalanceTarget, string | null>>({ person: null, left: null });
   const [agreedFile, setAgreedFile] = useState<File | null>(null);

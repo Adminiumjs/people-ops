@@ -30,6 +30,7 @@ import { Settings } from "./hr/Settings.tsx";
 import { CloseSub, CloseYear, NoticesLog, NoticesSub } from "./hr/Close.tsx";
 import { Closure, ClosureSub } from "./hr/Closure.tsx";
 import { Slips } from "./hr/Slips.tsx";
+import { GetStarted, Invite, StartSub } from "./hr/Start.tsx";
 import { requestCode } from "./home/model.ts";
 import { Request } from "./Request.tsx";
 import { Sent, sentTitleKey } from "./request/Sent.tsx";
@@ -116,6 +117,8 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   handbook: { render: () => <CompanyDocuments />, sub: () => <DocumentsSub /> },
   confidential: { render: () => <ConfidentialArea />, sub: () => <ConfidentialSub />, back: "handbook" },
   running: { render: () => <Running />, titleKey: "checklists.nav", sub: ({ t }) => t("checklists.running"), back: "checklists" },
+  start: { render: () => <GetStarted />, sub: () => <StartSub /> },
+  invite: { render: () => <Invite />, sub: ({ t }) => t("start.iv.sub"), back: "start" },
   slips: { render: () => <Slips />, sub: () => <SlipsSub />, back: "addperson" },
   leaving: { render: () => <Leaving />, sub: () => <LeavingSub />, back: "people" },
   statement: { render: () => <LeavingStatement />, sub: () => <LeavingSub />, back: "leaving" },

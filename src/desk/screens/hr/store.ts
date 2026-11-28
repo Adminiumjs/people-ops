@@ -26,9 +26,15 @@ export interface HrState {
   importStep: 1 | 2 | 3;
   /** Whom Add a person opens Bring back for: picked on People's sheet once their access has ended (S38 c). */
   bringBack: string | null;
+  /** The go-live day Get started asked for, carried to Import's step 2 until an opening run holds it. */
+  goLive: string | null;
+  /** Get started's steps done, for its top line. */
+  startDone: number | null;
+  /** "Start from the allowance" on Get started's balances step: it writes nothing, so it lasts for this page. */
+  allowance: boolean;
 }
 
-export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null, recountAsk: null, docs: null, confidential: null, leaving: null, importStep: 1, bringBack: null }));
+export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null, recountAsk: null, docs: null, confidential: null, leaving: null, importStep: 1, bringBack: null, goLive: null, startDone: null, allowance: false }));
 
 /** A slip for a person replaces any earlier one of theirs: only the newest code works. */
 export function keepSlip(slip: SlipCard): void {

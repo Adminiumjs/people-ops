@@ -7,7 +7,7 @@
  * Setup screens are for a computer (comp 812): under the desk's phone width
  * they say "Open this on a computer" and draw nothing else.
  */
-import { ArchiveRestore, BellOff, Calendar, CalendarOff, DoorClosed, DoorOpen, EyeOff, FlaskConical, Hash, ListPlus, ListX, Megaphone, Power, Save, BarChart3, FileLock, Upload, CalendarCheck, CircleAlert, CircleStop, Contact, Copy, FileBarChart, FilePen, FileSpreadsheet, FileUp, KeyRound, ListTodo, Loader, MapPin, Monitor, Play, Plus, Printer, RefreshCw, Repeat, Rocket, Scale, ScrollText, Server, Settings, ShieldX, Trash2, TriangleAlert, Undo, Undo2, UserPlus, UserX, type LucideIcon } from "lucide-react";
+import { ArchiveRestore, BellOff, Calendar, CalendarOff, DoorClosed, DoorOpen, EyeOff, FlaskConical, Hash, ListPlus, ListX, Megaphone, Power, Save, BarChart3, FileLock, Upload, CalendarCheck, CircleAlert, CircleStop, Contact, Copy, FileBarChart, FilePen, FileSpreadsheet, FileUp, KeyRound, ListTodo, Loader, MapPin, Monitor, Play, Plus, Printer, RefreshCw, Repeat, Rocket, Scale, ShieldCheck, PartyPopper, Hourglass, Handshake, ScrollText, Server, Settings, ShieldX, Trash2, TriangleAlert, Undo, Undo2, UserPlus, UserX, type LucideIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { useDeskT } from "../i18n/index.ts";
@@ -64,6 +64,10 @@ const HR_ICONS: Record<string, LucideIcon> = {
   megaphone: Megaphone,
   power: Power,
   save: Save,
+  "shield-check": ShieldCheck,
+  "party-popper": PartyPopper,
+  hourglass: Hourglass,
+  handshake: Handshake,
 };
 
 // The HR menu items name some of these, and the shell draws them through the desk's own lookup.

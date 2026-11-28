@@ -204,6 +204,30 @@ export interface RecordsStatement {
   always: { key: string; text: string }[];
 }
 
+/** One of Get started's gaps: how many, and the first 50 by name. */
+export interface SetupGap {
+  count: number;
+  people: { id: string; name: string }[];
+}
+
+/** `GET /leave/:connectionId/setup` (A10), HR's alone: what Get started checks before anyone signs in. */
+export interface SetupFacts {
+  /** The venue's day the answer was worked out on. */
+  asOf: string;
+  /** People on the books that day, the sample's among them, and how many of them are the sample's. */
+  people: number;
+  sample: number;
+  gaps: { noManager: SetupGap; noPattern: SetupGap; noLocation: SetupGap; noSignIn: SetupGap };
+  /** Each place, its zone and rules, and whether HR has confirmed this year's and next year's calendar. */
+  places: { id: string; name: string; zone: string; policyGroup: string | null; years: { year: number; confirmed: boolean }[] }[];
+  /** Each group of leave rules: its starting point (`england-wales`, `germany`, `us`, …), how many rules, and a US group with no figure yet. */
+  policyGroups: { id: string; preset: string | null; policies: number; defaultUnconfirmed: boolean }[];
+  patterns: number;
+  types: number;
+  /** People on the books with an account. */
+  linked: number;
+}
+
 // ── refusals ────────────────────────────────────────────────────────────────
 
 export interface HrRefusal {
@@ -278,6 +302,9 @@ export interface HrDoor {
     run(id: string): Promise<HrResult<{ jobId: string }>>;
     job(jobId: string): Promise<HrResult<{ status: string; lastError: string | null }>>;
   };
+
+  /** Get started's checks (A10): the four gaps, each place's confirmed years, each group of rules. */
+  setup(): Promise<HrResult<SetupFacts>>;
 
   /** What the app records, who reads it and for how long, worked out when asked, in `locale` (A3, D39). */
   recordsStatement(locale: string): Promise<HrResult<RecordsStatement>>;
@@ -418,6 +445,7 @@ export function makeHr(wire: HrWire): HrDoor {
         }),
       job: (jobId) => refusable(async () => (await wire.get<{ data: { status: string; lastError: string | null } }>(`/api/v1/jobs/${seg(jobId)}`)).data),
     },
+    setup: () => refusable(async () => (await wire.get<{ data: SetupFacts }>(`/api/v1/leave/${seg(await wire.connection())}/setup`)).data),
     recordsStatement: (locale) => refusable(async () => (await wire.get<{ data: RecordsStatement }>(`/api/v1/apps/${APP}/records-statement?locale=${seg(locale)}`)).data),
     report: {
       ask: (from, to, locationIds) => refusable(async () => (await wire.send<{ data: { id: string; status: string } }>("POST", await report(), { from, to, ...(locationIds === undefined || locationIds.length === 0 ? {} : { locationIds }) })).data),

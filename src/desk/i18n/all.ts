@@ -23,6 +23,7 @@ import { shell } from "./groups/shell.ts";
 import { settings } from "./groups/settings.ts";
 import { sick } from "./groups/sick.ts";
 import { slips } from "./groups/slips.ts";
+import { start } from "./groups/start.ts";
 import { status } from "./groups/status.ts";
 
 export const GROUPS = {
@@ -47,4 +48,5 @@ export const GROUPS = {
   leaving,
   closure,
   opening,
+  start,
 } as const;
