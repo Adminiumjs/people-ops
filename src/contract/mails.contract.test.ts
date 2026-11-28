@@ -273,8 +273,8 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
         const version = await write(hana, "POST", "handbook_versions", { handbook_id: policy["id"], version: 4, summary: "Who decides while a manager is away" });
         // Publishing writes who is asked to read it in the same save (AP-20): a receipt can't name somebody who can't open the draft.
         const receipts = [alice, bob].map((who) => ({ values: { employee_id: who.me.employee.id } }));
-        // As the operator: HR who is also an employee is refused a receipt that names somebody else (Found 38).
-        const published = await stand.staff.patch<{ data: Row }>(`${stand.data("handbook_versions")}/${encodeURIComponent(String(version["id"]))}`, { values: { state: "published" }, children: { read_receipts: receipts } });
+        // As HR, who also holds `employee`: a person holding two roles gets the wider row reach of the two (S35, Found 38).
+        const published = await hana.person.caller.patch<{ data: Row }>(`${stand.data("handbook_versions")}/${encodeURIComponent(String(version["id"]))}`, { values: { state: "published" }, children: { read_receipts: receipts } });
         if (published.status !== 200) throw new Error(`publish: ${String(published.status)} ${JSON.stringify(published.body).slice(0, 600)}`);
 
         const mail = await mailTo(alice, "Please read: Time off policy, version 4");
