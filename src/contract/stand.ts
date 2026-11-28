@@ -9,12 +9,10 @@ import { rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { addOnBundle, addSample, appBundle, boot, Caller, ok, type Engine, type Server } from "./harness.ts";
+import { ADD_ONS, addOnBundle, addSample, appBundle, boot, Caller, ok, type Engine, type Server } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
 
 export const ADMIN = { email: process.env["E2E_ADMIN_EMAIL"] ?? "e2e@adminium.local", password: process.env["E2E_ADMIN_PASSWORD"] ?? "adminium-e2e-password" };
-/** None until Holiday Calendars accepts People 0.2.0 (CR-HOL-2). */
-export const ADD_ONS: readonly string[] = [];
 /** Tuesday 17 November 2026, 9:40 in Sheffield, which is on UTC in November. */
 export const CLOCK = Date.parse("2026-11-17T09:40:00Z");
 /** The app's own prefix: every table it makes is `hr_<ref>`. */
@@ -23,6 +21,8 @@ export const PREFIX = "hr_";
 export const dbName = (name: string, engine: Engine) => `p81_app_${name}_${engine}${process.env["CONTRACT_DB_SUFFIX"] ?? ""}`;
 /** A port base of this lane's own: never the live CMS's 4610, and clear of the ports `fetch` refuses. */
 export const PORT_BASE = Number(process.env["CONTRACT_PORT_BASE"] ?? 7110);
+
+export { ADD_ONS };
 
 export type Row = Record<string, unknown>;
 

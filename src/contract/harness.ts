@@ -31,6 +31,9 @@ const E2E_SERVER = join(ADMINIUM_REPO, "apps", "e2e", "scripts", "e2e-server.mjs
 /** An add-on's package in the add-ons checkout, by its key. */
 const addOnDir = (key: string) => join(ADD_ONS_REPO, "packages", key);
 
+/** The add-ons every stand installs beside People (CR-HOL-2 lets Holiday Calendars attach to 0.2.0). */
+export const ADD_ONS: readonly string[] = ["holiday-calendars"];
+
 /** Why the contract cannot run here, or null when it can. */
 export function missing(): string | null {
   // It boots servers: asked for, never a side effect of the ordinary suite.
@@ -39,6 +42,11 @@ export function missing(): string | null {
   if (!existsSync(join(ADMINIUM_REPO, "apps", "server", "dist", "app.js"))) return `no built server in ${ADMINIUM_REPO} (pnpm turbo run build --filter=@adminium/e2e...)`;
   if (!existsSync(join(ADMINIUM_REPO, "apps", "dashboard", "dist", "index.html"))) return `no built dashboard in ${ADMINIUM_REPO}`;
   if (!existsSync(E2E_SERVER)) return `no e2e server script in ${ADMINIUM_REPO}`;
+  // Every stand installs them, so a stand without one built cannot stand up.
+  for (const key of ADD_ONS) {
+    const why = missingAddOn(key);
+    if (why !== null) return `${why} (ADD_ONS_REPO)`;
+  }
   return null;
 }
 

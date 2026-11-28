@@ -30,6 +30,18 @@
     "email-delivery",
     "file-storage"
   ],
+  "addOns": {
+    "suggests": [
+      {
+        "key": "holiday-calendars",
+        "range": "^1.0.38",
+        "checked": true,
+        "reason": {
+          "en-US": "Fill each place's public holidays from its country's calendar, instead of typing them."
+        }
+      }
+    ]
+  },
   "frontends": [
     {
       "side": "staff",
@@ -3054,6 +3066,20 @@
               "en-US": "Where it came from"
             },
             "nullable": true
+          },
+          {
+            "ref": "holiday_id",
+            "type": "int",
+            "label": {
+              "en-US": "Public holiday"
+            },
+            "nullable": true,
+            "rules": {
+              "addOnLink": {
+                "addOn": "holiday-calendars",
+                "table": "holidays"
+              }
+            }
           }
         ],
         "access": "named"
@@ -6196,7 +6222,16 @@
             "state"
           ]
         }
-      }
+      },
+      "tables": [
+        {
+          "addOn": "holiday-calendars",
+          "table": "holidays",
+          "actions": [
+            "read"
+          ]
+        }
+      ]
     },
     {
       "key": "confidential",

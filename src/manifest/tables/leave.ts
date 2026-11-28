@@ -22,6 +22,7 @@ import {
   type LeaveColumnKind,
   type LeaveKeptKey,
 } from "../../leave-core/leave-shape.ts";
+import { HOLIDAY_CALENDARS } from "../add-ons.ts";
 import { MINE, at, bool, choice, date, fk, id, int, json, named, opt, personOf, staff, text, type Column, type Table, type Tone } from "../columns.ts";
 
 const PARTS = { full: "Whole day", am: "Morning", pm: "Afternoon" };
@@ -335,6 +336,8 @@ export const LEAVE_TABLES: Table[] = [
       text("name", 120, "Name", { semantic: "name" }),
       choice("kind", "Kind", { holiday: "Public holiday", company: "Company day" }, { default: "holiday" }),
       text("source", 40, "Where it came from", opt),
+      // The public holiday it was filled from, when Holiday Calendars is connected; empty for a day HR typed.
+      int("holiday_id", "Public holiday", { ...opt, rules: { addOnLink: { addOn: HOLIDAY_CALENDARS, table: "holidays" } } }),
     ],
   },
   {
