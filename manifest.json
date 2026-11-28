@@ -9743,7 +9743,7 @@
                 "subtitle": "Open each one in the desk",
                 "subtitles": {
                   "de-DE": "Öffnen Sie jeden Punkt im Arbeitsbereich",
-                  "fr-FR": "Ouvrez chaque élément dans l’espace de travail",
+                  "fr-FR": "Chacun s’ouvre dans l’espace de travail",
                   "da-DK": "Åbn hver enkelt i arbejdsområdet",
                   "cs-CZ": "Každou položku otevřete na pracovní ploše",
                   "ar-EG": "افتح كل بند في مساحة العمل",
@@ -9874,15 +9874,15 @@
                   "zh-CN": "即将到来",
                   "zh-TW": "即將到來"
                 },
-                "subtitle": "People away by week, approved and waiting. Counts only, no names",
+                "subtitle": "Weekly, counts only",
                 "subtitles": {
-                  "de-DE": "Abwesende Personen pro Woche, genehmigt und wartend. Nur Anzahlen, keine Namen",
-                  "fr-FR": "Personnes absentes par semaine, approuvées et en attente. Effectifs uniquement, aucun nom",
-                  "da-DK": "Personer væk pr. uge, godkendt og ventende. Kun antal, ingen navne",
-                  "cs-CZ": "Nepřítomní lidé po týdnech, schválené i čekající. Jen počty, žádná jména",
-                  "ar-EG": "الأشخاص خارج العمل حسب الأسبوع، الموافَق عليهم وقيد الانتظار. أعداد فقط، بلا أسماء",
-                  "zh-CN": "按周统计不在的人员，含已批准和待审批。仅显示人数，不显示姓名",
-                  "zh-TW": "按週統計不在的人員，含已核准與待審核。僅顯示人數，不顯示姓名"
+                  "de-DE": "Je Woche, nur Anzahl",
+                  "fr-FR": "Nombres par semaine",
+                  "da-DK": "Pr. uge, kun antal",
+                  "cs-CZ": "Po týdnech, jen počty",
+                  "ar-EG": "أسبوعيًا، أعداد فقط",
+                  "zh-CN": "按周，仅人数",
+                  "zh-TW": "按週，僅人數"
                 },
                 "seriesLabels": true,
                 "binding": {
@@ -9917,15 +9917,15 @@
                   "zh-CN": "年假（按月）",
                   "zh-TW": "特休（按月）"
                 },
-                "subtitle": "Days taken this year, this month so far",
+                "subtitle": "Days taken this year",
                 "subtitles": {
-                  "de-DE": "Genommene Tage in diesem Jahr, der laufende Monat bis heute",
-                  "fr-FR": "Jours pris cette année, le mois en cours jusqu’à aujourd’hui",
-                  "da-DK": "Afholdte dage i år, denne måned indtil nu",
-                  "cs-CZ": "Vyčerpané dny letos, aktuální měsíc zatím",
-                  "ar-EG": "الأيام المستخدمة هذه السنة، والشهر الحالي حتى الآن",
-                  "zh-CN": "今年已休天数，本月截至目前",
-                  "zh-TW": "今年已休天數，本月截至目前"
+                  "de-DE": "Genommene Tage",
+                  "fr-FR": "Jours pris cette année",
+                  "da-DK": "Afholdte dage i år",
+                  "cs-CZ": "Vyčerpané dny letos",
+                  "ar-EG": "الأيام المستخدمة هذه السنة",
+                  "zh-CN": "今年已休天数",
+                  "zh-TW": "今年已休天數"
                 },
                 "highlight": "current",
                 "binding": {
@@ -9960,15 +9960,15 @@
                   "zh-CN": "按团队",
                   "zh-TW": "按團隊"
                 },
-                "subtitle": "Days taken; teams under 5 not shown",
+                "subtitle": "Teams of 5 or more",
                 "subtitles": {
-                  "de-DE": "Genommene Tage; Teams unter 5 Personen werden nicht angezeigt",
-                  "fr-FR": "Jours pris ; les équipes de moins de 5 personnes ne sont pas affichées",
-                  "da-DK": "Afholdte dage; teams under 5 vises ikke",
-                  "cs-CZ": "Vyčerpané dny; týmy s méně než 5 lidmi se nezobrazují",
-                  "ar-EG": "الأيام المستخدمة؛ لا تُعرض الفرق التي تقل عن 5 أشخاص",
-                  "zh-CN": "已休天数；不显示少于 5 人的团队",
-                  "zh-TW": "已休天數；不顯示少於 5 人的團隊"
+                  "de-DE": "Teams ab 5 Personen",
+                  "fr-FR": "Équipes de 5 ou plus",
+                  "da-DK": "Teams med 5 eller flere",
+                  "cs-CZ": "Týmy s 5 a více lidmi",
+                  "ar-EG": "الفرق من 5 أشخاص فأكثر",
+                  "zh-CN": "5 人及以上的团队",
+                  "zh-TW": "5 人以上的團隊"
                 },
                 "emptyState": {
                   "titleKey": "No team of 5 or more yet",
@@ -10015,15 +10015,15 @@
                   "zh-CN": "人员分布",
                   "zh-TW": "人員分布"
                 },
-                "subtitle": "People on the books, by location",
+                "subtitle": "People on the books",
                 "subtitles": {
-                  "de-DE": "Beschäftigte Personen nach Standort",
-                  "fr-FR": "Personnes à l’effectif, par site",
-                  "da-DK": "Ansatte personer pr. arbejdssted",
-                  "cs-CZ": "Lidé v evidenci podle pracoviště",
-                  "ar-EG": "الأشخاص المسجَّلون، حسب الموقع",
-                  "zh-CN": "在册人员（按工作地点）",
-                  "zh-TW": "在職人員（按工作地點）"
+                  "de-DE": "Beschäftigte Personen",
+                  "fr-FR": "Personnes à l’effectif",
+                  "da-DK": "Ansatte personer",
+                  "cs-CZ": "Lidé v evidenci",
+                  "ar-EG": "الأشخاص المسجَّلون",
+                  "zh-CN": "在册人员",
+                  "zh-TW": "在職人員"
                 },
                 "emptyState": {
                   "titleKey": "No people yet",
@@ -10095,15 +10095,15 @@
                   "zh-CN": "本年度结算",
                   "zh-TW": "本年度結算"
                 },
-                "subtitle": "A reason HR records can carry lapsing days",
+                "subtitle": "People, by outcome",
                 "subtitles": {
-                  "de-DE": "Verfallende Tage können mit einem Grund übertragen werden, den die Personalabteilung erfasst",
-                  "fr-FR": "Les jours qui expirent peuvent être reportés pour un motif consigné par les RH",
-                  "da-DK": "Dage, der bortfalder, kan overføres med en årsag, som HR registrerer",
-                  "cs-CZ": "Propadající dny lze převést s důvodem, který zaznamená personální oddělení",
-                  "ar-EG": "يمكن ترحيل الأيام التي ستسقط لسبب تسجّله الموارد البشرية",
-                  "zh-CN": "人事部门记录原因后，即将失效的天数可以结转",
-                  "zh-TW": "人資部門記錄原因後，即將失效的天數可以遞延"
+                  "de-DE": "Personen je Ergebnis",
+                  "fr-FR": "Personnes par issue",
+                  "da-DK": "Personer efter udfald",
+                  "cs-CZ": "Lidé podle výsledku",
+                  "ar-EG": "الأشخاص حسب النتيجة",
+                  "zh-CN": "按结果统计人数",
+                  "zh-TW": "按結果統計人數"
                 },
                 "emptyState": {
                   "titleKey": "No year to close yet",
@@ -10151,15 +10151,15 @@
                   "zh-CN": "尚未阅读的制度",
                   "zh-TW": "尚未閱讀的規章"
                 },
-                "subtitle": "People asked to read a published policy",
+                "subtitle": "Asked to read a policy",
                 "subtitles": {
-                  "de-DE": "Personen, die eine veröffentlichte Richtlinie lesen sollen",
-                  "fr-FR": "Personnes invitées à lire une politique publiée",
-                  "da-DK": "Personer, der er bedt om at læse en udgivet politik",
-                  "cs-CZ": "Lidé požádaní o přečtení zveřejněné směrnice",
-                  "ar-EG": "أشخاص طُلب منهم قراءة سياسة منشورة",
-                  "zh-CN": "被要求阅读已发布制度的人员",
-                  "zh-TW": "被要求閱讀已發布規章的人員"
+                  "de-DE": "Zum Lesen aufgefordert",
+                  "fr-FR": "Invités à lire une politique",
+                  "da-DK": "Bedt om at læse en politik",
+                  "cs-CZ": "Požádaní o přečtení směrnice",
+                  "ar-EG": "طُلب منهم قراءة سياسة",
+                  "zh-CN": "被要求阅读制度",
+                  "zh-TW": "被要求閱讀規章"
                 },
                 "metricFormat": "plain",
                 "deltaMode": "none",
@@ -10214,15 +10214,15 @@
                   "zh-CN": "未打开的年末通知",
                   "zh-TW": "未開啟的年終通知"
                 },
-                "subtitle": "Sent, and not opened by the person yet",
+                "subtitle": "Sent, not opened yet",
                 "subtitles": {
-                  "de-DE": "Gesendet und von der Person noch nicht geöffnet",
-                  "fr-FR": "Envoyés, et pas encore ouverts par la personne",
-                  "da-DK": "Sendt og endnu ikke åbnet af personen",
-                  "cs-CZ": "Odesláno, ale osoba je zatím neotevřela",
-                  "ar-EG": "أُرسلت ولم يفتحها الشخص بعد",
-                  "zh-CN": "已发送，本人尚未打开",
-                  "zh-TW": "已寄出，本人尚未開啟"
+                  "de-DE": "Gesendet, noch nicht geöffnet",
+                  "fr-FR": "Envoyés, pas encore ouverts",
+                  "da-DK": "Sendt, endnu ikke åbnet",
+                  "cs-CZ": "Odesláno, zatím neotevřeno",
+                  "ar-EG": "أُرسلت ولم تُفتح بعد",
+                  "zh-CN": "已发送，尚未打开",
+                  "zh-TW": "已寄出，尚未開啟"
                 },
                 "metricFormat": "plain",
                 "deltaMode": "none",

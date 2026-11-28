@@ -310,11 +310,13 @@
 .pd-bar-item[aria-current="page"] {
   color: var(--accent);
 }
+/* A long word ("Genehmigungen" on a 360 px phone) breaks onto a second line rather than being cut. */
 .pd-bar-label {
   max-inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: center;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 /* The comp's one breakpoint, as CSS (base.css has the same). */
@@ -338,6 +340,10 @@
   }
   .pd-toasts {
     inset-block-end: 88px;
+  }
+  /* On a phone the screen's line wraps: cut short it said half a sentence. */
+  .pd-top-sub {
+    white-space: normal;
   }
 }
 
@@ -2491,6 +2497,7 @@
 .pd-root .pd-cal-arrow {
   inline-size: 44px;
   block-size: 44px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4134,10 +4141,12 @@
 /* The team (D16): a month band, day columns, one bar a day. */
 .pd-tm-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
 .pd-tm-range {
+  min-inline-size: 0;
   margin: 0;
   font-size: 15px;
   font-weight: 800;
@@ -4223,15 +4232,6 @@
 .pd-tm-bar--away {
   background: repeating-linear-gradient(135deg, var(--surface-3) 0 4px, var(--border-strong) 4px 6px);
 }
-.pd-tm-list {
-  display: none;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  flex-direction: column;
-  gap: 8px;
-}
-.pd-tm-item {
 /* A type is told by its pattern as well as its colour (WCAG 1.4.1): annual solid, sick striped, parental dotted, time in lieu banded. */
 .pd-tm-bar[data-code="sick"] {
   background: repeating-linear-gradient(135deg, var(--pd-bar) 0 3px, color-mix(in srgb, var(--pd-bar) 40%, var(--surface)) 3px 6px);
@@ -4254,6 +4254,15 @@
   block-size: 12px;
   border-radius: 4px;
 }
+.pd-tm-list {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+.pd-tm-item {
   display: flex;
   gap: 12px;
   align-items: flex-start;
@@ -4505,5 +4514,30 @@
   }
   .pd-con-row {
     flex-wrap: wrap;
+  }
+}
+
+/*
+ * The narrowest phones (360 px): a month of day buttons only reaches 44 px a day with a little less
+ * padding around it (P1a-F18, P1b-F33, BN-21).
+ */
+@media (max-width: 899.98px) {
+  .pd-h-card:has(.pd-rq-cal) {
+    padding: 14px;
+  }
+}
+@media (max-width: 400px) {
+  .pd-main-inner {
+    padding-inline: 12px;
+  }
+  .pd-rq-card:has(.pd-rq-cal),
+  .pd-h-card:has(.pd-rq-cal),
+  .pd-cal-card {
+    padding-inline: 6px;
+  }
+  /* A month inside a card of its own (Cover) loses its inner frame's sides. */
+  .pd-h-card .pd-rq-card:has(.pd-rq-cal) {
+    padding-inline: 0;
+    border-inline-width: 0;
   }
 }

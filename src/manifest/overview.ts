@@ -125,43 +125,43 @@ export const OVERVIEW_LAYOUT = {
     card("coming-up", "chart-multiline", [5, 7, 7, 6], "Coming up", {
       seriesLabels: true,
       binding: figures("weeks", "multi-timeseries"),
-    }, { subtitle: "People away by week, approved and waiting. Counts only, no names" }),
+    }, { subtitle: "Weekly, counts only" }),
 
     // ── the year so far ──────────────────────────────────────────────────────
     card("months", "chart-bar", [0, 13, 4, 6], "Annual leave by month", {
       highlight: "current",
       binding: figures("months", "timeseries"),
-    }, { subtitle: "Days taken this year, this month so far" }),
+    }, { subtitle: "Days taken this year" }),
     card("by-team", "chart-bar", [4, 13, 4, 6], "By team", {
       highlight: "none",
       binding: figures("by-team", "categorical"),
-    }, { subtitle: "Days taken; teams under 5 not shown", empty: "No team of 5 or more yet" }),
+    }, { subtitle: "Teams of 5 or more", empty: "No team of 5 or more yet" }),
     card("where", "chart-ranking-bars", [8, 13, 4, 6], "Where people are", {
       n: 8,
       metricFormat: "plain",
       href: "@staff/people",
       binding: query("employees", { shape: "categorical", groupBy: ["location_id"], groupLabel: "location_id.name", aggregations: [count("people")], filters: [ON_THE_BOOKS], limit: 8 }),
-    }, { subtitle: "People on the books, by location", empty: "No people yet" }),
+    }, { subtitle: "People on the books", empty: "No people yet" }),
 
     // ── the year's close, policies, checklists ───────────────────────────────
     card("closing", "chart-bar", [0, 19, 4, 6], "Closing this year", {
       highlight: "none",
       href: "@staff/setup/close-year",
       binding: figures("closing", "categorical"),
-    }, { subtitle: "A reason HR records can carry lapsing days", empty: "No year to close yet" }),
+    }, { subtitle: "People, by outcome", empty: "No year to close yet" }),
     card("policy-unread", "kpi-stat-card", [4, 19, 4, 3], "Policies not read yet", {
       ...COUNT,
       iconName: "clipboard-check",
       iconTone: "warn",
       href: "@staff/people/documents",
       binding: query("read_receipts", { shape: "single-metric", aggregations: [count("receipts")], filters: [eq("state", "unread"), eq("version_id.state", "published")] }),
-    }, { subtitle: "People asked to read a published policy" }),
+    }, { subtitle: "Asked to read a policy" }),
     card("notices-unseen", "kpi-stat-card", [4, 22, 4, 3], "Year-end notices not opened", {
       ...COUNT,
       iconName: "bell-ring",
       href: "@staff/setup/close-year/notices",
       binding: query("expiry_notices", { shape: "single-metric", aggregations: [count("notices")], filters: [{ column: "sent_at", op: "not_null" }, { column: "seen_at", op: "is_null" }] }),
-    }, { subtitle: "Sent, and not opened by the person yet" }),
+    }, { subtitle: "Sent, not opened yet" }),
     card("checklists", "mini-table", [8, 19, 4, 6], "Checklists", {
       limit: 6,
       columns: [
