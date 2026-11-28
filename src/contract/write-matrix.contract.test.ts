@@ -355,12 +355,11 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect(ok(await leave.decide(co.carl.caller, bobs["id"], "approved")).data.status).toBe("approved");
         ok(await leave.move(co.bob.caller, bobs["id"], "change/ask", { first_day: "2026-12-08", last_day: "2026-12-08" }));
         expect(ok(await leave.move(co.carl.caller, bobs["id"], "change/decide", { to: "approved" })).data.first_day).toBe("2026-12-08");
-        // Once approved, the request is nobody's to decide, so the door shows the cover no card of it. Since S20 a move
-        // needs the card that offers it, so the cover can't withdraw it either, though `movesOf` offers withdraw to
-        // "whoever would decide it, were it waiting" (found, for lane A). HR takes it back instead.
-        expect(FORBIDDEN).toContain((await leave.card(co.carl.caller, bobs["id"])).status);
-        expect(FORBIDDEN).toContain((await leave.move(co.carl.caller, bobs["id"], "withdraw", { reason: "Cover for the audit" }, co.bob.caller)).status);
-        expect(ok(await leave.move(co.hana.caller, bobs["id"], "withdraw", { reason: "Cover for the audit" })).data.status).toBe("withdrawn");
+        // Once approved, Carl still holds its card (he is the next person up from Mia as well as her cover), as whoever
+        // would decide it were it waiting, and takes it back himself.
+        const covering = await leave.cardOk(co.carl.caller, bobs["id"]);
+        expect([covering.as, covering.may.includes("withdraw")]).toEqual(["next-up", true]);
+        expect(ok(await leave.move(co.carl.caller, bobs["id"], "withdraw", { reason: "Cover for the audit" })).data.status).toBe("withdrawn");
 
         // The cover ends: Carl decides as the next person up from Mia, and as nothing once she is back.
         ok(await leave.endCover(co.mia.caller, cover.id));
