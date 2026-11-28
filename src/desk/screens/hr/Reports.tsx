@@ -130,7 +130,6 @@ function UnreadCard() {
 }
 
 function AbsenceCard({ today, t }: { today: string; t: ReturnType<typeof useDeskT> }) {
-  const fmt = useFmt();
   const { busy, run } = useRun();
   const settings = useRead((d) => readSettings(d), []);
   const [failed, setFailed] = useState(false);
@@ -152,22 +151,34 @@ function AbsenceCard({ today, t }: { today: string; t: ReturnType<typeof useDesk
           {t("rules.refused")}
         </Banner>
       )}
-      {on && <AbsenceTable year={year} today={today} fmtUnits={fmt.units} />}
+      {on && <AbsenceTable key={String(row?.[ABSENCE_SWITCH])} year={year} today={today} />}
       <P kind="small">{t("reports.noRanking")}</P>
     </Card>
   );
 }
 
-function AbsenceTable({ year, today, fmtUnits }: { year: number; today: string; fmtUnits: (v: unknown) => string }) {
+/** The engine's figures by team (S53): a withheld team shows its people and says why it has no figure. */
+function AbsenceTable({ year, today }: { year: number; today: string }) {
   const t = useDeskT();
-  const read = useRead((d) => readAbsence(d, year, today), [year, today]);
+  const fmt = useFmt();
+  const read = useRead((d) => readAbsence(d, today), [today]);
   if (read.state === "loading") return <Skeleton height={120} />;
   if (read.state === "failed") return <P>{t("reports.cantRead")}</P>;
+  // Switched off elsewhere since this page read the switch: the engine says so, and so does the card.
+  if (read.value.off) return <Empty icon="power" title={t("reports.off")} tone="neutral" />;
+  if (read.value.rows.length === 0) return <Empty icon="bar-chart-3" title={t("reports.noTeams")} tone="neutral" />;
   return (
     <Table
       minWidth={420}
       cols={[t("reports.team"), t("reports.people"), t("reports.taken", { year })]}
-      rows={read.value.map((r) => ({ key: r.team, cells: [{ text: <Latin>{r.team}</Latin>, bold: true }, { text: String(r.people), mono: true }, r.taken === null ? { text: t("reports.under5") } : { text: fmtUnits(r.taken), mono: true }] }))}
+      rows={read.value.rows.map((r) => ({
+        key: r.key === "" ? "-" : r.key,
+        cells: [
+          { text: <Latin>{r.team}</Latin>, bold: true },
+          { text: String(r.people), mono: true },
+          r.days === null ? { text: t(r.withheld === "another" ? "reports.withheldToo" : "reports.under5") } : { text: fmt.days(r.days), mono: true },
+        ],
+      }))}
     />
   );
 }

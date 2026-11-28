@@ -2,18 +2,28 @@
 import type { DeskDoor } from "../../../door.ts";
 import type { HrResult, ReportState } from "../../../hr/door.ts";
 import { hrOf } from "../people/reads.ts";
-import { absenceByTeam, unreadOf, type Period, type TeamAbsence, type Unread } from "./model.ts";
+import { teamRows, unreadOf, yearSoFar, type Period, type TeamAbsence, type Unread } from "./model.ts";
 
 export async function readUnread(door: DeskDoor): Promise<Unread[]> {
   const [handbook, versions, receipts] = await Promise.all([door.rows("handbook"), door.rows("handbook_versions"), door.rows("read_receipts")]);
   return unreadOf(handbook, versions, receipts);
 }
 
-export async function readAbsence(door: DeskDoor, year: number, today: string): Promise<TeamAbsence[]> {
-  const [people, positions, departments, days, types] = await Promise.all([door.rows("employees"), door.rows("positions"), door.rows("departments"), door.rows("leave_days"), door.rows("leave_types")]);
-  const annual = types.find((t) => t["code"] === "annual");
-  return absenceByTeam({ people, positions, departments, days, annualTypeId: annual?.id, year, today });
+/**
+ * Annual leave taken by team, the engine's own count (S53): `off` while the
+ * app's switch is off (the engine refuses `LEAVE_TEAM_REPORT_OFF`), else each
+ * team's line. Any other refusal is thrown, so the card says it can't read.
+ */
+export async function readAbsence(door: DeskDoor, today: string): Promise<{ off: true } | { off: false; rows: TeamAbsence[] }> {
+  const { from, to } = yearSoFar(today);
+  const out = await hrOf(door).absenceByTeam(from, to);
+  if (out.ok) return { off: false, rows: teamRows(out.value) };
+  if (out.refusal.code === TEAM_REPORT_OFF) return { off: true };
+  throw new Error(out.refusal.message);
 }
+
+/** The engine's refusal while the switch is off. */
+export const TEAM_REPORT_OFF = "LEAVE_TEAM_REPORT_OFF";
 
 export interface ReportReady {
   id: string;

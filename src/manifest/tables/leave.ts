@@ -250,6 +250,8 @@ const REQUESTS: Table = {
     version: 1,
     tables: Object.fromEntries(LEAVE_TABLE_KEYS.map((key) => [key, LEAVE_REFS[key]])),
     sampleAsOf: SAMPLE_AS_OF,
+    // D35, S53: HR's absence-by-team report and the Overview's figure by team answer only while Settings' one switch is on.
+    absenceByTeam: { table: "settings", column: "absence_by_team_on" },
   },
   indexes: [["status", "asked_at", "id"]],
   states: {

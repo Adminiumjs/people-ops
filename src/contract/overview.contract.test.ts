@@ -134,6 +134,11 @@ describe.skipIf(why !== null)(`the Overview${why === null ? "" : ` — skipped: 
       });
 
       it("gives each team of 5 or more its figure, in a fixed order, and none to a smaller one (D18, P5-F9)", async () => {
+        // S53 (3): while Settings' one Absence switch is off (the install's default), the card is switched off.
+        const off = await asked(stand.staff, "by-team");
+        expect([off.status, off.body.error?.code]).toEqual([403, "LEAVE_TEAM_REPORT_OFF"]);
+        const settings = (await stand.rows("settings"))[0]!;
+        await stand.patch("settings", settings.id, { absence_by_team_on: true });
         const reply = await asked(stand.staff, "by-team");
         expect(reply.status).toBe(200);
         const teams = reply.body.result;
@@ -149,6 +154,9 @@ describe.skipIf(why !== null)(`the Overview${why === null ? "" : ` — skipped: 
         expect(body).not.toMatch(/"Finance"[^}]*"value"/);
         expect(body).not.toMatch(/"People"[^}]*"value"/);
         expect(num(teams.total)).toBe(784);
+        // Off again: the kept answer goes with it (the switch's table is among the figure's tables).
+        await stand.patch("settings", settings.id, { absence_by_team_on: false });
+        expect((await asked(stand.staff, "by-team")).status).toBe(403);
       });
 
       it("shows the year's close as things stand, writing no run (P5 row 4)", async () => {

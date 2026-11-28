@@ -90,11 +90,35 @@ describe.skipIf(why !== null)(`HR's reports on the real routes${why === null ? "
         for (const u of unread) expect(u.unread).toBeLessThanOrEqual(u.audience);
       });
 
-      it("shows annual leave taken by team, never for a group under five", async () => {
-        const teams = await readAbsence(hana, 2026, "2026-11-17");
-        expect(teams.length).toBeGreaterThan(0);
-        for (const team of teams) expect(team.taken === null).toBe(team.people < MIN_GROUP);
-        expect(teams.some((team) => team.taken !== null && team.taken > 0)).toBe(true);
+      it("reads annual leave taken by team from the engine, only while the switch is on, never for a group under five (S53)", async () => {
+        // Off by default (D35): the engine refuses, and the card says so.
+        expect(await readAbsence(hana, "2026-11-17")).toEqual({ off: true });
+        const off = await hrOf(hana).absenceByTeam("2026-01-01", "2026-11-17");
+        expect(off.ok === false && [off.refusal.status, off.refusal.code]).toEqual([403, "LEAVE_TEAM_REPORT_OFF"]);
+        const settings = (await stand.rows("settings"))[0]!;
+        await stand.patch("settings", settings.id, { absence_by_team_on: true });
+        try {
+          const read = await readAbsence(hana, "2026-11-17");
+          if (read.off) throw new Error("still off");
+          const rows = read.rows;
+          expect(rows.length).toBeGreaterThan(0);
+          // A withheld team has its people and no figure; every team under five is withheld, never shown.
+          for (const team of rows) if (team.people < MIN_GROUP) expect([team.team, team.days, team.withheld]).toEqual([team.team, null, "under5"]);
+          for (const team of rows) expect(team.withheld === null).toBe(team.days !== null);
+          expect(rows.some((team) => team.days !== null && team.days > 0)).toBe(true);
+          // The sample's Finance and People (3 each) are withheld (P5-F9), the order is the teams' own.
+          expect(rows.filter((r) => r.withheld !== null).map((r) => r.team).sort()).toEqual(expect.arrayContaining(["Finance", "People"]));
+          const keys = rows.map((r) => r.key).filter((k) => k !== "");
+          expect(keys).toEqual([...keys].sort());
+          // Nobody else reads it: Mia (a manager) and Alice are refused.
+          for (const who of [co.mia, co.alice]) {
+            const { desk } = await deskOf(who.caller);
+            const theirs = await hrOf(desk).absenceByTeam("2026-01-01", "2026-11-17");
+            expect(theirs.ok, who.employeeId).toBe(false);
+          }
+        } finally {
+          await stand.patch("settings", settings.id, { absence_by_team_on: false });
+        }
       });
     });
   });

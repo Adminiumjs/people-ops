@@ -2465,7 +2465,11 @@
             "runLines": "period_run_lines",
             "expiry": "expiry_notices"
           },
-          "sampleAsOf": "2026-11-17"
+          "sampleAsOf": "2026-11-17",
+          "absenceByTeam": {
+            "table": "settings",
+            "column": "absence_by_team_on"
+          }
         },
         "indexes": [
           [

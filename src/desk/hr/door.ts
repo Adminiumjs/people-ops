@@ -204,6 +204,22 @@ export interface RecordsStatement {
   always: { key: string; text: string }[];
 }
 
+/**
+ * `GET /leave/:connectionId/absence-by-team` (D35, S53), HR's alone and only
+ * while the app's switch is on: annual leave TAKEN in the period by each team
+ * (today's department), in days. A team under five is withheld with its people
+ * and no figure, and when exactly one team is small the next smallest is
+ * withheld too, so no small group can be worked out from the rest. `key` ''
+ * is the people in no team; `label` is worded in HR's language.
+ */
+export interface TeamReport {
+  asOf: string;
+  from: string;
+  to: string;
+  teams: { key: string; label: string; people: number; days: number }[];
+  withheld: { key: string; label: string; people: number }[];
+}
+
 /** One of Get started's gaps: how many, and the first 50 by name. */
 export interface SetupGap {
   count: number;
@@ -306,6 +322,9 @@ export interface HrDoor {
 
   /** Get started's checks (A10): the four gaps, each place's confirmed years, each group of rules. */
   setup(): Promise<HrResult<SetupFacts>>;
+
+  /** Annual leave taken by team in a period (D35), behind the app's switch: refused `LEAVE_TEAM_REPORT_OFF` while it is off. */
+  absenceByTeam(from: string, to: string): Promise<HrResult<TeamReport>>;
 
   /**
    * Every row of an attached add-on's table that HR's role reads (a `tables`
@@ -467,6 +486,7 @@ export function makeHr(wire: HrWire): HrDoor {
       job: (jobId) => refusable(async () => (await wire.get<{ data: { status: string; lastError: string | null } }>(`/api/v1/jobs/${seg(jobId)}`)).data),
     },
     setup: () => refusable(async () => (await wire.get<{ data: SetupFacts }>(`/api/v1/leave/${seg(await wire.connection())}/setup`)).data),
+    absenceByTeam: (from, to) => refusable(async () => (await wire.get<{ data: TeamReport }>(`/api/v1/leave/${seg(await wire.connection())}/absence-by-team?from=${seg(from)}&to=${seg(to)}`)).data),
     addOnRows: async (addOn, table) => {
       const real = wire.addOnTable(addOn, table);
       if (real === null) return null;

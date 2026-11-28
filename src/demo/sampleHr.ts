@@ -89,6 +89,8 @@ export function sampleHr(rows: (table: Table) => Promise<Row[]>, today: () => st
     importing: { upload: refuse, open: refuse, preview: refuse, run: refuse, job: refuse },
     setup: async () => ({ ok: true, value: await setup() }),
     addOnRows: () => Promise.resolve(null),
+    // The demo's settings keep every switch at its default, and Absence by team starts off (D35): the engine's refusal.
+    absenceByTeam: () => Promise.resolve({ ok: false, refusal: { code: "LEAVE_TEAM_REPORT_OFF", reason: null, status: 403, message: "Absence by team is switched off.", details: {} } }),
     recordsStatement: () => Promise.resolve({ ok: false, refusal: { code: DEMO_READ_ONLY, reason: null, status: 403, message: "This demo has no records statement: Adminium works it out from an install's grants.", details: {} } }),
     runs: { preview: refuse, read: refuse, apply: refuse, undo: refuse },
   };

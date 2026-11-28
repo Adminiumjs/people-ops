@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Row } from "../../wire.ts";
-import { absenceByTeam, periodsFor, unreadOf } from "./reports/model.ts";
+import { periodsFor, teamRows, unreadOf, yearSoFar } from "./reports/model.ts";
 
 const row = (id: number, more: Record<string, unknown>): Row => ({ id, ...more });
 
@@ -22,21 +22,31 @@ describe("reports (D35)", () => {
     expect(out).toEqual([{ id: "1", title: "Time off", version: 3, unread: 2, audience: 3 }]);
   });
 
-  it("adds up annual leave taken by team, and shows nothing for a team under five", () => {
-    const people = [1, 2, 3, 4, 5].map((i) => row(i, { position_id: 1 })).concat([row(6, { position_id: 2 })]);
-    const day = (id: number, employee: number, more: Record<string, unknown> = {}) => row(id, { employee_id: employee, leave_type_id: 7, kind: "leave", live: true, state: "approved", day: "2026-03-02", units: 500, ...more });
-    const out = absenceByTeam({
-      people,
-      positions: [row(1, { department_id: 1 }), row(2, { department_id: 2 })],
-      departments: [row(1, { name: "Workshop" }), row(2, { name: "Design" }), row(3, { name: "Empty" })],
-      days: [day(1, 1), day(2, 2), day(3, 3, { state: "pending" }), day(4, 4, { leave_type_id: 8 }), day(5, 5, { day: "2026-12-20" }), day(6, 1, { live: null }), day(7, 6)],
-      annualTypeId: 7,
-      year: 2026,
-      today: "2026-11-17",
+  it("shows the engine's teams in their own order, a withheld one with its people and why (S53)", () => {
+    const rows = teamRows({
+      asOf: "2026-11-17",
+      from: "2026-01-01",
+      to: "2026-11-17",
+      teams: [
+        { key: "1", label: "Design", people: 13, days: 253.5 },
+        { key: "3", label: "Workshop", people: 17, days: 307.5 },
+        { key: "", label: "No team", people: 6, days: 12 },
+      ],
+      withheld: [
+        { key: "2", label: "Finance", people: 3 },
+        { key: "10", label: "Operations", people: 6 },
+      ],
     });
-    expect(out).toEqual([
-      { team: "Design", people: 1, taken: null },
-      { team: "Workshop", people: 5, taken: 1000 },
+    expect(rows.map((r) => [r.team, r.people, r.days, r.withheld])).toEqual([
+      ["Design", 13, 253.5, null],
+      ["Finance", 3, null, "under5"],
+      ["Workshop", 17, 307.5, null],
+      ["Operations", 6, null, "another"],
+      ["No team", 6, 12, null],
     ]);
+  });
+
+  it("asks for the year so far", () => {
+    expect(yearSoFar("2026-11-17")).toEqual({ from: "2026-01-01", to: "2026-11-17" });
   });
 });
