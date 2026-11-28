@@ -132,6 +132,8 @@ function setupTables(w: World): SampleTable[] {
         language: LANGUAGE[p["group"]],
         user_id: who(p["id"]),
         manager_since: p["mgrSince"],
+        // A leaver's last day, as an applied leaving leaves it (S41): the figures and the year close read it.
+        left_on: p["leftOn"] ?? null,
       })),
     },
     {

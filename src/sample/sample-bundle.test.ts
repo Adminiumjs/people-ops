@@ -143,6 +143,23 @@ describe("Foundry, as the generator wrote it", () => {
     expect(rowsOf("checklists").filter((c) => c["announced"] === "yes").map((c) => c["kind"])).toEqual(["leaving"]);
   });
 
+  it("gives Callum, and only Callum, his last day as left_on, as an applied leaving leaves it (S41, Found 43)", () => {
+    const left = rowsOf("employees").filter((p) => p["left_on"] !== null).map((p) => [p["@label"], p["left_on"]]);
+    const cases = rowsOf("leaving_cases").map((c) => [labelOf(c["employee_id"]), c["last_day"]]);
+    expect(left).toEqual([["person:callum", "2026-11-27"]]);
+    expect(left).toEqual(cases);
+  });
+
+  it("leans no lapse on an unseen notice: every 2026 notice not seen is Gethin's bounce, Maya's due one, or someone with nothing at risk at the close (S41, Found 46)", () => {
+    const year = WORLD.notices.filter((n) => n["year"] === 2026 && n["kind"] === "yearly");
+    const unseen = year.filter((n) => n["seenAt"] === null).map((n) => String(n["person"]));
+    expect(unseen).toHaveLength(15);
+    expect(year.filter((n) => n["state"] === "failed").map((n) => n["person"])).toEqual(["gethin"]);
+    expect(year.filter((n) => n["state"] === "due").map((n) => n["person"])).toEqual(["maya"]);
+    // Every one who would lapse (figures.md, the year close) saw theirs.
+    for (const who of ["jules", "marcus", "bea", "grace", "greta", "tobias", "luca", "ines"]) expect(unseen, who).not.toContain(who);
+  });
+
   it("makes a receipt for everyone a policy version reaches", () => {
     const version = (slug: string, v: number) => rowsOf("read_receipts").filter((r) => labelOf(r["version_id"]) === `version:${slug}:${String(v)}`);
     const latest = WORLD.handbook.find((h) => h["id"] === "time-off")!["versions"][1];
