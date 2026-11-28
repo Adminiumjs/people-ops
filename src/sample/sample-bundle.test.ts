@@ -95,6 +95,25 @@ describe("Foundry, as the generator wrote it", () => {
     expect([marcus["kind"], marcus["at_risk"], marcus["carry_units"], marcus["carry_until"]]).toEqual(["yearly", 0, 3000, "2026-03-31"]);
   });
 
+  it("names each sent notice's e-mail, with the relay's stamp on it, except Gethin's bounced one (S29)", () => {
+    const mail = new Map(rowsOf("outbox").map((m) => [m["@label"], m]));
+    const notices = rowsOf("expiry_notices");
+    expect(mail.size).toBe(notices.filter((n) => n["sent_at"] !== null).length);
+    const gethin = WORLD.people.find((p) => p["id"] === "gethin")!;
+    const undelivered: string[] = [];
+    for (const n of notices) {
+      if (n["sent_at"] === null) {
+        expect(n["outbox_id"]).toBeNull();
+        continue;
+      }
+      const m = mail.get(labelOf(n["outbox_id"]))!;
+      expect([m["kind"], m["sent_at"], m["body_override"]]).toEqual(["leave-expiry", n["sent_at"], n["text"]]);
+      if (m["relay_accepted_at"] === null) undelivered.push(`${String(m["status"])} ${String(m["to_address"])}`);
+      else expect([m["status"], m["relay_accepted_at"], m["error"]]).toEqual(["sent", n["sent_at"], null]);
+    }
+    expect(undelivered).toEqual([`failed ${String(gethin["email"])}`]);
+  });
+
   it("hides a task until its day, and has announced Callum's leaving", () => {
     const tasks = rowsOf("checklist_tasks");
     expect(tasks.filter((t) => t["visibility"] === "hidden").every((t) => (t["visible_from"] as string) > WORLD.now.iso)).toBe(true);
