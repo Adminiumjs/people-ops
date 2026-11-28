@@ -4,20 +4,26 @@
  * and who sees "Away" (Q16). One save sends only what changed.
  *
  * The comp's trade, mail domain and head office have no column (F-D11); its
- * "What's switched on" and "What this app records" wait on engine reads
- * (F-D12).
+ * "What's switched on" waits on a column or an engine read (F-D12).
+ *
+ * "What this app records" (D39) is the engine's records statement, worked out
+ * when it is read from live grants and effective keeping, in HR's language:
+ * each kind of record and how long it is kept, who reads each table, and what
+ * Adminium itself keeps. The comp does not draw it; it sits under the
+ * settings as its own card (F-D26).
  */
 import { useState } from "react";
 
 import { LOCALES } from "../../../i18n/locales.ts";
+import { useI18n } from "../../../i18n/index.tsx";
 import { useRead, useRun } from "../../env.tsx";
 import { useDeskT } from "../../i18n/index.ts";
 import { toast } from "../../store.ts";
 import { Skeleton } from "../../ui.tsx";
-import { Banner, Btn, Btns, Card, Field, P, Page, Seg } from "../../hr/parts.tsx";
+import { Banner, Btn, Btns, Card, Field, H, P, Page, Pill, Row, Rows, Seg, Table } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
 import { formOf, type SettingsForm } from "./settings/model.ts";
-import { readSettings, saveSettings } from "./settings/reads.ts";
+import { readSettings, readStatement, saveSettings } from "./settings/reads.ts";
 
 export function Settings() {
   const t = useDeskT();
@@ -80,8 +86,50 @@ function SettingsBody({ row, onSaved, t }: { row: NonNullable<Awaited<ReturnType
               {t("settings.save")}
             </Btn>
           </Btns>
+          <Records t={t} />
         </>
       }
     />
+  );
+}
+
+/** What this app records (D39), as the engine states it. */
+function Records({ t }: { t: ReturnType<typeof useDeskT> }) {
+  const { locale } = useI18n();
+  const read = useRead((d) => readStatement(d, locale), [locale]);
+  if (read.state === "loading") return <Skeleton height={200} />;
+  if (read.state === "failed" || !read.value.ok)
+    return (
+      <Card icon="scroll-text" iconTone="neutral" title={t("settings.records")}>
+        <P>{t("settings.recordsCant")}</P>
+      </Card>
+    );
+  const s = read.value.value;
+  return (
+    <Card icon="scroll-text" iconTone="neutral" title={t("settings.records")} sub={t("settings.recordsSub")}>
+      <H>{t("settings.recordsKinds")}</H>
+      <Rows>
+        {s.classes.map((c) => (
+          <Row key={c.key} compact title={c.label} meta={[c.what, c.words.keep, c.words.then].filter((x) => x !== null && x !== "").join(" · ")} chips={c.words.law === null ? undefined : <Pill tone="neutral">{c.words.law}</Pill>} />
+        ))}
+      </Rows>
+      <H>{t("settings.recordsWho")}</H>
+      <Table
+        minWidth={560}
+        cols={[t("settings.recordsTable"), t("settings.recordsReaders"), t("settings.recordsKeep")]}
+        rows={s.tables.map((x) => ({ key: x.ref, cells: [{ text: x.label, bold: true, ...(x.words.notes.length === 0 ? {} : { sub: x.words.notes.join(" ") }) }, { text: x.words.readers }, { text: x.words.keep }] }))}
+      />
+      <H>{t("settings.recordsServer")}</H>
+      <Rows>
+        {s.server.map((x) => (
+          <Row key={x.key} compact icon="server" iconTone="neutral" title={x.words.what} meta={`${x.words.keep} · ${x.words.readers}`} />
+        ))}
+      </Rows>
+      {s.always.map((a) => (
+        <P key={a.key} kind="small">
+          {a.text}
+        </P>
+      ))}
+    </Card>
   );
 }

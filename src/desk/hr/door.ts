@@ -143,6 +143,26 @@ export interface ReportState {
   expiresAt: number | null;
 }
 
+/** A period a record is kept for. */
+export interface KeepFor {
+  n: number;
+  unit: "hours" | "days" | "months" | "years";
+}
+
+/** `GET /apps/:key/records-statement`: every `words` and `always[].text` is in the asked language. */
+export interface RecordsStatement {
+  app: string;
+  installId: string;
+  connectionId: string;
+  name: string;
+  locale: string;
+  at: number;
+  classes: { key: string; label: string; what: string | null; tables: string[]; keep: KeepFor; changed: boolean; then: "delete" | "empty" | "bundle"; law: string | null; words: { keep: string; then: string; law: string | null } }[];
+  tables: { ref: string; label: string; class: string | null; named: boolean; logged: boolean; private: boolean; readers: { role: string; name: string; rows: "all" | "own" | "team" | "some"; columns: "all" | "some" }[]; words: { readers: string; keep: string; notes: string[] } }[];
+  server: { key: string; keep: KeepFor; untilRead: boolean; floor: boolean; readers: { role: string; name: string }[]; alsoYou: boolean; words: { what: string; keep: string; readers: string } }[];
+  always: { key: string; text: string }[];
+}
+
 // ── refusals ────────────────────────────────────────────────────────────────
 
 export interface HrRefusal {
@@ -188,6 +208,9 @@ export interface HrDoor {
     /** The file's address: the browser opens it with the session, and the server logs each download first. */
     downloadUrl(id: string): Promise<string>;
   };
+
+  /** What the app records, who reads it and for how long, worked out when asked, in `locale` (A3, D39). */
+  recordsStatement(locale: string): Promise<HrResult<RecordsStatement>>;
 
   runs: {
     preview(ask: RunAsk): Promise<HrResult<RunPage>>;
@@ -291,6 +314,7 @@ export function makeHr(wire: HrWire): HrDoor {
         return (await wire.send<{ data: FreshNotice }>("POST", `/api/v1/leave/${seg(await wire.connection())}/expiry/${seg(String(lot))}/fresh`)).data;
       }),
 
+    recordsStatement: (locale) => refusable(async () => (await wire.get<{ data: RecordsStatement }>(`/api/v1/apps/${APP}/records-statement?locale=${seg(locale)}`)).data),
     report: {
       ask: (from, to, locationIds) => refusable(async () => (await wire.send<{ data: { id: string; status: string } }>("POST", await report(), { from, to, ...(locationIds === undefined || locationIds.length === 0 ? {} : { locationIds }) })).data),
       state: (id) => refusable(async () => (await wire.get<{ data: ReportState }>(await report(`/${seg(id)}`))).data),

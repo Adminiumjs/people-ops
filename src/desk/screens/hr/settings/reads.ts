@@ -15,3 +15,6 @@ export async function saveSettings(door: DeskDoor, row: Row, before: SettingsFor
   if (Object.keys(values).length === 0) return null;
   return hrOf(door).save("settings", row.id, values);
 }
+
+/** What this app records (A3, D39): the engine's statement, worked out when asked, in HR's language. */
+export const readStatement = (door: DeskDoor, locale: string) => hrOf(door).recordsStatement(locale);
