@@ -27,7 +27,7 @@ import { mintKey, stepsOf, summaryOf, timelineOf } from "../desk/screens/request
 import { readDayMarks, readFormFacts, readFormQuote, sendRequest } from "../desk/screens/request/reads.ts";
 import type { Id, Row as DeskRow } from "../desk/wire.ts";
 import { deskOf } from "./desk.ts";
-import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
+import { ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
 import { ADMIN, CLOCK, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
@@ -68,17 +68,14 @@ const EXPIRY_SEEDS = [
   },
 ];
 
-/** This row is the signed-in operator's, by the engine's own invite and confirm. */
+/**
+ * This row is the signed-in operator's: the owner claims the row that holds
+ * their address (claim-me). The invite and "is this you?" no longer reach an
+ * account holding a console role (S51 L5: `ADDRESS_ON_ANOTHER_ACCOUNT`).
+ */
 async function linkToOperator(stand: Stand, employeeId: Id): Promise<void> {
-  const invited = ok(await stand.staff.post<{ results: { outcome: string; reason?: string; emailSent?: boolean; slip?: { token: string } }[] }>("/api/v1/apps/hr/people/invite", { rows: [{ row: String(employeeId) }] })).results[0];
-  if (invited?.outcome !== "confirm-sent") throw new Error(`the invite answered ${JSON.stringify(invited)}`);
-  const token =
-    invited.slip?.token ??
-    (await until(async () => {
-      const mail = ok(await new Caller(stand.server.sink).get<unknown[]>("/messages"));
-      return /admp_[A-Za-z0-9_-]+/.exec(JSON.stringify(mail))?.[0];
-    }, "the is-this-you mail", 60_000));
-  ok(await stand.staff.post("/api/v1/me/person-link/confirm", { token }));
+  const claimed = ok(await stand.staff.post<{ row: string }>("/api/v1/apps/hr/people/claim-me", {}));
+  if (String(claimed.row) !== String(employeeId)) throw new Error(`claim-me took row ${String(claimed.row)}, not ${String(employeeId)}`);
 }
 
 const value = <T, C extends string>(result: LeaveResult<T, C>): T => {
