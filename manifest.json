@@ -5380,6 +5380,823 @@
   ],
   "pages": [
     {
+      "ref": "hr-overview",
+      "template": "page-dashboard",
+      "title": {
+        "key": "mft.hr.page.overview",
+        "fallback": "Overview"
+      },
+      "titles": {},
+      "nav": {
+        "group": "overview",
+        "icon": "layout-dashboard",
+        "order": 0
+      },
+      "config": {
+        "layout": {
+          "version": 1,
+          "toolbar": {
+            "link": {
+              "label": "Open the desk",
+              "labels": {},
+              "href": "@staff",
+              "icon": "external-link"
+            }
+          },
+          "items": [
+            {
+              "i": "people",
+              "widget": "kpi-stat-card",
+              "x": 0,
+              "y": 0,
+              "w": 3,
+              "h": 3,
+              "config": {
+                "title": "People",
+                "titles": {
+                  "en-US": "People"
+                },
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "iconName": "users",
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "people"
+                  }
+                }
+              }
+            },
+            {
+              "i": "away-today",
+              "widget": "kpi-stat-card",
+              "x": 3,
+              "y": 0,
+              "w": 3,
+              "h": 3,
+              "config": {
+                "title": "Away today",
+                "titles": {
+                  "en-US": "Away today"
+                },
+                "subtitle": "Everyone away today, whatever the reason",
+                "subtitles": {},
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "iconName": "calendar-x",
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "awayToday"
+                  }
+                }
+              }
+            },
+            {
+              "i": "waiting",
+              "widget": "kpi-stat-card",
+              "x": 6,
+              "y": 0,
+              "w": 3,
+              "h": 3,
+              "config": {
+                "title": "Waiting for a decision",
+                "titles": {
+                  "en-US": "Waiting for a decision"
+                },
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "iconName": "inbox",
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "waiting"
+                  }
+                },
+                "iconTone": "warn",
+                "href": "@staff/approvals"
+              }
+            },
+            {
+              "i": "taken",
+              "widget": "kpi-stat-card",
+              "x": 9,
+              "y": 0,
+              "w": 3,
+              "h": 3,
+              "config": {
+                "title": "Annual leave taken",
+                "titles": {
+                  "en-US": "Annual leave taken"
+                },
+                "subtitle": "This year, in days",
+                "subtitles": {},
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "iconName": "calendar-check",
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "taken"
+                  }
+                }
+              }
+            },
+            {
+              "i": "active",
+              "widget": "kpi-stat-tile-compact",
+              "x": 0,
+              "y": 3,
+              "w": 3,
+              "h": 2,
+              "config": {
+                "title": "Active",
+                "titles": {
+                  "en-US": "Active"
+                },
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "active"
+                  }
+                }
+              }
+            },
+            {
+              "i": "joining",
+              "widget": "kpi-stat-tile-compact",
+              "x": 3,
+              "y": 3,
+              "w": 3,
+              "h": 2,
+              "config": {
+                "title": "Joining",
+                "titles": {
+                  "en-US": "Joining"
+                },
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "joining"
+                  }
+                }
+              }
+            },
+            {
+              "i": "leaving",
+              "widget": "kpi-stat-tile-compact",
+              "x": 6,
+              "y": 3,
+              "w": 3,
+              "h": 2,
+              "config": {
+                "title": "Leaving",
+                "titles": {
+                  "en-US": "Leaving"
+                },
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "leaving"
+                  }
+                }
+              }
+            },
+            {
+              "i": "at-a-manager",
+              "widget": "kpi-stat-tile-compact",
+              "x": 9,
+              "y": 3,
+              "w": 3,
+              "h": 2,
+              "config": {
+                "title": "At a manager",
+                "titles": {
+                  "en-US": "At a manager"
+                },
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "waitingManager"
+                  }
+                }
+              }
+            },
+            {
+              "i": "at-hr",
+              "widget": "kpi-stat-tile-compact",
+              "x": 0,
+              "y": 5,
+              "w": 3,
+              "h": 2,
+              "config": {
+                "title": "At HR",
+                "titles": {
+                  "en-US": "At HR"
+                },
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "waitingHr"
+                  }
+                }
+              }
+            },
+            {
+              "i": "changes",
+              "widget": "kpi-stat-tile-compact",
+              "x": 3,
+              "y": 5,
+              "w": 3,
+              "h": 2,
+              "config": {
+                "title": "Changes asked",
+                "titles": {
+                  "en-US": "Changes asked"
+                },
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "waitingChange"
+                  }
+                }
+              }
+            },
+            {
+              "i": "booked",
+              "widget": "kpi-stat-tile-compact",
+              "x": 6,
+              "y": 5,
+              "w": 3,
+              "h": 2,
+              "config": {
+                "title": "Booked, days",
+                "titles": {
+                  "en-US": "Booked, days"
+                },
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "booked"
+                  }
+                }
+              }
+            },
+            {
+              "i": "pending",
+              "widget": "kpi-stat-tile-compact",
+              "x": 9,
+              "y": 5,
+              "w": 3,
+              "h": 2,
+              "config": {
+                "title": "Waiting, days",
+                "titles": {
+                  "en-US": "Waiting, days"
+                },
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "leave": {
+                    "figure": "tiles",
+                    "metric": "pending"
+                  }
+                }
+              }
+            },
+            {
+              "i": "needs-you",
+              "widget": "mini-table",
+              "x": 0,
+              "y": 7,
+              "w": 5,
+              "h": 6,
+              "config": {
+                "title": "Needs you",
+                "titles": {
+                  "en-US": "Needs you"
+                },
+                "subtitle": "Open each one in the desk",
+                "subtitles": {},
+                "emptyState": {
+                  "titleKey": "Nothing waits for you",
+                  "titles": {}
+                },
+                "limit": 6,
+                "columns": [
+                  {
+                    "name": "kind",
+                    "label": "What",
+                    "labels": {},
+                    "logicalType": "enum",
+                    "enumValues": [
+                      "contested",
+                      "at-hr",
+                      "notices",
+                      "starts",
+                      "last-day",
+                      "confidential"
+                    ],
+                    "enumLabels": {
+                      "contested": "Contested days",
+                      "at-hr": "Waiting at HR",
+                      "notices": "Year-end notices",
+                      "starts": "Starts",
+                      "last-day": "Last day",
+                      "confidential": "Confidential documents falling due"
+                    }
+                  },
+                  {
+                    "name": "name",
+                    "label": "Who",
+                    "labels": {}
+                  },
+                  {
+                    "name": "day",
+                    "label": "Day",
+                    "labels": {},
+                    "logicalType": "date"
+                  },
+                  {
+                    "name": "count",
+                    "label": "How many",
+                    "labels": {},
+                    "logicalType": "integer"
+                  }
+                ],
+                "viewAllHref": "@staff",
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "record-list",
+                  "leave": {
+                    "figure": "needs-you",
+                    "confidential": {
+                      "table": "confidential_documents",
+                      "column": "expires_on",
+                      "days": 90
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "i": "coming-up",
+              "widget": "chart-multiline",
+              "x": 5,
+              "y": 7,
+              "w": 7,
+              "h": 6,
+              "config": {
+                "title": "Coming up",
+                "titles": {
+                  "en-US": "Coming up"
+                },
+                "subtitle": "People away by week, approved and waiting. Counts only, no names",
+                "subtitles": {},
+                "seriesLabels": true,
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "multi-timeseries",
+                  "leave": {
+                    "figure": "weeks"
+                  }
+                }
+              }
+            },
+            {
+              "i": "months",
+              "widget": "chart-bar",
+              "x": 0,
+              "y": 13,
+              "w": 4,
+              "h": 6,
+              "config": {
+                "title": "Annual leave by month",
+                "titles": {
+                  "en-US": "Annual leave by month"
+                },
+                "subtitle": "Days taken this year, this month so far",
+                "subtitles": {},
+                "highlight": "current",
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "timeseries",
+                  "leave": {
+                    "figure": "months"
+                  }
+                }
+              }
+            },
+            {
+              "i": "by-team",
+              "widget": "chart-bar",
+              "x": 4,
+              "y": 13,
+              "w": 4,
+              "h": 6,
+              "config": {
+                "title": "By team",
+                "titles": {
+                  "en-US": "By team"
+                },
+                "subtitle": "Annual leave taken this year, days. A team under 5 people is not shown",
+                "subtitles": {},
+                "emptyState": {
+                  "titleKey": "No team of 5 or more yet",
+                  "titles": {}
+                },
+                "highlight": "none",
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "categorical",
+                  "leave": {
+                    "figure": "by-team"
+                  }
+                }
+              }
+            },
+            {
+              "i": "where",
+              "widget": "chart-ranking-bars",
+              "x": 8,
+              "y": 13,
+              "w": 4,
+              "h": 6,
+              "config": {
+                "title": "Where people are",
+                "titles": {
+                  "en-US": "Where people are"
+                },
+                "subtitle": "People on the books, by location",
+                "subtitles": {},
+                "emptyState": {
+                  "titleKey": "No people yet",
+                  "titles": {}
+                },
+                "n": 8,
+                "metricFormat": "plain",
+                "href": "@staff/people",
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "employees",
+                    "type": "table"
+                  },
+                  "shape": "categorical",
+                  "groupBy": [
+                    "location_id"
+                  ],
+                  "groupLabel": "location_id.name",
+                  "aggregations": [
+                    {
+                      "fn": "count",
+                      "alias": "people"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "or": [
+                        {
+                          "column": "left_on",
+                          "op": "is_null"
+                        },
+                        {
+                          "column": "left_on",
+                          "op": "gte",
+                          "day": "today"
+                        }
+                      ]
+                    }
+                  ],
+                  "limit": 8
+                }
+              }
+            },
+            {
+              "i": "closing",
+              "widget": "chart-bar",
+              "x": 0,
+              "y": 19,
+              "w": 4,
+              "h": 6,
+              "config": {
+                "title": "Closing this year",
+                "titles": {
+                  "en-US": "Closing this year"
+                },
+                "subtitle": "What happens to unused days, as things stand. Preview it in the desk",
+                "subtitles": {},
+                "emptyState": {
+                  "titleKey": "No year to close yet",
+                  "titles": {}
+                },
+                "highlight": "none",
+                "href": "@staff/setup/close-year",
+                "binding": {
+                  "kind": "leave-figures",
+                  "source": {
+                    "name": "leave_requests",
+                    "type": "table"
+                  },
+                  "shape": "categorical",
+                  "leave": {
+                    "figure": "closing"
+                  }
+                }
+              }
+            },
+            {
+              "i": "policy-unread",
+              "widget": "kpi-stat-card",
+              "x": 4,
+              "y": 19,
+              "w": 4,
+              "h": 3,
+              "config": {
+                "title": "Policies not read yet",
+                "titles": {
+                  "en-US": "Policies not read yet"
+                },
+                "subtitle": "People asked to read a published policy",
+                "subtitles": {},
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "iconName": "clipboard-check",
+                "iconTone": "warn",
+                "href": "@staff/people/documents",
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "read_receipts",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "aggregations": [
+                    {
+                      "fn": "count",
+                      "alias": "receipts"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "column": "state",
+                      "op": "eq",
+                      "value": "unread"
+                    },
+                    {
+                      "column": "version_id.state",
+                      "op": "eq",
+                      "value": "published"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "i": "notices-unseen",
+              "widget": "kpi-stat-card",
+              "x": 4,
+              "y": 22,
+              "w": 4,
+              "h": 3,
+              "config": {
+                "title": "Year-end notices not opened",
+                "titles": {
+                  "en-US": "Year-end notices not opened"
+                },
+                "subtitle": "Sent, and not opened by the person yet",
+                "subtitles": {},
+                "metricFormat": "plain",
+                "deltaMode": "none",
+                "showSparkline": false,
+                "iconName": "bell-ring",
+                "href": "@staff/setup/close-year/notices",
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "expiry_notices",
+                    "type": "table"
+                  },
+                  "shape": "single-metric",
+                  "aggregations": [
+                    {
+                      "fn": "count",
+                      "alias": "notices"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "column": "sent_at",
+                      "op": "not_null"
+                    },
+                    {
+                      "column": "seen_at",
+                      "op": "is_null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "i": "checklists",
+              "widget": "mini-table",
+              "x": 8,
+              "y": 19,
+              "w": 4,
+              "h": 6,
+              "config": {
+                "title": "Checklists",
+                "titles": {
+                  "en-US": "Checklists"
+                },
+                "subtitle": "Open, the soonest first",
+                "subtitles": {},
+                "emptyState": {
+                  "titleKey": "No checklist is open",
+                  "titles": {}
+                },
+                "limit": 6,
+                "columns": [
+                  {
+                    "name": "person",
+                    "label": "Person",
+                    "labels": {}
+                  },
+                  {
+                    "name": "kind",
+                    "label": "Checklist",
+                    "labels": {},
+                    "logicalType": "enum",
+                    "enumValues": [
+                      "joining",
+                      "leaving"
+                    ],
+                    "enumLabels": {
+                      "joining": "Joining",
+                      "leaving": "Leaving"
+                    }
+                  },
+                  {
+                    "name": "open",
+                    "label": "Tasks open",
+                    "labels": {},
+                    "logicalType": "integer"
+                  }
+                ],
+                "viewAllHref": "@staff/people/checklists/running",
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "checklists",
+                    "type": "table"
+                  },
+                  "shape": "record-list",
+                  "select": [
+                    "id",
+                    "kind",
+                    "anchor_date",
+                    "open"
+                  ],
+                  "lookups": [
+                    "person:employee_id.name"
+                  ],
+                  "filters": [
+                    {
+                      "column": "open",
+                      "op": "gt",
+                      "value": 0
+                    }
+                  ],
+                  "orderBy": [
+                    {
+                      "column": "anchor_date",
+                      "dir": "asc"
+                    }
+                  ],
+                  "limit": 6
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
       "ref": "hr-departments",
       "template": "page-crud",
       "title": {
@@ -6130,6 +6947,7 @@
         "table:@expiry_notices:read_pii",
         "table:@asks:read_pii",
         "table:@outbox:read_pii",
+        "page:@hr-overview:view",
         "page:@hr-departments:view"
       ],
       "limits": {
