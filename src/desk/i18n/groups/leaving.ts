@@ -94,4 +94,5 @@ export const leaving = group({
   "leaving.off.confirm": ["Switch off", "Abschalten", "Couper", "Vypnout", "Slå fra", "停用", "停用", "أوقف"],
   "leaving.off.done": ["Switched off.", "Abgeschaltet.", "Coupé.", "Vypnuto.", "Slået fra.", "已停用。", "已停用。", "تم الإيقاف."],
   "leaving.off.already": ["{first} can’t sign in any more.", "{first} kann sich nicht mehr anmelden.", "{first} ne peut plus se connecter.", "{first} se už nemůže přihlásit.", "{first} kan ikke længere logge ind.", "{first} 已无法登录。", "{first} 已無法登入。", "لم يعد بإمكان {first} تسجيل الدخول."],
+  "leaving.off.ended": ["{first}’s access ended at the end of their last day.", "{first}s Zugang endete mit dem letzten Arbeitstag.", "L'accès de {first} a pris fin à la fin de son dernier jour.", "Přístup osoby {first} skončil koncem jejího posledního dne.", "{first}s adgang ophørte ved udgangen af sidste dag.", "{first} 的访问已在最后一天结束时终止。", "{first} 的存取已在最後一天結束時終止。", "انتهى وصول {first} بنهاية يومه الأخير."],
 });

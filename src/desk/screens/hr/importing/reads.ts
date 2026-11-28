@@ -58,8 +58,8 @@ export interface OpeningRead {
 /** What bringing these over would do, per person, as of go-live. Nothing is posted. */
 export async function previewOpening(door: DeskDoor, ask: OpeningAsk): Promise<HrResult<OpeningRead>> {
   const hr = hrOf(door);
-  // `period_runs.year` is required by the app's table: the go-live day's year (Found 21).
-  const out = await hr.runs.preview({ kind: "opening", year: Number(ask.goLive.slice(0, 4)), input: { go_live: ask.goLive, ...(ask.file === null ? {} : { file: ask.file.slice(0, 200) }), balances: ask.balances, agreed: ask.agreed } });
+  // No year: the engine writes the go-live day's (S38 a), and refuses one sent that disagrees.
+  const out = await hr.runs.preview({ kind: "opening", input: { go_live: ask.goLive, ...(ask.file === null ? {} : { file: ask.file.slice(0, 200) }), balances: ask.balances, agreed: ask.agreed } });
   if (!out.ok) return out;
   const lines = [...out.value.lines];
   let cursor = out.value.nextCursor;

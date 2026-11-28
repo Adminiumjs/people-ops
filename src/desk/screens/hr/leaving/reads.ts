@@ -92,8 +92,8 @@ export interface StatementRead {
 }
 
 async function previewOf(door: DeskDoor, employeeId: Id, lastDay: string, flags: { announced?: boolean; quiet?: boolean }): Promise<HrResult<{ page: RunPage; line: LeaverView | null }>> {
-  // `period_runs.year` is required by the app's table, and the engine writes the asked year: the last day's (Found 21).
-  const out = await hrOf(door).runs.preview({ kind: "leaver", year: Number(lastDay.slice(0, 4)), scope: { employee_id: String(employeeId) }, input: { last_day: lastDay, ...(flags.announced === true ? { announced: true } : {}), ...(flags.quiet === true ? { quiet: true } : {}) } });
+  // No year: the engine writes the last day's (S38 a), and refuses one sent that disagrees.
+  const out = await hrOf(door).runs.preview({ kind: "leaver", scope: { employee_id: String(employeeId) }, input: { last_day: lastDay, ...(flags.announced === true ? { announced: true } : {}), ...(flags.quiet === true ? { quiet: true } : {}) } });
   if (!out.ok) return out;
   const line = out.value.lines.find((l) => same(l.employee_id, employeeId));
   return { ok: true, value: { page: out.value, line: line === undefined ? null : viewOf(line) } };

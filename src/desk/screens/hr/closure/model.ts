@@ -54,8 +54,17 @@ export interface Closure {
   ids: Id[];
 }
 
-/** The place's company days as closures: consecutive days with one name are one closure. */
+/**
+ * The place's company days as closures: days with one name are one closure
+ * when nothing but the place's other calendar days (a public holiday the
+ * closure was laid around) lies between them.
+ */
 export function closuresOf(days: readonly Row[]): Closure[] {
+  const held = new Set(days.map((d) => `${String(d["location_id"])}:${dayOf(d["day"]) ?? ""}`));
+  const bridged = (location: Id, from: string, to: string): boolean => {
+    for (let day = addDays(from, 1); day < to; day = addDays(day, 1)) if (!held.has(`${String(location)}:${day}`)) return false;
+    return true;
+  };
   const company = days
     .filter((d) => d["kind"] === "company")
     .map((d) => ({ id: d.id, locationId: d["location_id"] as Id, day: dayOf(d["day"]) ?? "", name: text(d["name"]) ?? "" }))
@@ -63,7 +72,7 @@ export function closuresOf(days: readonly Row[]): Closure[] {
   const out: Closure[] = [];
   for (const one of company) {
     const last = out.at(-1);
-    if (last !== undefined && same(last.locationId, one.locationId) && last.name === one.name && addDays(last.last, 1) === one.day) {
+    if (last !== undefined && same(last.locationId, one.locationId) && last.name === one.name && bridged(one.locationId, last.last, one.day)) {
       last.last = one.day;
       last.ids.push(one.id);
     } else out.push({ locationId: one.locationId, name: one.name, first: one.day, last: one.day, ids: [one.id] });

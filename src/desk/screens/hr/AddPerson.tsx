@@ -8,7 +8,7 @@
  * from the first day (D30). Someone with no company mailbox gets a slip to
  * print (D23).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useEnv, useRead, useRun } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
@@ -20,7 +20,7 @@ import { Banner, Btn, Btns, Card, Field, KV, Page, Row, Rows, Switch } from "../
 import { CantReach } from "../Status.tsx";
 import { addedOf, EMPTY_PERSON, missingOf, slipOf, suggestSignInName, type HrPerson, type NewPerson, type NewPersonField } from "./people/model.ts";
 import { addPerson, pastMatches, readPeople } from "./people/reads.ts";
-import { keepSlip } from "./store.ts";
+import { keepSlip, useHr } from "./store.ts";
 
 const ERRORS: Record<NewPersonField, DeskKey> = {
   first: "add.firstErr",
@@ -52,6 +52,22 @@ export function AddPerson() {
   /** The sign-in name of someone with no mailbox: the one they had, so they come back on the same account. */
   const [backName, setBackName] = useState("");
   const [backTried, setBackTried] = useState(false);
+  const openBack = (h: HrPerson) => {
+    setBack(h);
+    // Their last account's sign-in name, from the door once their access has ended (S38 c).
+    setBackName(h.access?.signInName ?? suggestSignInName(h.first, h.name.split(/\s+/).slice(1).join(" ")));
+    setBackDay("");
+    setBackTried(false);
+  };
+  // People's sheet sends someone whose access has ended straight to Bring back.
+  const asked = useHr((s) => s.bringBack);
+  const people0 = read.state === "ready" ? read.value.people : null;
+  useEffect(() => {
+    if (asked === null || people0 === null) return;
+    useHr.setState({ bringBack: null });
+    const h = people0.find((one) => one.id === asked && one.status === "left");
+    if (h !== undefined) openBack(h);
+  }, [asked, people0]);
 
   if (read.state === "loading") return <Page main={<Skeleton height={420} />} />;
   if (read.state === "failed") return <CantReach onRetry={read.reload} />;
@@ -174,12 +190,7 @@ export function AddPerson() {
                     title={<Latin>{h.name}</Latin>}
                     meta={h.leftOn === null ? (h.position ?? undefined) : t("add.lastDay", { position: h.position ?? "", date: fmt.day(h.leftOn) })}
                     btn={t("add.bringBack")}
-                    onBtn={() => {
-                      setBack(h);
-                      setBackName(h.access?.signInName ?? suggestSignInName(h.first, h.name.split(/\s+/).slice(1).join(" ")));
-                      setBackDay("");
-                      setBackTried(false);
-                    }}
+                    onBtn={() => openBack(h)}
                   />
                 ))}
               </Rows>

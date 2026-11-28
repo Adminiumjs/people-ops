@@ -62,6 +62,7 @@ describe("People as HR reads it (D18)", () => {
   it("says why a link can't be issued, in words, with an unknown reason as the general one", () => {
     expect(whyKey(undefined)).toBeNull();
     expect(whyKey("SUSPENDED")).toBe("people.why.suspended");
+    expect(whyKey("ACCESS_ENDED")).toBe("people.why.ended");
     expect(whyKey("PEOPLE_ASK_ROLES_MANAGER")).toBe("people.why.askRoles");
     expect(whyKey("SOMETHING_NEW")).toBe("people.why.askRoles");
     expect(inviteReasonKey("SIGN_IN_NAME_TAKEN")).toBe("people.refused.nameTaken");

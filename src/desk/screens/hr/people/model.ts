@@ -106,7 +106,7 @@ export function orgTree(people: readonly HrPerson[]): { person: HrPerson; depth:
 export const STATUS_KEY: Record<Status, DeskKey> = { joining: "people.status.joining", active: "people.status.active", leaving: "people.status.leaving", left: "people.status.left" };
 export const STATUS_TONE: Record<Status, "info" | "warn" | "neutral"> = { joining: "info", active: "neutral", leaving: "warn", left: "neutral" };
 
-export const ACCESS_KEY: Record<AccessState, DeskKey> = { none: "people.access.none", invited: "people.access.invited", active: "people.access.active", suspended: "people.access.suspended", sample: "people.access.sample" };
+export const ACCESS_KEY: Record<AccessState, DeskKey> = { none: "people.access.none", invited: "people.access.invited", active: "people.access.active", suspended: "people.access.suspended", sample: "people.access.sample", ended: "people.access.ended" };
 
 /** The server's reason a sign-in link can't be issued, in words. An unknown one is shown as the general sentence. */
 export function whyKey(why: string | undefined): DeskKey | null {
@@ -119,6 +119,8 @@ export function whyKey(why: string | undefined): DeskKey | null {
       return "people.why.confirmPending";
     case "SUSPENDED":
       return "people.why.suspended";
+    case "ACCESS_ENDED":
+      return "people.why.ended";
     default:
       return "people.why.askRoles";
   }

@@ -253,6 +253,21 @@ function SignInSheet({ person, onClose, onChanged }: { person: HrPerson; onClose
           </>
         ) : access?.state === "sample" ? (
           <p className="pd-x-p pd-x-p--muted">{t("people.why.sample")}</p>
+        ) : access?.state === "ended" ? (
+          <>
+            <p className="pd-x-p pd-x-p--muted">{t(person.status === "left" ? "people.why.ended" : "people.why.endedNotLeft")}</p>
+            <Btns layout="end">
+              {person.status === "left" ? (
+                <Btn kind="pri" icon="archive-restore" onClick={() => (useHr.setState({ bringBack: person.id }), onClose(), go("addperson"))}>
+                  {t("add.bringBack")}
+                </Btn>
+              ) : (
+                <Btn icon="door-open" onClick={() => (useHr.setState({ leaving: person.id }), onClose(), go("leaving"))}>
+                  {t("leaving.title")}
+                </Btn>
+              )}
+            </Btns>
+          </>
         ) : access === null || access.state === "none" ? (
           <>
             {why !== null && access?.why !== "NO_ACCOUNT" && <p className="pd-x-p pd-x-p--muted">{t(why)}</p>}
@@ -286,7 +301,7 @@ function SignInSheet({ person, onClose, onChanged }: { person: HrPerson; onClose
             </Btns>
           </>
         )}
-        {!confirming && person.status !== "left" && (
+        {!confirming && person.status !== "left" && access?.state !== "ended" && (
           <Btns layout="end">
             <Btn icon="door-open" onClick={() => (useHr.setState({ leaving: person.id }), onClose(), go("leaving"))}>
               {t("leaving.title")}

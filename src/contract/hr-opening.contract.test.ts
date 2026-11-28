@@ -81,6 +81,9 @@ describe.skipIf(why !== null)(`import steps 2 and 3, on the real routes${why ===
         expect(carl.after).toBe(12500);
         expect(carl.before).toBeGreaterThan(12500);
         expect(await mine("leave_lots", co.carl)).toEqual([]);
+        // The screen sends no year: the engine writes the go-live day's (S38 a).
+        const run = (await stand.rows("period_runs")).find((r) => String(r["id"]) === out.value.runId)!;
+        expect([run["kind"], Number(run["year"])]).toEqual(["opening", 2026]);
       });
 
       it("brings balances and agreed leave over in one run, asking and telling nobody (D26, P2a-F33)", async () => {

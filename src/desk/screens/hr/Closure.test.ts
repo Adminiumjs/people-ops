@@ -40,6 +40,13 @@ describe("a company closure", () => {
     ]);
   });
 
+  it("keeps a closure laid around a public holiday whole, and splits one with a free day in it", () => {
+    const row = (id: number, day: string, name: string, kind: string) => ({ id, location_id: 7, day, name, kind });
+    const around = [row(1, "2026-12-24", "Christmas", "company"), row(2, "2026-12-25", "Christmas Day", "holiday"), row(3, "2026-12-26", "Christmas", "company"), row(4, "2026-12-28", "Boxing Day", "holiday"), row(5, "2026-12-29", "Christmas", "company")];
+    expect(closuresOf(around).map((c) => [c.first, c.last, c.ids.length])).toEqual([["2026-12-24", "2026-12-26", 2], ["2026-12-29", "2026-12-29", 1]]);
+    expect(closuresOf([...around, row(6, "2026-12-27", "Christmas", "company")]).map((c) => [c.first, c.last, c.ids.length])).toEqual([["2026-12-24", "2026-12-29", 4]]);
+  });
+
   it("books everyone with enough, and a short person only when HR lends to them (R4)", () => {
     const lines = [
       line("1", { year: 2026, units: 3000, shortBy: 0, nextYear: null, days: [{ day: "2026-12-29", part: "am", units: 500, name: "Closure" }] }),

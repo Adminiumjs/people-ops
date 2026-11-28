@@ -20,13 +20,14 @@ import { isApiError, type Id, type Row } from "../wire.ts";
 // ── the people door ─────────────────────────────────────────────────────────
 
 /** Where a person's account stands, as the door reads it. `none`: no account yet. `sample`: a sample person, whom the door never invites, links or stops (S27 a). */
-export type AccessState = "none" | "invited" | "active" | "suspended" | "sample";
+/** `ended`: a leaving ended their access and the row names no account now; Bring back is the way in again (S38 c). */
+export type AccessState = "none" | "invited" | "active" | "suspended" | "sample" | "ended";
 
 export interface PersonAccess {
   /** The `employees` row's key. */
   row: string;
   state: AccessState;
-  /** The sign-in name, for someone with no company mailbox; null when they sign in by address. */
+  /** The sign-in name, for someone with no company mailbox; null when they sign in by address. For `ended`, the one their last account had. */
   signInName: string | null;
   /** Whether a link or slip handed out is still waiting to be used. */
   linkLive: boolean;

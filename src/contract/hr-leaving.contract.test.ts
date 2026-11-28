@@ -21,7 +21,8 @@ import { stageOf } from "../desk/screens/hr/leaving/model.ts";
 import { announce, closeCase, liveStatement, postLeaving, readLeaving, saveCase, startLeavingList, undoLeaving } from "../desk/screens/hr/leaving/reads.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
-import { ENGINES, missing, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
+import { addDays, dayStartIn } from "../desk/time.ts";
+import { ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
 const why = missing();
@@ -103,8 +104,18 @@ describe.skipIf(why !== null)(`someone is leaving, on the real routes${why === n
         expect(day((await personRow(co.bob))["left_on"])).toBeNull();
       });
 
+      it("writes the run's year itself, the last day's, and refuses a wrong one (S38 a)", async () => {
+        const live = await liveStatement(hana, co.bob.employeeId, LAST);
+        if (!live.ok) throw new Error(JSON.stringify(live.refusal));
+        const run = (await stand.rows("period_runs")).find((r) => r["kind"] === "leaver" && String(r["id"]) === live.value.runId);
+        expect(Number(run!["year"])).toBe(2026);
+        const wrong = await hrOf(hana).runs.preview({ kind: "leaver", year: 2027, scope: { employee_id: co.bob.employeeId }, input: { last_day: LAST } });
+        expect(wrong.ok).toBe(false);
+        if (!wrong.ok) expect(wrong.refusal.status).toBe(422);
+      });
+
       it("refuses to post a leaving nobody has announced (S33)", async () => {
-        const preview = await hrOf(hana).runs.preview({ kind: "leaver", year: 2026, scope: { employee_id: co.bob.employeeId }, input: { last_day: LAST } });
+        const preview = await hrOf(hana).runs.preview({ kind: "leaver", scope: { employee_id: co.bob.employeeId }, input: { last_day: LAST } });
         if (!preview.ok) throw new Error(JSON.stringify(preview.refusal));
         const out = await hrOf(hana).runs.apply(preview.value.run.id);
         expect(out.ok).toBe(false);
@@ -138,6 +149,11 @@ describe.skipIf(why !== null)(`someone is leaving, on the real routes${why === n
         await new Promise((done) => setTimeout(done, 35_000));
         expect((await co.bob.caller.get(stand.data("leave_requests"))).status).toBe(200);
         expect(String((await personRow(co.bob))["user_id"] ?? "")).toBe(co.bob.userId);
+        // The instant it ends is the engine's: the end of the last day in Sheffield, what the screen says (S38 d).
+        // Only a console user reads it; HR's screens never reach the users route.
+        const user = ok(await stand.staff.get<{ accessEndsAt: number | null }>(`/api/v1/users/${co.bob.userId}`));
+        expect(user.accessEndsAt).toBe(dayStartIn(addDays(LAST, 1), "Europe/London"));
+        expect([403, 404]).toContain((await co.hana.caller.get(`/api/v1/users/${co.bob.userId}`)).status);
       });
 
       it("refuses a second leaving for someone who has left", async () => {
@@ -172,9 +188,9 @@ describe.skipIf(why !== null)(`someone is leaving, on the real routes${why === n
         // At once his account reads as stopped; the job then takes his roles and ends the link to his row.
         expect((await co.bob.caller.get(stand.data("leave_requests"))).status).toBe(401);
         await until(async () => ((await personRow(co.bob))["user_id"] === null ? true : undefined), "the access-end job to end Bob's link", 180_000);
-        // His row names no account now: the link to it is over.
+        // His row names no account now: the link to it is over, and the door says so, with the name he signed in with (S38 c).
         const [access] = await hrOf(hana).access([co.bob.employeeId]);
-        expect(access!.state).toBe("none");
+        expect(access).toMatchObject({ state: "ended", why: "ACCESS_ENDED", signInName: `bob-${engine}`, mayIssue: false, linkLive: false });
         const read = (await readLeaving(hana, co.bob.employeeId))!;
         expect(stageOf(read.current, read.applied, "2026-11-20")).toBe("over");
         const closed = await closeCase(hana, read);
@@ -185,7 +201,9 @@ describe.skipIf(why !== null)(`someone is leaving, on the real routes${why === n
         const people = await readPeople(hana);
         const back = pastMatches(people.people, "bob")[0]!;
         expect(back.id).toBe(co.bob.employeeId);
-        const out = await addPerson(hana, { ...EMPTY_PERSON, first: "Bob", last: "Real", noMailbox: true, signInName: `bob-${engine}`, start: "2027-01-04", positionId: String(people.org.positions[0]!.id), locationId: String(back.locationId), patternId: String(people.org.patterns[0]!.id) }, people.org, "2026-11-20", back.id);
+        // Bring back fills the sign-in name from the door's answer, not a guess.
+        expect(back.access?.signInName).toBe(`bob-${engine}`);
+        const out = await addPerson(hana, { ...EMPTY_PERSON, first: "Bob", last: "Real", noMailbox: true, signInName: back.access!.signInName!, start: "2027-01-04", positionId: String(people.org.positions[0]!.id), locationId: String(back.locationId), patternId: String(people.org.patterns[0]!.id) }, people.org, "2026-11-20", back.id);
         if (!out.ok) throw new Error(JSON.stringify(out));
         expect(out.invite).toMatchObject({ outcome: "invited", userId: co.bob.userId });
         const rows: Row[] = (await stand.rows("employees")).filter((e) => String(e["name"]) === "Bob Real");

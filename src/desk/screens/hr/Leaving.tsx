@@ -382,6 +382,7 @@ function LeavingCase({ id }: { id: string }) {
         </Card>
       )}
       {!quiet && r.access?.state === "suspended" && stage !== "closed" && <Banner tone="neutral" icon="log-out">{t("leaving.off.already", { first })}</Banner>}
+      {!quiet && r.access?.state === "ended" && <Banner tone="neutral" icon="log-out">{t("leaving.off.ended", { first })}</Banner>}
     </>
   );
 

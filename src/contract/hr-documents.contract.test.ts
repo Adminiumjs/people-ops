@@ -79,18 +79,15 @@ describe.skipIf(why !== null)(`company documents on the real routes${why === nul
         expect(read.notAsked[String(timeOff.id)]!.sort()).toEqual([...read.audience].sort());
       });
 
-      it.fails("lets HR who is also an employee ask a colleague to read a policy (lane A: a create is judged by the update reach)", async () => {
+      it("lets HR who is also an employee ask a colleague to read a policy (S35: the widest reach of their roles)", async () => {
         expect(hana.who().roles).toEqual(expect.arrayContaining(["employee", "hr"]));
         const asked = await askToRead(hana, timeOff.latest!.id, [co.bob.employeeId]);
         expect(asked).toEqual({ ok: true, value: { asked: 1, refused: 0 } });
       });
 
       it("publishes version 4 of the Time off policy with its file, and asks everyone at work to read it (D33)", async () => {
-        // HR alone, so the receipts for colleagues are hers to make (the pin above).
-        const roles = ok(await stand.staff.get<{ roles: { id: string; name: string }[] }>("/api/v1/roles")).roles;
-        ok(await stand.staff.put(`/api/v1/users/${co.hana.userId}/roles`, { roleIds: [roles.find((r) => /^hr$/i.test(r.name))!.id] }));
-        hana = (await deskOf(co.hana.caller)).desk;
-        expect(hana.who().roles).toEqual(["hr"]);
+        // As the door made her: HR and an employee (S35), so the receipts for colleagues are hers to make.
+        expect(hana.who().roles).toEqual(expect.arrayContaining(["employee", "hr"]));
         const read = await readHandbook(hana, today);
         const out = await publishVersion(hana, read, { policy: String(timeOff.id), title: "", summary: "  Booking for 2027 opens on 1 December  ", file: pdf("time-off-v4.pdf") });
         expect(out).toMatchObject({ ok: true, version: 4, asked: AT_WORK.length, notAsked: 0 });
