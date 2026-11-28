@@ -136,9 +136,9 @@ export const OVERVIEW_LAYOUT = {
       highlight: "none",
       binding: figures("by-team", "categorical"),
     }, { subtitle: "Annual leave taken this year, days. A team under 5 people is not shown", empty: "No team of 5 or more yet" }),
-    // Columns, not ranking bars: the ranking card loses its labels and figures right to left (Found 49).
-    card("where", "chart-bar", [8, 13, 4, 6], "Where people are", {
-      highlight: "none",
+    card("where", "chart-ranking-bars", [8, 13, 4, 6], "Where people are", {
+      n: 8,
+      metricFormat: "plain",
       href: "@staff/people",
       binding: query("employees", { shape: "categorical", groupBy: ["location_id"], groupLabel: "location_id.name", aggregations: [count("people")], filters: [ON_THE_BOOKS], limit: 8 }),
     }, { subtitle: "People on the books, by location", empty: "No people yet" }),
@@ -148,7 +148,7 @@ export const OVERVIEW_LAYOUT = {
       highlight: "none",
       href: "@staff/setup/close-year",
       binding: figures("closing", "categorical"),
-    }, { subtitle: "What happens to unused days, as things stand. Preview it in the desk", empty: "No year to close yet" }),
+    }, { subtitle: "What happens to unused days, as things stand. A reason HR records at the close can carry days that would lapse", empty: "No year to close yet" }),
     card("policy-unread", "kpi-stat-card", [4, 19, 4, 3], "Policies not read yet", {
       ...COUNT,
       iconName: "clipboard-check",

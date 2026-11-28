@@ -54,14 +54,6 @@ describe.skipIf(why !== null)(`the Overview${why === null ? "" : ` — skipped: 
       let co: Company;
       let pageId: string;
       let cards: Card[];
-      let confidentialBinding: Binding;
-      const tableId = async (name: string) => {
-        const schema = ok(await stand.staff.get<{ model: { tables: { id: string; name: string }[] } }>(`/api/v1/connections/${stand.connectionId}/schema`));
-        const found = schema.model.tables.find((t) => t.name === name);
-        if (found === undefined) throw new Error(`no table ${name}`);
-        return found.id;
-      };
-
       const card = (id: string) => {
         const found = cards.find((c) => c.i === id);
         if (found === undefined) throw new Error(`no card "${id}" on the stored page`);
@@ -113,18 +105,15 @@ describe.skipIf(why !== null)(`the Overview${why === null ? "" : ` — skipped: 
           waiting: 19,
           changes: 1,
           pending: 66.5,
-          // PINNED (Found 43): the sample keeps Callum's last day on his leaving case, not on `employees.left_on`, the one
-          // column the figures read. The comp: 46 active, 1 leaving.
-          active: 47,
-          leaving: 0,
-          // PINNED (Found 44): no sample person holds an account, so none is HR, and Tom's second step (LR-1443) falls to
-          // the ladder. The comp: 17 at a manager, 1 at HR. On a company with HR people the line is right (`at HR` below).
-          "at-a-manager": 18,
-          "at-hr": 0,
-          // PINNED (Found 45): the figures count today's afternoon (Elif's) as taken; the leave core says the morning of
-          // today is taken and its afternoon still ahead (`dayStanding`). The comp: 887 taken, 51.5 booked.
-          taken: 887.5,
-          booked: 51,
+          // Callum's last day is on his row (`left_on`, Fri 27 Nov), so he is counted leaving, not active (Found 43).
+          active: 46,
+          leaving: 1,
+          // Who decides is read from the people rows, not accounts: Tom's second step (LR-1443) waits at HR (Found 44).
+          "at-a-manager": 17,
+          "at-hr": 1,
+          // Today's morning is taken and its afternoon booked, the leave core's one rule: Elif's afternoon (Found 45).
+          taken: 887,
+          booked: 51.5,
         });
       });
 
@@ -138,9 +127,9 @@ describe.skipIf(why !== null)(`the Overview${why === null ? "" : ` — skipped: 
 
       it("shows annual leave taken by month, November so far (P5 row 3)", async () => {
         const months = await answer("months");
-        // PINNED (Found 45): November is 14.5 in the comp; the figures count today's afternoon too.
-        expect((months.points ?? []).map((p) => num(p.v))).toEqual([81.5, 92, 92, 83, 81, 99.5, 91.5, 77.5, 96, 78.5, 15]);
-        expect(num(months.total)).toBe(887.5);
+        // November so far is 14.5: today's afternoon is booked, not taken (Found 45).
+        expect((months.points ?? []).map((p) => num(p.v))).toEqual([81.5, 92, 92, 83, 81, 99.5, 91.5, 77.5, 96, 78.5, 14.5]);
+        expect(num(months.total)).toBe(887);
         expect(String(months.current).slice(0, 7)).toBe("2026-11");
       });
 
@@ -148,8 +137,8 @@ describe.skipIf(why !== null)(`the Overview${why === null ? "" : ` — skipped: 
         const reply = await asked(stand.staff, "by-team");
         expect(reply.status).toBe(200);
         const teams = reply.body.result;
-        // PINNED (Found 45): Workshop is 307.5 in the comp (Elif's afternoon today counted as taken).
-        expect((teams.items ?? []).map((t) => [t.label, num(t.value), t.values?.people]).sort()).toEqual([["Design", 253.5, 13], ["Operations", 223, 12], ["Workshop", 308, 17]]);
+        // Workshop is 307.5: Elif's afternoon today is booked (Found 45).
+        expect((teams.items ?? []).map((t) => [t.label, num(t.value), t.values?.people]).sort()).toEqual([["Design", 253.5, 13], ["Operations", 223, 12], ["Workshop", 307.5, 17]]);
         // The order is the teams' own (their keys), never their figures.
         const keys = (teams.items ?? []).map((t) => t.key);
         const byKey = (a: string, b: string) => (/^\d+$/.test(a) && /^\d+$/.test(b) ? Number(a) - Number(b) : a < b ? -1 : a > b ? 1 : 0);
@@ -159,55 +148,52 @@ describe.skipIf(why !== null)(`the Overview${why === null ? "" : ` — skipped: 
         const body = JSON.stringify(reply.body);
         expect(body).not.toMatch(/"Finance"[^}]*"value"/);
         expect(body).not.toMatch(/"People"[^}]*"value"/);
-        expect(num(teams.total)).toBe(784.5);
+        expect(num(teams.total)).toBe(784);
       });
 
       it("shows the year's close as things stand, writing no run (P5 row 4)", async () => {
         const runs = (await stand.rows("period_runs")).length;
         const closing = byLabel((await answer("closing")).items ?? []);
-        // PINNED (Found 43, 46): the comp's close is 32 · 8 · 2 · 3 over 45 people. The figures hold Callum (no `left_on`), so
-        // 46, and 6 without a notice the gate accepts where the sample proves all but Maya's and Gethin's.
-        expect(closing).toEqual({ carries: 31, wouldLapse: 6, noNotice: 6, away: 3 });
+        // 45 people, Callum left to his leaving run (Found 43); Maya and Gethin have no notice that counts (Found 46).
+        // DEPARTURE E-D92 (S42): the comp's close is 32 · 8 · 2 · 3. Lotte's and Sibel's days carry only once HR records
+        // their reasons in the close run; this projection runs with none, so they would lapse, and the card says a
+        // reason HR records can carry them.
+        expect(closing).toEqual({ carries: 30, wouldLapse: 10, noNotice: 2, away: 3 });
         expect((await stand.rows("period_runs")).length).toBe(runs);
       });
 
-      it("lists what needs HR, with no type, no sickness and no confidential line the stored page could bind (P5 row 2)", async () => {
+      it("lists what needs HR, with no type and no sickness, the confidential count to its holder (P5 row 2, P5-F8)", async () => {
         const needs = await answer("needs-you");
         const rows = needs.rows ?? [];
-        // PINNED (Found 43, 44): the comp also has LR-1443 at HR and Callum's last day.
-        expect(rows.map((r) => r["kind"])).toEqual(["contested", "notices", "starts"]);
+        expect(rows.map((r) => r["kind"])).toEqual(["at-hr", "contested", "notices", "starts", "last-day", "confidential"]);
+        expect(rows.find((r) => r["kind"] === "at-hr")).toMatchObject({ name: "Tom", days: 10, step: 2 });
         const contested = rows.find((r) => r["kind"] === "contested")!;
         expect([contested["asking"], contested["places"], contested["closes_on"], (contested["department"] as { label?: string } | null)?.label]).toEqual([10, 2, "2026-11-20", "Workshop"]);
         const notices = rows.find((r) => r["kind"] === "notices")!;
-        // PINNED (Found 46): the comp says due by Thu 31 Dec and 1 bounced (Gethin's mail, `failed` in the sample's outbox);
-        // the figures give the notice's own send-by day and see no bounce.
-        expect([notices["due"], notices["due_by"], notices["bounced"]]).toEqual([1, "2026-10-02", 0]);
+        // Gethin's mail failed, so his notice counts as bounced (Found 46).
+        // DEPARTURE E-D93 (S42): the comp says Maya's notice is due by Thu 31 Dec; the engine gives 2 Oct 2026, 31 Dec
+        // less 90 days, the last day it could go in good time under the Germany preset.
+        expect([notices["due"], notices["due_by"], notices["bounced"]]).toEqual([1, "2026-10-02", 1]);
         const starts = rows.find((r) => r["kind"] === "starts")!;
         expect([starts["name"], starts["day"]]).toEqual(["Noa", "2026-11-23"]);
+        // Callum's last day, now on his row (Found 43).
+        expect(rows.find((r) => r["kind"] === "last-day")).toMatchObject({ name: "Callum", day: "2026-11-27" });
         expect(JSON.stringify(rows)).not.toMatch(/sick|annual|parental|medical|right-to-work/i);
-        // A sample person's line is never one to act on: the badge counts the contested days and the notices.
-        expect(needs.badge).toBe(2);
-        // PINNED (Found 47): the install binds a card's `source`, not `leave.confidential.table`, so the stored page names
-        // the table by its short name and the owner's count never comes.
-        expect(card("needs-you").config.binding.leave?.confidential?.table).toBe(CONFIDENTIAL.table);
-        expect(rows.map((r) => r["kind"])).not.toContain("confidential");
-      });
-
-      it("counts the confidential documents falling due for their holder alone, once the table is bound (P5-F8, S39)", async () => {
+        // The install binds the confidential table to the install's own table (Found 47), so the owner, who holds its
+        // read, gets the count: DOC-059 expires Fri 22 Jan 2027, within 90 days of Tue 17 Nov, a bare count, no name or kind.
         const binding = card("needs-you").config.binding;
-        const bound = { ...binding, leave: { ...binding.leave, confidential: { ...CONFIDENTIAL, table: await tableId(`${PREFIX}${CONFIDENTIAL.table}`) } } };
-        const reply = await asked(stand.staff, "needs-you", bound);
-        expect(reply.status, JSON.stringify(reply.body).slice(0, 400)).toBe(200);
-        // DOC-059 expires Fri 22 Jan 2027: within 90 days of Tue 17 Nov, as a bare count with no name or kind.
-        expect((reply.body.result.rows ?? []).find((r) => r["kind"] === "confidential")).toEqual({ kind: "confidential", count: 1, within: CONFIDENTIAL.days });
-        expect(reply.body.result.badge).toBe(3);
-        confidentialBinding = bound;
+        expect(binding.leave?.confidential?.table).toMatch(new RegExp(`^(\\w+\\.)?${PREFIX}${CONFIDENTIAL.table}$`));
+        expect(rows.find((r) => r["kind"] === "confidential")).toEqual({ kind: "confidential", count: 1, within: CONFIDENTIAL.days });
+        expect(needs.badge).toBe(3);
       });
 
       it("counts where people are, the policies read and the checklists open from the app's own tables", async () => {
+        // Ranking bars, which keep their labels and figures right to left since the engine's fix (Found 49).
+        expect(card("where").widget).toBe("chart-ranking-bars");
         expect(byLabel((await answer("where")).items ?? [])).toEqual({ Sheffield: 34, Hamburg: 10, "Remote (England)": 4 });
         expect(await value("policy-unread")).toBe(9);
-        expect(await value("notices-unseen")).toBe(14);
+        // 9 sent and never seen, and Gethin's, which failed.
+        expect(await value("notices-unseen")).toBe(10);
         const lists = (await answer("checklists")).rows ?? [];
         expect(lists.length).toBeGreaterThan(0);
         expect(lists.every((r) => num(r["open"]) > 0 && typeof r["person"] === "string")).toBe(true);
@@ -230,12 +216,11 @@ describe.skipIf(why !== null)(`the Overview${why === null ? "" : ` — skipped: 
         }
         expect(await value("people", co.rex.caller)).toBe(await value("people"));
         // Rex holds no confidential read: his "Needs you" has no such line, and says nothing of it.
-        const his = await asked(co.rex.caller, "needs-you", confidentialBinding);
+        const his = await asked(co.rex.caller, "needs-you");
         expect(his.status).toBe(200);
         expect((his.body.result.rows ?? []).map((r) => r["kind"])).not.toContain("confidential");
-        // PINNED (Found 44): with HR people on the books every waiting sample request is counted at HR, since a sample
-        // manager holds no account and so is never "here" to decide. Tom's second step is among them.
-        expect([await value("at-a-manager", co.rex.caller), await value("at-hr", co.rex.caller)]).toEqual([0, 18]);
+        // With HR accounts on the books the split is still the people rows' (Found 44): Tom's second step alone is at HR.
+        expect([await value("at-a-manager", co.rex.caller), await value("at-hr", co.rex.caller)]).toEqual([17, 1]);
         expect((his.body.result.rows ?? []).find((r) => r["kind"] === "at-hr" && r["name"] === "Tom")).toMatchObject({ days: 10, step: 2 });
 
         // Plain HR is screens-only: the console sends her to the desk, and the figures are not hers to read here.

@@ -5986,7 +5986,7 @@
             },
             {
               "i": "where",
-              "widget": "chart-bar",
+              "widget": "chart-ranking-bars",
               "x": 8,
               "y": 13,
               "w": 4,
@@ -6002,7 +6002,8 @@
                   "titleKey": "No people yet",
                   "titles": {}
                 },
-                "highlight": "none",
+                "n": 8,
+                "metricFormat": "plain",
                 "href": "@staff/people",
                 "binding": {
                   "kind": "table-query",
@@ -6052,7 +6053,7 @@
                 "titles": {
                   "en-US": "Closing this year"
                 },
-                "subtitle": "What happens to unused days, as things stand. Preview it in the desk",
+                "subtitle": "What happens to unused days, as things stand. A reason HR records at the close can carry days that would lapse",
                 "subtitles": {},
                 "emptyState": {
                   "titleKey": "No year to close yet",
