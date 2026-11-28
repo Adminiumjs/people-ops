@@ -125,7 +125,7 @@ function Records({ t }: { t: ReturnType<typeof useDeskT> }) {
   if (read.state === "failed" || !read.value.ok)
     return (
       <Card icon="scroll-text" iconTone="neutral" title={t("settings.records")}>
-        <P>{t("settings.recordsCant")}</P>
+        <P>{t(read.state === "ready" && !read.value.ok && read.value.refusal.code === "DEMO_READ_ONLY" ? "settings.recordsDemo" : "settings.recordsCant")}</P>
       </Card>
     );
   const s = read.value.value;
