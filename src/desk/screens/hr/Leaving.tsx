@@ -19,7 +19,7 @@ import { useFmt, useZone } from "../../format.ts";
 import { useDeskT, type DeskT } from "../../i18n/index.ts";
 import { go, say, toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
-import { Latin, Skeleton } from "../../ui.tsx";
+import { DateFig, Latin, Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Empty, Field, KV, P, Page, Pill, Ring, Row, Rows, Seg } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
 import { firstOf } from "./checklists/model.ts";
@@ -197,8 +197,8 @@ function LeavingCase({ id }: { id: string }) {
         {lastDay !== null && (
           <KV
             items={[
-              [t("leaving.lastDay"), fmt.date(lastDay), true],
-              [t("leaving.accessEnds"), quiet ? t("leaving.atOnce") : t("leaving.endOfDay", { day: fmt.day(lastDay) }), true],
+              [t("leaving.lastDay"), <DateFig key="d">{fmt.date(lastDay)}</DateFig>],
+              [t("leaving.accessEnds"), quiet ? t("leaving.atOnce") : <DateFig key="a">{t("leaving.endOfDay", { day: fmt.day(lastDay) })}</DateFig>],
             ]}
           />
         )}
@@ -299,8 +299,8 @@ function LeavingCase({ id }: { id: string }) {
 
       {posted !== null && (stage === "applied" || stage === "over") && (
         <Card title={t("leaving.posted.title")} icon="circle-check" iconTone="pos" sub={posted.appliedAt === null ? undefined : t("leaving.st.posted", { when: fmt.dayTime(posted.appliedAt) })}>
-          <P>{t("leaving.posted.body", { day: fmt.day(lastDay) })}</P>
-          <P kind="small">{t("leaving.undo.sub")}</P>
+          <P>{t(posted.quiet ? "leaving.posted.quietBody" : "leaving.posted.body", { day: fmt.day(lastDay) })}</P>
+          <P kind="small">{t(posted.quiet ? "leaving.undo.quietSub" : "leaving.undo.sub")}</P>
           <Btns layout="end">
             <Btn kind="danger" icon="undo-2" busy={busy} onClick={undo}>
               {t("leaving.undo")}
@@ -331,7 +331,7 @@ function LeavingCase({ id }: { id: string }) {
                   <Row key={req.id} compact icon="calendar-x" iconTone="neutral" title={<span dir="auto">{req.first === req.last ? fmt.day(req.first) : `${fmt.day(req.first)} – ${fmt.day(req.last)}`}</span>} meta={t(statusKey(req.status))} chips={<Pill tone="neutral">{t(REQUEST_TO_KEY[req.to])}</Pill>} />
                 ))}
               </Rows>
-              <P kind="small">{t("leaving.open.told", { first })}</P>
+              <P kind="small">{t(posted === null ? "leaving.open.told" : "leaving.open.toldPosted", { first })}</P>
             </>
           )}
         </Card>

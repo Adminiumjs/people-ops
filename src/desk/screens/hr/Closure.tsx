@@ -19,7 +19,7 @@ import { useFmt, useZone } from "../../format.ts";
 import { useDeskT } from "../../i18n/index.ts";
 import { say, toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
-import { Latin, Skeleton } from "../../ui.tsx";
+import { DateFig, Latin, Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Empty, Field, KV, P, Page, Pill, Row, Rows, Seg } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
 import { UNDO_KEY } from "./close/model.ts";
@@ -153,8 +153,8 @@ export function Closure() {
         {f.first !== "" && f.last !== "" && !problems.includes("order") && (
           <KV
             items={[
-              [t("closure.first"), fmt.day(f.first), true],
-              [t("closure.last"), fmt.day(f.last), true],
+              [t("closure.first"), <DateFig key="f">{fmt.day(f.first)}</DateFig>],
+              [t("closure.last"), <DateFig key="l">{fmt.day(f.last)}</DateFig>],
               [t("closure.newDays"), String(adding.length), true],
             ]}
           />
