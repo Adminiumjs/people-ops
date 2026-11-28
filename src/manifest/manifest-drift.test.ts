@@ -113,6 +113,16 @@ describe("the outbox", () => {
     expect(template?.locales["en-US"]?.subject).toBe("Your time off has been updated");
   });
 
+  it("tells of a report's end as of the report: in plain words that name no sickness (S22 b)", () => {
+    expect(manifest.outbox.kinds["leave-sick-ended"]).toBe("hr-leave-sick-ended");
+    expect(manifest.outbox.classes["leave-sick-ended"]).toBe("service");
+    for (const kind of ["leave-sick-reported", "leave-sick-ended"]) {
+      const template = manifest.emailTemplates.find((t) => t.key === `hr-${kind}`) as unknown as { name: Record<string, string>; locales: Record<string, { subject: string; blocks: { data: { paras: string[] } }[] }> };
+      const words = [template.name["en-US"], template.locales["en-US"]!.subject, ...template.locales["en-US"]!.blocks.flatMap((b) => b.data.paras)].join(" ");
+      expect(words, kind).not.toMatch(/\b(sick|ill|illness|unwell|doctor|certificate|medical)\b/i);
+    }
+  });
+
   it("has a template for every kind, and a kind for every template", () => {
     expect(manifest.emailTemplates.map((t) => t.key).sort()).toEqual(Object.values(manifest.outbox.kinds).sort());
   });

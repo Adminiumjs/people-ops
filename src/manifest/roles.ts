@@ -4,7 +4,8 @@
  *   starter       before the first day: their own rows, checklist and documents,
  *                 and the company handbook. Nothing about a colleague (AP-9).
  *   employee      from day one: their own rows, the directory, the company's rules.
- *   manager       follows from having direct reports: their employment and terms.
+ *   manager       follows from having direct reports: their employment and terms,
+ *                 and the teams' absence limits and blocked periods (S31).
  *                 Team leave comes through the `leave` door, never a table read.
  *   hr            every record by name, except confidential documents.
  *   confidential  only `roles.manage` gives it: confidential documents.
@@ -46,6 +47,8 @@ if (KEPT_REFS.length !== LEAVE_KEPT_KEYS.length) throw new Error("the kept table
 export const OWN_LEAVE = ["leave_requests", "request_notes", "request_events", "leave_days", "leave_day_lots", "leave_lots", "leave_entries", "leave_balances", "notices", "expiry_notices"];
 /** The company's rules: a fact about the company, never about a person. */
 const COMPANY_RULES = ["work_patterns", "pattern_days", "policy_groups", "leave_types", "leave_policies", "days", "calendar_years"];
+/** A team's rules, also a fact about the company: the manager reads them whole, HR keeps them. */
+export const TEAM_RULES = ["absence_limits", "blocked_days"];
 const SETTINGS_READS = ["id", "company_name", "help_line", "default_language"];
 /** The company handbook: every policy, and each version once it is published. A fact about the company, so a starter reads it too (S25). */
 const HANDBOOK_READS = reads("handbook", "handbook_versions");
@@ -149,7 +152,9 @@ export const ROLES = [
     name: "Manager",
     screensOnly: true,
     followsFrom: { table: "employees", column: "manager_user_id", while: { column: "listed", in: [true] } },
-    permissions: ["app:@:staff", ...grant("employment", "read", "read_pii"), ...grant("employment_terms", "read")],
+    // A team's limits and blocked periods are company facts with no person in them, read whole as the company's rules
+    // are (S31: Contested days and the card's limit lines need them). The engine has no reach "my reports' teams".
+    permissions: ["app:@:staff", ...grant("employment", "read", "read_pii"), ...grant("employment_terms", "read"), ...reads(...TEAM_RULES)],
     limits: {
       // By the column, so a role that has gone stale reaches nobody.
       employment: { rows: { read: { reach: "own", via: "employee_id", by: "manager_user_id" } } },

@@ -13,6 +13,7 @@ const WORDS: Record<Kind, { name: string; subject: string; body: string }> = {
   "leave-cancelled": { name: "Time off cancelled", subject: "A time off request was cancelled", body: "A time off request you were told about has been cancelled. Open People to see it." },
   "leave-withdrawn": { name: "Time off withdrawn", subject: "Approved time off was withdrawn", body: "Approved time off has been withdrawn. Open People to see why." },
   "leave-sick-reported": { name: "Someone is away", subject: "Someone on your team is away today", body: "Someone on your team is away. Open People to see who." },
+  "leave-sick-ended": { name: "Absence ended", subject: "An absence on your team has an end date", body: "An absence on your team now has its last day. Open People to see who and when." },
   "leave-recorded": { name: "Absence recorded", subject: "An absence was recorded", body: "An absence has been recorded. Open People to see it." },
   "leave-returned": { name: "Days returned", subject: "Your days have been given back", body: "Days have been given back to your balance. Open People to see them." },
   "leave-expiry": { name: "Days you have left", subject: "About the days you have left", body: "There is a notice about the days you have left. Open People to read it." },
