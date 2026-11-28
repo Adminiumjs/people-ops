@@ -3,9 +3,10 @@
  *
  * The departments with their lead, their people and their positions, and
  * each department's positions with who holds them. HR adds and renames both,
- * and removes them where HR's role holds the delete (none today, Found 30): a
+ * and removes them where HR's role holds the delete (Found 30): a
  * position anyone holds is never removed, nor a department with a position
- * left in it (the card says why instead). A department's
+ * left in it (the card says why instead); one the engine still finds named
+ * (a blocked period, a limit) is refused, and the toast says it stays. A department's
  * lead is offered first as the manager of everyone added to it (Add a person).
  */
 import { useEffect, useId, useState } from "react";
@@ -46,7 +47,7 @@ function OrgBody({ r, onChanged }: { r: OrgRead; onChanged: () => void }) {
   const removeDept = (d: OrgDepartment) =>
     void run(async (door) => {
       const out = await removeDepartment(door, d);
-      if (!out.ok) return toast(out.refusal.message, "danger");
+      if (!out.ok) return toast(out.refusal.status === 409 ? t("org.inUse") : out.refusal.message, "danger");
       toast(t("org.removed", { name: d.name }));
       onChanged();
     });
@@ -151,7 +152,7 @@ function PositionsCard({ d, busy, onChanged, onRemoveDept }: { d: OrgDepartment;
   const t = useDeskT();
   const { door } = useEnv();
   const { run } = useRun();
-  // Remove shows only where HR's role holds the delete (Found 30: the manifest holds none on either table today).
+  // Remove shows only where HR's role holds the delete (Found 30: lane D's grant on both tables).
   const deletes = { positions: door.who().can("positions", "delete"), departments: door.who().can("departments", "delete") };
   const [name, setName] = useState("");
   const [tried, setTried] = useState(false);
@@ -185,7 +186,7 @@ function PositionsCard({ d, busy, onChanged, onRemoveDept }: { d: OrgDepartment;
   const remove = (p: OrgPosition) =>
     void run(async (door) => {
       const out = await removePosition(door, p.id);
-      if (!out.ok) return toast(out.refusal.message, "danger");
+      if (!out.ok) return toast(out.refusal.status === 409 ? t("org.inUse") : out.refusal.message, "danger");
       toast(t("org.removed", { name: p.name }));
       onChanged();
     });

@@ -198,9 +198,8 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect(await has("positions", position["id"])).toBe(true);
       }, 120_000);
 
-      // FOUND (for lane A): on SQLite a date column takes any text. Postgres and MySQL refuse it; S27 (c) closed only
-      // the empty one. Turns plain when the write path checks a date as a date on every engine.
-      (engine === "sqlite" ? it.fails : it)("refuses a go-live day that is not a date", async () => {
+      // S43 b (lane A's `33d58d627`): a date column refuses text that is no date on every engine, SQLite included.
+      it("refuses a go-live day that is not a date", async () => {
         const settings = (await stand.rows("settings"))[0]!;
         const setting = `${stand.data("settings")}/${String(settings["id"])}`;
         expect([400, 422]).toContain((await co.hana.caller.patch(setting, { values: { go_live: "the first of December" } })).status);

@@ -13,7 +13,7 @@
  * recount finds. Nobody but HR reads the holidays or writes a day.
  * Organisation (D47, P2b-F14): the sample's five departments and 46
  * positions; a department added with its lead and renamed, a position added
- * and renamed; removing either is pinned (Found 30); nobody else changes them.
+ * and renamed, then removed once nothing names them (Found 30, lane D's grant); nobody else changes them.
  * SOURCE engines; the meta store is the harness's SQLite.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -76,10 +76,8 @@ describe.skipIf(why !== null)(`places and days, with Holiday Calendars${why === 
         expect(daysOf(r.days, hamburg.id, 2026).filter((d) => d["kind"] === "company").map((d) => [day(d["day"]), d["source"]])).toEqual([["2026-10-31", "typed by HR"]]);
       });
 
-      // FOUND 34 (for lane D, S43 d): the sample's Hamburg stores region `hamburg`, a code of its own; Holiday Calendars
-      // ships Germany as one national set (no region), so Hamburg names no calendar and reads no official days. `gen.py`
-      // should write `region: null`. Turns plain with the sample.
-      it.fails("finds the sample's Hamburg naming the add-on's German calendar (S43 d)", async () => {
+      // Found 34 (S43 d): the sample's Hamburg names Germany's one national set (`region: null`, lane D's `83142fc`).
+      it("finds the sample's Hamburg naming the add-on's German calendar (S43 d)", async () => {
         const r = await readPlaces(hana);
         const hamburg = r.places.find((p) => p["name"] === "Hamburg")!;
         expect(namesASet(hamburg, setsOf(r.holidays!))).toBe(true);
@@ -188,13 +186,12 @@ describe.skipIf(why !== null)(`places and days, with Holiday Calendars${why === 
         kiln = (await readOrganisation(hana)).departments.find((d) => d.id === kiln.id)!;
         expect([kiln.name, kiln.positions.map((p) => [p.name, p.held])]).toEqual([`Kiln room ${engine}`, [["Kiln glazer", 0]]]);
         expect(mayRemoveDepartment(kiln)).toBe(false);
-        // HR's role holds no delete on either table today, so the screen offers no Remove (F-D66).
-        expect([hana.who().can("positions", "delete"), hana.who().can("departments", "delete")]).toEqual([false, false]);
+        // HR's role holds the delete on both (Found 30), so the screen offers Remove where nothing names the row (F-D66).
+        expect([hana.who().can("positions", "delete"), hana.who().can("departments", "delete")]).toEqual([true, true]);
       });
 
-      // FOUND 30 (for lane D): P2b-F14 rules "add, rename and remove", but HR's role holds no delete on `departments` or
-      // `positions` (`HR_NO_DELETE`), so an empty position or department can't be taken away. Turns plain with the grant.
-      it.fails("removes a position nobody holds, then its empty department (P2b-F14)", async () => {
+      // Found 30 (P2b-F14 "add, rename and remove"): HR deletes either once nothing names it (lane D's `2ea6b70`).
+      it("removes a position nobody holds, then its empty department, and keeps one still named (P2b-F14)", async () => {
         const made = await saveDepartment(hana, null, { id: null, name: `Spare ${engine}`, lead: co.hana.userId });
         if (made === null || !made.ok) throw new Error(JSON.stringify(made));
         let spare = (await readOrganisation(hana)).departments.find((d) => d.id === key(made.value.id))!;
@@ -204,6 +201,13 @@ describe.skipIf(why !== null)(`places and days, with Holiday Calendars${why === 
         spare = (await readOrganisation(hana)).departments.find((d) => d.id === spare.id)!;
         expect(mayRemoveDepartment(spare)).toBe(true);
         expect((await removeDepartment(hana, spare)).ok).toBe(true);
+        expect((await readOrganisation(hana)).departments.some((d) => d.id === spare.id)).toBe(false);
+        // A held position is refused by the engine, and stays.
+        const held = (await readOrganisation(hana)).departments.flatMap((d) => d.positions).find((p) => p.held > 0)!;
+        const refused = await removePosition(hana, held.id);
+        expect(refused.ok).toBe(false);
+        if (!refused.ok) expect(refused.refusal.status).toBe(409);
+        expect((await readOrganisation(hana)).departments.flatMap((d) => d.positions).some((p) => p.id === held.id)).toBe(true);
       });
 
       it("lets nobody but HR change the organisation", async () => {

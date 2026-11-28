@@ -48,4 +48,14 @@ export const org = group({
     "有人擔任的職位不能移除，仍有職位的部門也不能移除。",
     "لا يمكن إزالة منصب يشغله أحد، ولا قسم بقي فيه منصب.",
   ],
+  "org.inUse": [
+    "It's still in use (a person, a position, a blocked period or a limit names it), so it stays.",
+    "Es wird noch verwendet (eine Person, eine Position, ein gesperrter Zeitraum oder ein Limit verweist darauf) und bleibt deshalb.",
+    "Il est encore utilisé (une personne, un poste, une période bloquée ou une limite y renvoie) : il reste donc.",
+    "Stále se používá (odkazuje na něj osoba, pozice, blokované období nebo limit), takže zůstává.",
+    "Den er stadig i brug (en person, en stilling, en spærret periode eller en grænse henviser til den), så den bliver.",
+    "它仍在使用中（有人员、职位、封锁期或限额引用它），因此保留。",
+    "它仍在使用中（有人員、職位、封鎖期或限額引用它），因此保留。",
+    "لا يزال مستخدمًا (يشير إليه شخص أو منصب أو فترة محظورة أو حد)، لذا يبقى.",
+  ],
 });
