@@ -83,6 +83,25 @@ describe.skipIf(why !== null)(`Foundry's sample on a built Adminium${why === nul
         }
       }, 120_000);
 
+      it("reads Gethin's notice as not delivered through its own e-mail row, and every other sent one as taken by the relay (S29)", async () => {
+        const mail = new Map((await stand.rows("outbox")).map((m) => [key(m["id"]), m]));
+        const gethin = people.find((p) => p["name"] === "Gethin Bevan")!;
+        const undelivered: string[] = [];
+        for (const n of (await stand.rows("expiry_notices")).filter((x) => x["sent_at"] !== null)) {
+          const m = mail.get(key(n["outbox_id"]));
+          expect(m, `the e-mail of notice ${key(n["id"])}`).toBeDefined();
+          expect([key(m!["employee_id"]), m!["kind"]]).toEqual([key(n["employee_id"]), "leave-expiry"]);
+          if (m!["relay_accepted_at"] === null) undelivered.push(key(n["employee_id"]));
+          else expect(m!["status"]).toBe("sent");
+        }
+        expect(undelivered).toEqual([key(gethin["id"])]);
+        const bounced = [...mail.values()].find((m) => key(m["employee_id"]) === key(gethin["id"]))!;
+        expect([bounced["status"], bounced["to_address"], bounced["relay_accepted_at"]]).toEqual(["failed", gethin["work_email"], null]);
+        expect(String(bounced["error"])).toMatch(/mailbox/i);
+        // Maya's is still due: no e-mail yet.
+        expect((await stand.rows("expiry_notices")).filter((x) => x["sent_at"] === null).map((x) => x["outbox_id"])).toEqual([null]);
+      }, 120_000);
+
       it("shows a task only once its day has come and, on a leaving list, once it is announced", async () => {
         const tasks = await stand.rows("checklist_tasks");
         expect(tasks.length).toBe(expected.get("checklist_tasks"));

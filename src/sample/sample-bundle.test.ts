@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { sampleText } from "../../scripts/write-sample.ts";
 import { buildManifest } from "../manifest/build.ts";
 import { TABLES } from "../manifest/tables/index.ts";
-import { londonToUtc, sampleBundle, storedStatus, TO_STATE, WORLD } from "./foundry.ts";
+import { AS_IT_WAS, londonToUtc, sampleBundle, storedStatus, TO_STATE, WORLD } from "./foundry.ts";
 
 const bundle = sampleBundle();
 const rowsOf = (ref: string) => bundle.tables.find((t) => t.ref === ref)!.rows;
@@ -82,6 +82,29 @@ describe("Foundry, as the generator wrote it", () => {
     expect(events.filter((e) => e["to_state"] === null || e["to_state"] === undefined).map((e) => e["kind"])).toEqual([]);
   });
 
+  it("names the events of HR's leaver and opening runs, and which keep the row's own state (S33)", () => {
+    expect(TO_STATE).toMatchObject({ "leaving-closed": "closed", "leaving-change-closed": "approved", "brought-over": "approved" });
+    expect(AS_IT_WAS).toEqual(["leaving-ended", "leaving-undone"]);
+    for (const kind of AS_IT_WAS) expect(TO_STATE[kind], kind).toBeUndefined();
+  });
+
+  it("keeps every word the leave runs store in a column wide enough for it (S33)", () => {
+    // Closure days and the days a leaving or a go-live releases; a closure's loan and what was taken before go-live.
+    const stored: Record<string, string[]> = {
+      "leave_days.kind": ["leave", "holiday", "closure"],
+      "leave_days.state": ["closed", "opening"],
+      "leave_entries.kind": ["advance", "opening"],
+      "request_events.kind": [...Object.keys(TO_STATE), ...AS_IT_WAS],
+      "request_events.to_state": Object.values(TO_STATE),
+    };
+    for (const [name, words] of Object.entries(stored)) {
+      const [ref, col] = name.split(".") as [string, string];
+      const column = TABLES.find((t) => t.ref === ref)!.columns.find((c) => c.ref === col)!;
+      expect([column.type, column.enum], name).toEqual(["text", undefined]);
+      for (const word of words) expect(word.length, `${name} ${word}`).toBeLessThanOrEqual(column.maxLength!);
+    }
+  });
+
   it("keeps the HR step as a step, and a change as a proposal on an approved row", () => {
     const of = (state: string) => WORLD.requests.find((r) => r["state"] === state)!;
     expect(storedStatus(of("hr"))).toBe("pending");
@@ -93,6 +116,25 @@ describe("Foundry, as the generator wrote it", () => {
   it("proves a carried day with a yearly notice (LV4)", () => {
     const marcus = rowsOf("expiry_notices").find((n) => n["source_year"] === 2025)!;
     expect([marcus["kind"], marcus["at_risk"], marcus["carry_units"], marcus["carry_until"]]).toEqual(["yearly", 0, 3000, "2026-03-31"]);
+  });
+
+  it("names each sent notice's e-mail, with the relay's stamp on it, except Gethin's bounced one (S29)", () => {
+    const mail = new Map(rowsOf("outbox").map((m) => [m["@label"], m]));
+    const notices = rowsOf("expiry_notices");
+    expect(mail.size).toBe(notices.filter((n) => n["sent_at"] !== null).length);
+    const gethin = WORLD.people.find((p) => p["id"] === "gethin")!;
+    const undelivered: string[] = [];
+    for (const n of notices) {
+      if (n["sent_at"] === null) {
+        expect(n["outbox_id"]).toBeNull();
+        continue;
+      }
+      const m = mail.get(labelOf(n["outbox_id"]))!;
+      expect([m["kind"], m["sent_at"], m["body_override"]]).toEqual(["leave-expiry", n["sent_at"], n["text"]]);
+      if (m["relay_accepted_at"] === null) undelivered.push(`${String(m["status"])} ${String(m["to_address"])}`);
+      else expect([m["status"], m["relay_accepted_at"], m["error"]]).toEqual(["sent", n["sent_at"], null]);
+    }
+    expect(undelivered).toEqual([`failed ${String(gethin["email"])}`]);
   });
 
   it("hides a task until its day, and has announced Callum's leaving", () => {
