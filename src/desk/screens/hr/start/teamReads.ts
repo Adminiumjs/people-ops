@@ -7,7 +7,7 @@ import { newForm } from "../patterns/model.ts";
 import { hrOf, readPeople } from "../people/reads.ts";
 import { fillYear, readHolidays } from "../places/reads.ts";
 import { addGroup } from "../rules/reads.ts";
-import { addPlace, confirmYear, saveCompany } from "./reads.ts";
+import { addPlace, confirmYear, saveCompany, saveGoLive } from "./reads.ts";
 import { PRESET_OF, placeFormOf, teamPlan, usDays, type TeamForm, type TeamStep } from "./team.ts";
 
 /** The names the tap gives what it makes, in the language HR set up in. */
@@ -50,7 +50,7 @@ export async function setUpTeam(door: DeskDoor, form: TeamForm, names: TeamNames
   const row = settings[0] ?? null;
   let group = groups.find((g) => g["preset"] === preset) ?? null;
   let place = places.find((p) => (text(p["name"]) ?? "").trim().toLowerCase() === form.place.trim().toLowerCase()) ?? null;
-  const steps = teamPlan(form, { company: text(row?.["company_name"]), groupId: group === null ? null : String(group.id), placeId: place === null ? null : String(place.id), patterns: patterns.length, positions: positions.length });
+  const steps = teamPlan(form, { company: text(row?.["company_name"]), goLive: dayOf(row?.["go_live"]), groupId: group === null ? null : String(group.id), placeId: place === null ? null : String(place.id), patterns: patterns.length, positions: positions.length });
   let pattern = patterns.find((p) => num(p["share"]) === 1000) ?? patterns[0] ?? null;
   let position = positions[0] ?? null;
   let holidays: number | null = null;
@@ -61,6 +61,13 @@ export async function setUpTeam(door: DeskDoor, form: TeamForm, names: TeamNames
     if (step === "company") {
       if (row === null) return { ok: false, step, message: "" };
       const out = await saveCompany(door, row, form.company);
+      const bad = out === null ? null : failed(step, out);
+      if (bad !== null) return bad;
+    } else if (step === "goLive") {
+      // Balances is left out (comp 1465): everyone starts from their allowance, from today.
+      if (row === null) return { ok: false, step, message: "" };
+      const fresh = (await door.rows("settings", { limit: 1 }))[0] ?? row;
+      const out = await saveGoLive(door, fresh, today);
       const bad = out === null ? null : failed(step, out);
       if (bad !== null) return bad;
     } else if (step === "rules") {

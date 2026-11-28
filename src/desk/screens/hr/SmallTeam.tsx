@@ -16,13 +16,13 @@ import { Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Check, Field, KV, P, Page, Pill, Row, Rows } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
 import { ZONES } from "./Start.tsx";
-import { doneOf, GERMAN_STATES, statesOf, STEPS, type StepKey } from "./start/model.ts";
+import { doneOf, statesOf, STEPS, type StepKey } from "./start/model.ts";
 import { readStart, type StartRead } from "./start/reads.ts";
 import { EMPTY_TEAM, FIXED_DAYS, TEAM_COUNTRIES, teamProblems, type TeamCountry, type TeamForm, type TeamProblem } from "./start/team.ts";
 import { setUpTeam, type TeamDone } from "./start/teamReads.ts";
 
-const ERR: Record<TeamProblem, DeskKey> = { company: "start.fill", country: "team.err.country", region: "start.pl.err.region", place: "start.fill", zone: "start.pl.err.zone", days: "rules.us.err" };
-const FIELD: Record<TeamProblem, string> = { company: "pd-tm-co", country: "pd-tm-k", region: "pd-tm-r", place: "pd-tm-pl", zone: "pd-tm-z", days: "pd-tm-a" };
+const ERR: Record<TeamProblem, DeskKey> = { company: "start.fill", country: "team.err.country", place: "start.fill", zone: "start.pl.err.zone", days: "rules.us.err" };
+const FIELD: Record<TeamProblem, string> = { company: "pd-tm-co", country: "pd-tm-k", place: "pd-tm-pl", zone: "pd-tm-z", days: "pd-tm-a" };
 /** What is left after the tap (comp 1465: the steps from People on, Balances left out: a small team starts from the allowance). */
 const AFTER: readonly StepKey[] = ["people", "check", "invite"];
 const COUNTRY_KEY: Record<TeamCountry, DeskKey> = { GB: "start.pl.c.GB", DE: "start.pl.c.DE", US: "start.pl.c.US" };
@@ -54,7 +54,7 @@ function TeamBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   const [refused, setRefused] = useState<string | null>(null);
   const problems = teamProblems(form, ZONES);
   const err = (k: TeamProblem) => (tried && problems.includes(k) ? t(ERR[k]) : undefined);
-  const set = <K extends keyof TeamForm>(key: K, value: TeamForm[K]) => (setDone(null), setRefused(null), setForm((was) => ({ ...was, [key]: value, ...(key === "country" ? { region: "", zone: value === "US" ? "America/New_York" : "" } : {}) })));
+  const set = <K extends keyof TeamForm>(key: K, value: TeamForm[K]) => (setDone(null), setRefused(null), setForm((was) => ({ ...was, [key]: value, ...(key === "country" ? { zone: value === "US" ? "America/New_York" : "" } : {}) })));
 
   const setUp = () => {
     setTried(true);
@@ -89,9 +89,6 @@ function TeamBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
             hint={t("team.countryHint")}
             error={err("country")}
           />
-          {form.country === "DE" && (
-            <Field id="pd-tm-r" kind="select" label={t("start.pl.state")} req value={form.region} onChange={(v) => set("region", v)} options={[["", t("add.choose")], ...GERMAN_STATES.map((s) => [s, t(`start.de.${s}` as DeskKey)] as [string, string])]} error={err("region")} />
-          )}
           <Field id="pd-tm-pl" label={t("start.pl.name")} req hint={t("start.pl.nameHint")} value={form.place} onChange={(v) => set("place", v)} error={err("place")} />
           {form.country === "US" && (
             <>
@@ -101,7 +98,7 @@ function TeamBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
           )}
           {fixed !== null && (
             <>
-              <KV items={[[t("team.days"), fixed.statutory === null ? t("team.fixed", { days: fmt.days(fixed.total) }) : t("team.fixedDe", { days: fmt.days(fixed.total), statutory: fmt.days(fixed.statutory) }), true]]} />
+              <KV items={[[t("team.days"), fixed.statutory === null ? t("team.fixed", { days: fmt.days(fixed.total) }) : t("team.fixedDe", { days: fmt.days(fixed.total), statutory: fmt.days(fixed.statutory) })]]} />
               <P kind="small">{t("team.fixedHint")}</P>
             </>
           )}

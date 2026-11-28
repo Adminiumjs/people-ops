@@ -1,7 +1,10 @@
 /** Places and days (D44, D45), as pure answers: a place's public holidays from Holiday Calendars, what it lacks, a typed day, a year. */
 import { describe, expect, it } from "vitest";
 
-import { carriedDays, confirmedYears, daysOf, dayProblems, filledRow, holidayOf, holidaysFor, missingHolidays, sourceOf, touching, typedRow, yearOf, yearsShown, type Holiday } from "./places/model.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { carriedDays, confirmedYears, daysOf, dayProblems, filledRow, holidayOf, holidaysFor, KNOWN_SETS, missingHolidays, namesASet, setsForCountry, setsOf, sourceOf, touching, typedRow, yearOf, yearsShown, type Holiday } from "./places/model.ts";
 
 const H = (id: string, country: string, region: string | null, day: string, name: string): Holiday => ({ id, country, region, day, name });
 const holidays = [
@@ -20,16 +23,29 @@ describe("Places and days (D44, D45)", () => {
     expect(holidayOf({ id: 9, country: null, day: "2026-12-25" })).toBeNull();
   });
 
-  it("gives a place its country's nationwide days and its region's own, for the year asked", () => {
+  it("gives a place its own day set's days exactly: country and region, the region the set's own key (S43 d)", () => {
     expect(holidaysFor(sheffield, holidays, 2026).map((h) => h.id)).toEqual(["1", "2"]);
-    expect(holidaysFor({ id: 2, country: "DE", region: "HH" }, holidays, 2026).map((h) => h.id)).toEqual(["4"]);
-    // Alsace-Moselle has a day the rest of France does not.
-    expect(holidaysFor({ id: 3, country: "FR", region: "alsace-moselle" }, holidays, 2026).map((h) => h.id)).toEqual(["6", "5"]);
+    expect(holidaysFor({ id: 2, country: "DE", region: null }, holidays, 2026).map((h) => h.id)).toEqual(["4"]);
+    // A regional set is whole on its own: Alsace-Moselle never reads the national French days beside it.
+    expect(holidaysFor({ id: 3, country: "FR", region: "alsace-moselle" }, holidays, 2026).map((h) => h.id)).toEqual(["5"]);
     expect(holidaysFor({ id: 4, country: "FR", region: null }, holidays, 2026).map((h) => h.id)).toEqual(["6"]);
-    // A place stored with Get started's old word for England and Wales still finds its days.
-    expect(holidaysFor({ id: 5, country: "GB", region: "ENG" }, holidays, 2026).map((h) => h.id)).toEqual(["1", "2"]);
-    // England and Wales is held by region only: a GB place with none gets nothing to fill.
-    expect(holidaysFor({ id: 6, country: "GB", region: null }, holidays, 2026)).toEqual([]);
+    // A code of the app's own names no set: `ENG`, a German state, a GB place with none.
+    for (const place of [{ id: 5, country: "GB", region: "ENG" }, { id: 6, country: "DE", region: "hamburg" }, { id: 7, country: "GB", region: null }]) expect(holidaysFor(place, holidays, 2026)).toEqual([]);
+  });
+
+  it("reads the add-on's sets from its rows, and says which a place names and which it could", () => {
+    const sets = setsOf(holidays);
+    expect(sets).toEqual([{ country: "DE", region: null }, { country: "FR", region: null }, { country: "FR", region: "alsace-moselle" }, { country: "GB", region: "england-and-wales" }]);
+    expect([namesASet(sheffield, sets), namesASet({ id: 6, country: "DE", region: "hamburg" }, sets), namesASet({ id: 6, country: "de", region: null }, sets)]).toEqual([true, false, true]);
+    expect(setsForCountry("de", sets)).toEqual([{ country: "DE", region: null }]);
+    expect(setsForCountry("IT", sets)).toEqual([]);
+  });
+
+  // The app's own list of the add-on's sets (for the forms that make a place) is the add-on's, when its checkout is here.
+  const seeds = join(process.env["ADD_ONS_REPO"] ?? join(import.meta.dirname, "..", "..", "..", "..", "..", "add-ons"), "packages", "holiday-calendars", "seeds", "holidays.json");
+  it.skipIf(!existsSync(seeds))("knows exactly the day sets the add-on ships", () => {
+    const rows = JSON.parse(readFileSync(seeds, "utf8")) as { country: string; region: string | null }[];
+    expect(setsOf(rows)).toEqual(setsOf([...KNOWN_SETS]));
   });
 
   it("fills only what the calendar lacks, by the holiday it names or a day already on it", () => {

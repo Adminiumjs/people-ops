@@ -103,8 +103,10 @@ describe.skipIf(why !== null)(`get started, on the real routes${why === null ? "
         if (!out.ok) throw new Error(JSON.stringify(out.refusal));
         const row = (await stand.rows("locations")).find((l) => l["name"] === "Leeds")!;
         expect([row["country"], row["region"], row["time_zone"], String(row["policy_group_id"])]).toEqual(["GB", "england-and-wales", "Europe/London", england]);
-        const de = await addPlace(hana, { name: "Leipzig", country: "DE", code: "", region: "SN", zone: "Europe/Berlin", groupId: "" });
+        const de = await addPlace(hana, { name: "Leipzig", country: "DE", code: "", region: "", zone: "Europe/Berlin", groupId: "" });
         if (!de.ok) throw new Error(JSON.stringify(de.refusal));
+        // Germany is Holiday Calendars' national set: the place names no region of its own (S43 d).
+        expect(de.value["region"]).toBeNull();
         const r = await read();
         const leeds = r.facts.setup.places.find((p) => p.name === "Leeds")!;
         expect(leeds.years).toEqual([{ year: 2026, confirmed: false }, { year: 2027, confirmed: false }]);

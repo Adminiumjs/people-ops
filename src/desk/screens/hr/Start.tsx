@@ -36,7 +36,6 @@ import {
   EMPTY_PLACE,
   GAPS,
   gapBlocks,
-  GERMAN_STATES,
   fromAllowance,
   goLiveOk,
   goLiveShown,
@@ -55,6 +54,7 @@ import {
   type StepKey,
   type StepState,
 } from "./start/model.ts";
+import { KNOWN_SETS, setsForCountry } from "./places/model.ts";
 import { addPlace, confirmYear, inviteByMail, inviteBySlip, nameOfRow, readStart, saveCompany, saveGoLive, type StartRead } from "./start/reads.ts";
 
 const ICON: Record<StepKey, string> = { you: "user-round", places: "map-pin", hol: "calendar-days", week: "calendar-clock", rules: "scale", people: "users", bal: "archive-restore", check: "shield-check", invite: "send" };
@@ -243,10 +243,18 @@ function PlacesPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }) 
       <Field id="pd-st-pl-n" label={t("start.pl.name")} req hint={t("start.pl.nameHint")} value={form.name} onChange={(v) => set("name", v)} error={err("name") ?? err("taken")} />
       <Field id="pd-st-pl-c" kind="select" label={t("start.pl.country")} req value={form.country} onChange={(v) => set("country", v as Country | "")} options={[["", t("add.choose")], ...COUNTRIES.map((c) => [c, t(`start.pl.c.${c}` as DeskKey)] as [string, string])]} error={err("country")} />
       {form.country === "other" && <Field id="pd-st-pl-o" label={t("start.pl.code")} req dir="ltr" hint={t("start.pl.codeHint")} value={form.code} onChange={(v) => set("code", v)} error={err("code")} />}
-      {form.country === "DE" && (
-        <Field id="pd-st-pl-r" kind="select" label={t("start.pl.state")} req value={form.region} onChange={(v) => set("region", v)} options={[["", t("add.choose")], ...GERMAN_STATES.map((s) => [s, t(`start.de.${s}` as DeskKey)] as [string, string])]} error={err("region")} />
+      {/* Another country's calendar, when Holiday Calendars has more than one for it: the set's own key, never a code of ours (S43 d). */}
+      {form.country === "other" && setsForCountry(form.code.trim(), KNOWN_SETS).length > 1 && (
+        <Field
+          id="pd-st-pl-r"
+          kind="select"
+          label={t("start.pl.calendar")}
+          value={form.region}
+          onChange={(v) => set("region", v)}
+          options={setsForCountry(form.code.trim(), KNOWN_SETS).map((c) => [c.region ?? "", c.region === null ? t("start.pl.cal.national") : t(`start.pl.cal.${c.region}` as DeskKey)] as [string, string])}
+          error={err("region")}
+        />
       )}
-      {(form.country === "US" || form.country === "other") && <Field id="pd-st-pl-g" label={t("start.pl.region")} value={form.region} onChange={(v) => set("region", v)} />}
       <Field id="pd-st-pl-z" kind="select" label={t("start.pl.zone")} req dir="ltr" value={form.zone} onChange={(v) => set("zone", v)} options={[["", t("add.choose")], ...ZONES.map((z) => [z, z] as [string, string])]} error={err("zone")} />
       <Field id="pd-st-pl-rules" kind="select" label={t("start.pl.rules")} value={form.groupId} onChange={(v) => set("groupId", v)} options={groups} />
       <Btns layout="end">

@@ -8,10 +8,11 @@ import { placeRow } from "./start/model.ts";
 const ZONES = ["Europe/London", "Europe/Berlin", "America/Chicago"];
 
 describe("Set up in one go (D38)", () => {
-  it("asks the company, the country, the place, Germany's state, and the US its zone and figure", () => {
+  it("asks the company, the country, the place, and the US its zone and figure", () => {
     expect(teamProblems(EMPTY_TEAM, ZONES)).toEqual(["company", "country", "place"]);
     expect(teamProblems({ ...EMPTY_TEAM, company: "Kiln", country: "GB", place: "Sheffield" }, ZONES)).toEqual([]);
-    expect(teamProblems({ ...EMPTY_TEAM, company: "Kiln", country: "DE", place: "Hamburg" }, ZONES)).toEqual(["region"]);
+    // Germany is Holiday Calendars' national set: no state is asked (S43 d).
+    expect(teamProblems({ ...EMPTY_TEAM, company: "Kiln", country: "DE", place: "Hamburg" }, ZONES)).toEqual([]);
     expect(teamProblems({ ...EMPTY_TEAM, company: "Kiln", country: "US", place: "Austin", zone: "", days: "0" }, ZONES)).toEqual(["zone", "days"]);
     expect(teamProblems({ ...EMPTY_TEAM, company: "Kiln", country: "US", place: "Austin", zone: "America/Chicago", days: "15" }, ZONES)).toEqual([]);
     // The US figure takes Leave rules' check: a whole number of days, 1 or more.
@@ -21,16 +22,16 @@ describe("Set up in one go (D38)", () => {
   it("makes the place Get started would, England and Wales by the add-on's own region word", () => {
     const form = { ...EMPTY_TEAM, company: "Kiln", country: "GB" as const, place: " Sheffield " };
     expect(placeRow(placeFormOf(form, "7"))).toEqual({ name: "Sheffield", country: "GB", region: "england-and-wales", time_zone: "Europe/London", policy_group_id: "7" });
-    expect(placeRow(placeFormOf({ ...form, country: "DE", region: "HH", place: "Hamburg" }, ""))).toEqual({ name: "Hamburg", country: "DE", region: "HH", time_zone: "Europe/Berlin" });
+    expect(placeRow(placeFormOf({ ...form, country: "DE", place: "Hamburg" }, ""))).toEqual({ name: "Hamburg", country: "DE", region: null, time_zone: "Europe/Berlin" });
     expect(placeRow(placeFormOf({ ...form, country: "US", zone: "America/Chicago", place: "Austin" }, "8"))).toMatchObject({ country: "US", region: null, time_zone: "America/Chicago" });
   });
 
   it("writes only what is missing, in Get started's order", () => {
     const form = { ...EMPTY_TEAM, company: "Kiln", country: "GB" as const, place: "Sheffield" };
-    const none = { company: null, groupId: null, placeId: null, patterns: 0, positions: 0 };
-    expect(teamPlan(form, none)).toEqual(["company", "rules", "place", "holidays", "week", "team", "managers"]);
-    expect(teamPlan({ ...form, reportsToMe: false }, { company: "Kiln", groupId: "1", placeId: "2", patterns: 1, positions: 3 })).toEqual(["holidays"]);
-    expect(teamPlan({ ...form, country: "US", days: "15" }, { company: "Kiln", groupId: "1", placeId: null, patterns: 1, positions: 1 })).toEqual(["usDays", "place", "holidays", "managers"]);
+    const none = { company: null, goLive: null, groupId: null, placeId: null, patterns: 0, positions: 0 };
+    expect(teamPlan(form, none)).toEqual(["company", "goLive", "rules", "place", "holidays", "week", "team", "managers"]);
+    expect(teamPlan({ ...form, reportsToMe: false }, { company: "Kiln", goLive: "2026-11-17", groupId: "1", placeId: "2", patterns: 1, positions: 3 })).toEqual(["holidays"]);
+    expect(teamPlan({ ...form, country: "US", days: "15" }, { company: "Kiln", goLive: "2026-11-17", groupId: "1", placeId: null, patterns: 1, positions: 1 })).toEqual(["usDays", "place", "holidays", "managers"]);
   });
 
   it("offers a position's team lead as a new person's manager, never someone who has left", () => {

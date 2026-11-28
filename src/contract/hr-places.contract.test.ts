@@ -21,8 +21,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
 import { moving } from "../desk/screens/hr/recount/model.ts";
 import { preview } from "../desk/screens/hr/recount/reads.ts";
-import { carriedDays, daysOf, missingHolidays } from "../desk/screens/hr/places/model.ts";
-import { addDay, fillYear, readHolidays, readPlaces, removeDay } from "../desk/screens/hr/places/reads.ts";
+import { carriedDays, daysOf, holidaysFor, missingHolidays, namesASet, setsForCountry, setsOf } from "../desk/screens/hr/places/model.ts";
+import { addDay, fillYear, readHolidays, readPlaces, removeDay, useCalendar } from "../desk/screens/hr/places/reads.ts";
 import { mayRemoveDepartment, mayRemovePosition } from "../desk/screens/hr/org/model.ts";
 import { addPosition, readOrganisation, removeDepartment, removePosition, renamePosition, saveDepartment } from "../desk/screens/hr/org/reads.ts";
 import { placeRow } from "../desk/screens/hr/start/model.ts";
@@ -63,13 +63,41 @@ describe.skipIf(why !== null)(`places and days, with Holiday Calendars${why === 
         expect(r.holidays).not.toBeNull();
         const england = r.holidays!.filter((h) => h.country === "GB" && h.region === "england-and-wales");
         expect(england.filter((h) => h.day.startsWith("2026-")).map((h) => h.day)).toContain("2026-12-25");
-        for (const name of ["Sheffield", "Hamburg", "Remote (England)"]) {
+        for (const name of ["Sheffield", "Remote (England)"]) {
           const place = r.places.find((p) => p["name"] === name)!;
-          for (const year of [2026, 2027]) expect(missingHolidays(place, r.holidays!, r.days, year).map((h) => h.name), `${name} ${String(year)}`).toEqual([]);
+          expect(namesASet(place, setsOf(r.holidays!)), name).toBe(true);
+          for (const year of [2026, 2027]) {
+            expect(holidaysFor(place, r.holidays!, year), `${name} ${String(year)}`).toHaveLength(8);
+            expect(missingHolidays(place, r.holidays!, r.days, year).map((h) => h.name), `${name} ${String(year)}`).toEqual([]);
+          }
         }
         // Hamburg keeps the day the national list doesn't have, typed by HR.
         const hamburg = r.places.find((p) => p["name"] === "Hamburg")!;
         expect(daysOf(r.days, hamburg.id, 2026).filter((d) => d["kind"] === "company").map((d) => [day(d["day"]), d["source"]])).toEqual([["2026-10-31", "typed by HR"]]);
+      });
+
+      // FOUND 34 (for lane D, S43 d): the sample's Hamburg stores region `hamburg`, a code of its own; Holiday Calendars
+      // ships Germany as one national set (no region), so Hamburg names no calendar and reads no official days. `gen.py`
+      // should write `region: null`. Turns plain with the sample.
+      it.fails("finds the sample's Hamburg naming the add-on's German calendar (S43 d)", async () => {
+        const r = await readPlaces(hana);
+        const hamburg = r.places.find((p) => p["name"] === "Hamburg")!;
+        expect(namesASet(hamburg, setsOf(r.holidays!))).toBe(true);
+      });
+
+      it("points a place that names no calendar at one of its country's, and its days follow (S43 d)", async () => {
+        const koeln = (await stand.create("locations", { name: `Köln ${engine}`, country: "DE", region: "NW", time_zone: "Europe/Berlin" })) as Row;
+        let r = await readPlaces(hana);
+        expect(namesASet(koeln, setsOf(r.holidays!))).toBe(false);
+        expect(holidaysFor(koeln, r.holidays!, 2026)).toEqual([]);
+        expect(setsForCountry("DE", setsOf(r.holidays!))).toEqual([{ country: "DE", region: null }]);
+        const out = await useCalendar(hana, koeln, { country: "DE", region: null });
+        if (!out.ok) throw new Error(JSON.stringify(out.refusal));
+        expect(out.value["region"]).toBeNull();
+        r = await readPlaces(hana);
+        const now = r.places.find((p) => key(p.id) === key(koeln.id))!;
+        expect(namesASet(now, setsOf(r.holidays!))).toBe(true);
+        expect(holidaysFor(now, r.holidays!, 2026).map((h) => h.day)).toContain("2026-12-25");
       });
 
       it("fills a new place's year in one tap, each day naming its holiday, and never twice", async () => {

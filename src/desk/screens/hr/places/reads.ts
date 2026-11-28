@@ -3,7 +3,7 @@ import type { DeskDoor } from "../../../door.ts";
 import type { HrResult, Made } from "../../../hr/door.ts";
 import type { Id, Row } from "../../../wire.ts";
 import { hrOf } from "../people/reads.ts";
-import { filledRow, holidayOf, missingHolidays, typedRow, type DayForm, type Holiday } from "./model.ts";
+import { filledRow, holidayOf, missingHolidays, typedRow, type CalendarSet, type DayForm, type Holiday } from "./model.ts";
 
 export const HOLIDAY_CALENDARS = "holiday-calendars";
 
@@ -54,3 +54,6 @@ export async function fillYear(door: DeskDoor, place: Row, holidays: readonly Ho
 export const addDay = (door: DeskDoor, placeId: Id, form: DayForm): Promise<HrResult<Row>> => hrOf(door).create("days", typedRow(placeId, form));
 
 export const removeDay = (door: DeskDoor, id: Id): Promise<HrResult<null>> => hrOf(door).remove("days", id);
+
+/** A place names one of the add-on's day sets exactly: its region becomes the set's own key, or none (S43 d). */
+export const useCalendar = (door: DeskDoor, place: Row, set: CalendarSet): Promise<HrResult<Row>> => hrOf(door).save("locations", place.id, { region: set.region }, { region: place["region"] ?? null });

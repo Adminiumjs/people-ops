@@ -8,6 +8,7 @@
  */
 import type { SetupFacts, SetupGap } from "../../../hr/door.ts";
 import type { HrPerson } from "../people/model.ts";
+import { KNOWN_SETS, setsForCountry } from "../places/model.ts";
 
 export const STEPS = ["you", "places", "hol", "week", "rules", "people", "bal", "check", "invite"] as const;
 export type StepKey = (typeof STEPS)[number];
@@ -101,8 +102,6 @@ export const gapBlocks = (key: GapKey, gap: SetupGap): boolean => (key === "noMa
 export type Country = "GB" | "DE" | "US" | "other";
 export const COUNTRIES: readonly Country[] = ["GB", "DE", "US", "other"];
 
-/** Germany's sixteen states, by their ISO 3166-2 code: public holidays differ by state. */
-export const GERMAN_STATES = ["BW", "BY", "BE", "BB", "HB", "HH", "HE", "MV", "NI", "NW", "RP", "SL", "SN", "ST", "SH", "TH"] as const;
 
 const ZONE_OF: Record<Exclude<Country, "other">, string> = { GB: "Europe/London", DE: "Europe/Berlin", US: "America/New_York" };
 export const zoneFor = (country: Country): string => (country === "other" ? "" : ZONE_OF[country]);
@@ -112,6 +111,7 @@ export interface PlaceForm {
   country: Country | "";
   /** Another country's two letters, when `country` is "other". */
   code: string;
+  /** Another country's calendar: Holiday Calendars' own key for an area of it, or "" for the national set. */
   region: string;
   zone: string;
   groupId: string;
@@ -128,19 +128,21 @@ export function placeProblems(form: PlaceForm, taken: readonly string[], zones: 
   else if (taken.some((t) => t.trim().toLowerCase() === name.toLowerCase())) out.push("taken");
   if (form.country === "") out.push("country");
   if (form.country === "other" && !/^[A-Za-z]{2}$/.test(form.code.trim())) out.push("code");
-  if (form.country === "DE" && !(GERMAN_STATES as readonly string[]).includes(form.region)) out.push("region");
+  if (form.country === "other" && form.region !== "" && !setsForCountry(form.code.trim(), KNOWN_SETS).some((c) => c.region === form.region)) out.push("region");
   if (!zones.includes(form.zone)) out.push("zone");
   return out;
 }
 
 /**
- * The `locations` row a place form makes. England & Wales is `GB` with region
- * `england-and-wales` (Scotland and Northern Ireland differ), the word Holiday
- * Calendars and the sample use, so the place's public holidays are found.
+ * The `locations` row a place form makes. Its country and region are exactly
+ * one of Holiday Calendars' day sets (S43 d): England & Wales is `GB` with the
+ * set's key `england-and-wales` (Scotland and Northern Ireland differ);
+ * Germany and the US are their national sets (no region); another country is
+ * its national set or one of its regional sets, by the set's own key.
  */
 export function placeRow(form: PlaceForm): Record<string, unknown> {
   const country = form.country === "other" ? form.code.trim().toUpperCase() : form.country;
-  const region = form.country === "GB" ? "england-and-wales" : form.country === "DE" ? form.region : form.region.trim() === "" ? null : form.region.trim();
+  const region = form.country === "GB" ? "england-and-wales" : form.country === "other" && form.region !== "" ? form.region : null;
   return { name: form.name.trim(), country, region, time_zone: form.zone, ...(form.groupId === "" ? {} : { policy_group_id: form.groupId }) };
 }
 

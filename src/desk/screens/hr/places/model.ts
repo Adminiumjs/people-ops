@@ -25,26 +25,57 @@ export const holidayOf = (row: Row): Holiday | null => {
   return { id: String(row.id), country: country.toUpperCase(), region: text(row["region"]), day, name: text(row["name"]) ?? "" };
 };
 
-/** Region words that name the same calendar: Get started once stored England and Wales as `ENG`. */
-const SAME_REGION: Record<string, string> = { eng: "england-and-wales", "england-wales": "england-and-wales", wls: "england-and-wales" };
-const regionKey = (value: string | null): string | null => {
-  if (value === null || value.trim() === "") return null;
-  const key = value.trim().toLowerCase();
-  return SAME_REGION[key] ?? key;
-};
+/**
+ * One of Holiday Calendars' day sets: a country, and the set's own key for an
+ * area within it (`england-and-wales`, `alsace-moselle`), or null for the
+ * national set. A place stores exactly this pair (`locations.country`,
+ * `locations.region`), never a code of the app's own (S43 d). The pair is the
+ * set's identity: a regional set is whole on its own, so a place reads its own
+ * set's days only, never the national ones beside them.
+ */
+export interface CalendarSet {
+  country: string;
+  region: string | null;
+}
 
 /**
- * A place's public holidays for a year: its country's nationwide days and its
- * region's own. A country the add-on holds only by region (England and Wales)
- * gives a place no days until the place names its region.
+ * The sets the add-on ships (`packages/holiday-calendars/src/daysets.ts`,
+ * `DAY_SETS`), for the forms that make a place. A unit test holds this list to
+ * the add-on's own seeds when the add-ons checkout is there; attached, Places
+ * and days reads the sets from the add-on's rows (`setsOf`).
  */
+export const KNOWN_SETS: readonly CalendarSet[] = [
+  { country: "US", region: null },
+  { country: "DE", region: null },
+  { country: "FR", region: null },
+  { country: "FR", region: "alsace-moselle" },
+  { country: "CZ", region: null },
+  { country: "DK", region: null },
+  { country: "GB", region: "england-and-wales" },
+];
+
+export const sameSet = (a: CalendarSet, b: CalendarSet): boolean => a.country === b.country && (a.region ?? "") === (b.region ?? "");
+
+/** The sets the add-on's rows hold, by country, the national one first. */
+export function setsOf(holidays: readonly CalendarSet[]): CalendarSet[] {
+  const out: CalendarSet[] = [];
+  for (const h of holidays) if (!out.some((s) => sameSet(s, h))) out.push({ country: h.country, region: h.region });
+  return out.sort((a, b) => a.country.localeCompare(b.country) || (a.region ?? "").localeCompare(b.region ?? ""));
+}
+
+/** A place's own set: its country and region exactly. */
+export const setOfPlace = (place: Row): CalendarSet => ({ country: (text(place["country"]) ?? "").toUpperCase(), region: text(place["region"]) });
+
+/** Whether a place names one of the sets: it reads no official days otherwise. */
+export const namesASet = (place: Row, sets: readonly CalendarSet[]): boolean => sets.some((s) => sameSet(s, setOfPlace(place)));
+
+/** The sets of a place's country it could name instead. */
+export const setsForCountry = (country: string, sets: readonly CalendarSet[]): CalendarSet[] => sets.filter((s) => s.country === country.toUpperCase());
+
+/** A place's public holidays for a year: its own set's days, exactly. */
 export function holidaysFor(place: Row, holidays: readonly Holiday[], year: number): Holiday[] {
-  const country = (text(place["country"]) ?? "").toUpperCase();
-  const region = regionKey(text(place["region"]));
-  return holidays
-    .filter((h) => h.country === country && h.day.startsWith(`${String(year)}-`))
-    .filter((h) => h.region === null || regionKey(h.region) === region)
-    .sort((a, b) => a.day.localeCompare(b.day) || a.name.localeCompare(b.name));
+  const own = setOfPlace(place);
+  return holidays.filter((h) => sameSet(h, own) && h.day.startsWith(`${String(year)}-`)).sort((a, b) => a.day.localeCompare(b.day) || a.name.localeCompare(b.name));
 }
 
 /** The place's calendar rows for a year, in date order. */

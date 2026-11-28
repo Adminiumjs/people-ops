@@ -84,14 +84,17 @@ describe("Get started", () => {
     expect(checkPasses({ ...gaps, noSignIn: gap(1) })).toBe(false);
   });
 
-  it("asks a place what its country's rules need: the German state, another country's two letters (P2b-F8)", () => {
+  it("asks a place what its calendar needs: another country's two letters and, where it has several, which calendar (P2b-F8, S43 d)", () => {
     const zones = ["Europe/London", "Europe/Berlin"];
     expect(placeProblems({ name: "", country: "", code: "", region: "", zone: "", groupId: "" }, [], zones)).toEqual(["name", "country", "zone"]);
     expect(placeProblems({ name: "sheffield", country: "GB", code: "", region: "", zone: "Europe/London", groupId: "" }, ["Sheffield"], zones)).toEqual(["taken"]);
-    expect(placeProblems({ name: "Hamburg", country: "DE", code: "", region: "", zone: "Europe/Berlin", groupId: "" }, [], zones)).toEqual(["region"]);
+    // Germany is one national calendar; another country's region is one of its calendars' keys, or none (S43 d).
+    expect(placeProblems({ name: "Hamburg", country: "DE", code: "", region: "", zone: "Europe/Berlin", groupId: "" }, [], zones)).toEqual([]);
+    expect(placeProblems({ name: "Metz", country: "other", code: "FR", region: "moselle", zone: "Europe/Paris", groupId: "" }, [], zones)).toContain("region");
     expect(placeProblems({ name: "Lyon", country: "other", code: "F", region: "", zone: "Europe/Paris", groupId: "" }, [], zones)).toEqual(["code", "zone"]);
     expect(placeRow({ name: " Leeds ", country: "GB", code: "", region: "", zone: "Europe/London", groupId: "4" })).toEqual({ name: "Leeds", country: "GB", region: "england-and-wales", time_zone: "Europe/London", policy_group_id: "4" });
-    expect(placeRow({ name: "Hamburg", country: "DE", code: "", region: "HH", zone: "Europe/Berlin", groupId: "" })).toEqual({ name: "Hamburg", country: "DE", region: "HH", time_zone: "Europe/Berlin" });
+    expect(placeRow({ name: "Metz", country: "other", code: "fr", region: "alsace-moselle", zone: "Europe/Paris", groupId: "" })).toMatchObject({ country: "FR", region: "alsace-moselle" });
+    expect(placeRow({ name: "Hamburg", country: "DE", code: "", region: "HH", zone: "Europe/Berlin", groupId: "" })).toEqual({ name: "Hamburg", country: "DE", region: null, time_zone: "Europe/Berlin" });
     expect(placeRow({ name: "Lyon", country: "other", code: "fr", region: "", zone: "Europe/Paris", groupId: "" })).toEqual({ name: "Lyon", country: "FR", region: null, time_zone: "Europe/Paris" });
   });
 

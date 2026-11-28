@@ -27,8 +27,8 @@ import { Banner, Btn, Btns, Card, Check, Empty, Field, KV, MonoChip, P, Page, Pi
 import { CantReach } from "../Status.tsx";
 import { closuresOf } from "./closure/model.ts";
 import { confirmYear } from "./start/reads.ts";
-import { carriedDays, confirmedYears, daysOf, dayProblems, EMPTY_DAY, holidaysFor, missingHolidays, sourceOf, touching, yearOf, yearsShown, type DayForm, type DayProblem } from "./places/model.ts";
-import { addDay, fillYear, readPlaces, removeDay, type PlacesRead } from "./places/reads.ts";
+import { carriedDays, confirmedYears, daysOf, dayProblems, EMPTY_DAY, holidaysFor, missingHolidays, namesASet, setOfPlace, setsForCountry, setsOf, sourceOf, touching, yearOf, yearsShown, type DayForm, type DayProblem } from "./places/model.ts";
+import { addDay, fillYear, readPlaces, removeDay, useCalendar, type PlacesRead } from "./places/reads.ts";
 import { monthCells } from "../request/model.ts";
 import { useHr } from "./store.ts";
 
@@ -165,7 +165,7 @@ function PlacesBody({ r, onChanged }: { r: PlacesRead; onChanged: () => void }) 
             <ConfirmYear key={`c${panel.placeId}${String(year)}`} place={r.places.find((p) => same(p.id, panel.placeId))!} r={r} year={year} onClose={() => setPanel(null)} onDone={(reason) => (setPanel(null), reason === null ? onChanged() : after(reason))} />
           )}
           {r.places.map((p) => (
-            <PlaceCard key={String(p.id)} place={p} r={r} year={year} busy={busy} onFill={() => fill(p)} onRemove={(day) => remove(p, day)} onAdd={() => setPanel({ kind: "add", placeId: String(p.id) })} onConfirm={() => setPanel({ kind: "confirm", placeId: String(p.id) })} />
+            <PlaceCard key={String(p.id)} place={p} r={r} year={year} busy={busy} onChanged={onChanged} onFill={() => fill(p)} onRemove={(day) => remove(p, day)} onAdd={() => setPanel({ kind: "add", placeId: String(p.id) })} onConfirm={() => setPanel({ kind: "confirm", placeId: String(p.id) })} />
           ))}
         </>
       }
@@ -209,9 +209,25 @@ function MonthCal({ place, days, month, today }: { place: Row; days: readonly Ro
   );
 }
 
-function PlaceCard({ place, r, year, busy, onFill, onRemove, onAdd, onConfirm }: { place: Row; r: PlacesRead; year: number; busy: boolean; onFill: () => void; onRemove: (day: Row) => void; onAdd: () => void; onConfirm: () => void }) {
+function PlaceCard({ place, r, year, busy, onChanged, onFill, onRemove, onAdd, onConfirm }: { place: Row; r: PlacesRead; year: number; busy: boolean; onChanged: () => void; onFill: () => void; onRemove: (day: Row) => void; onAdd: () => void; onConfirm: () => void }) {
   const t = useDeskT();
   const fmt = useFmt();
+  const { run } = useRun();
+  // The place must name one of the add-on's day sets exactly (S43 d); one that names none reads no official days.
+  const sets = r.holidays === null ? [] : setsOf(r.holidays);
+  const named = r.holidays === null || namesASet(place, sets);
+  const choices = setsForCountry(setOfPlace(place).country, sets);
+  const [pick, setPick] = useState("");
+  const chosen = choices[Number(pick === "" ? 0 : pick)] ?? null;
+  const setLabel = (region: string | null) => (region === null ? t("start.pl.cal.national") : t(`start.pl.cal.${region}` as DeskKey));
+  const use = () =>
+    void run(async (d) => {
+      if (chosen === null) return;
+      const out = await useCalendar(d, place, chosen);
+      if (!out.ok) return toast(out.refusal.message, "danger");
+      toast(t("places.calUsed", { place: String(place["name"] ?? ""), cal: setLabel(chosen.region) }));
+      onChanged();
+    });
   const name = String(place["name"] ?? "");
   const days = daysOf(r.days, place.id, year);
   const state = yearOf(r.years, place.id, year);
@@ -233,9 +249,24 @@ function PlaceCard({ place, r, year, busy, onFill, onRemove, onAdd, onConfirm }:
           {t("places.notConfirmedBody", { year: String(year), place: name })}
         </Banner>
       )}
+      {!named && (
+        <Banner tone="warn" icon="calendar-x" title={t("places.noSet", { place: name })} role="note">
+          {choices.length === 0 ? t("places.noSetCountry", { country: setOfPlace(place).country }) : t("places.noSetBody", { region: text(place["region"]) ?? "—" })}
+        </Banner>
+      )}
+      {!named && choices.length > 0 && (
+        <>
+          <Field id={`pd-pl-cal-${String(place.id)}`} kind="select" label={t("start.pl.calendar")} value={pick === "" ? "0" : pick} onChange={setPick} options={choices.map((c, i) => [String(i), setLabel(c.region)] as [string, string])} />
+          <Btns>
+            <Btn icon="check" busy={busy} onClick={use}>
+              {t("places.useCal")}
+            </Btn>
+          </Btns>
+        </>
+      )}
       {r.holidays === null ? (
         <P kind="small">{t("places.noCalendar")}</P>
-      ) : missing.length > 0 ? (
+      ) : !named ? null : missing.length > 0 ? (
         <Banner tone="info" icon="calendar-plus" title={t("places.missing", { year: String(year) }, missing.length)} act={t("places.fill")} onAct={busy ? undefined : onFill}>
           {missing
             .slice(0, 4)

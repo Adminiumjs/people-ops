@@ -11,7 +11,7 @@
  * tap can be made again after a refusal without doubling anything.
  */
 import type { PresetKey } from "../rules/model.ts";
-import { GERMAN_STATES, type PlaceForm } from "./model.ts";
+import type { PlaceForm } from "./model.ts";
 
 /** The countries with a starting set of rules (Q11). Another country goes through the nine steps. */
 export const TEAM_COUNTRIES = ["GB", "DE", "US"] as const;
@@ -25,8 +25,6 @@ export const FIXED_DAYS: Record<"GB" | "DE", { total: number; statutory: number 
 export interface TeamForm {
   company: string;
   country: TeamCountry | "";
-  /** Germany's state (public holidays differ by state). */
-  region: string;
   place: string;
   /** A US place's zone: the country spans six. */
   zone: string;
@@ -35,9 +33,9 @@ export interface TeamForm {
   reportsToMe: boolean;
 }
 
-export const EMPTY_TEAM: TeamForm = { company: "", country: "", region: "", place: "", zone: "", days: "", reportsToMe: true };
+export const EMPTY_TEAM: TeamForm = { company: "", country: "", place: "", zone: "", days: "", reportsToMe: true };
 
-export type TeamProblem = "company" | "country" | "region" | "place" | "zone" | "days";
+export type TeamProblem = "company" | "country" | "place" | "zone" | "days";
 
 const ZONE: Record<"GB" | "DE", string> = { GB: "Europe/London", DE: "Europe/Berlin" };
 
@@ -48,7 +46,6 @@ export function teamProblems(form: TeamForm, zones: readonly string[]): TeamProb
   const out: TeamProblem[] = [];
   if (form.company.trim() === "") out.push("company");
   if (form.country === "") out.push("country");
-  if (form.country === "DE" && !(GERMAN_STATES as readonly string[]).includes(form.region)) out.push("region");
   if (form.place.trim() === "") out.push("place");
   if (form.country === "US" && !zones.includes(form.zone)) out.push("zone");
   if (form.country === "US" && usDays(form.days) === null) out.push("days");
@@ -58,12 +55,14 @@ export function teamProblems(form: TeamForm, zones: readonly string[]): TeamProb
 /** The place the form makes, as Get started's place form would. */
 export function placeFormOf(form: TeamForm, groupId: string): PlaceForm {
   const country = form.country === "" ? "GB" : form.country;
-  return { name: form.place, country, code: "", region: country === "DE" ? form.region : "", zone: country === "US" ? form.zone : ZONE[country], groupId };
+  return { name: form.place, country, code: "", region: "", zone: country === "US" ? form.zone : ZONE[country], groupId };
 }
 
 /** What the tap found already there, and so leaves alone. */
 export interface TeamHeld {
   company: string | null;
+  /** The go-live day on settings: a small team starts from the allowance on it (D38 leaves Balances out). */
+  goLive: string | null;
   /** A rule group of the country's preset, by id. */
   groupId: string | null;
   /** A place of the same name, by id. */
@@ -72,12 +71,13 @@ export interface TeamHeld {
   positions: number;
 }
 
-export type TeamStep = "company" | "rules" | "usDays" | "place" | "holidays" | "week" | "team" | "managers";
+export type TeamStep = "company" | "goLive" | "rules" | "usDays" | "place" | "holidays" | "week" | "team" | "managers";
 
 /** The writes the tap makes, in order. */
 export function teamPlan(form: TeamForm, held: TeamHeld): TeamStep[] {
   const out: TeamStep[] = [];
   if ((held.company ?? "").trim() !== form.company.trim()) out.push("company");
+  if (held.goLive === null) out.push("goLive");
   if (held.groupId === null) out.push("rules");
   if (form.country === "US") out.push("usDays");
   if (held.placeId === null) out.push("place");

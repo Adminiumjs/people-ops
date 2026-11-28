@@ -106,6 +106,7 @@ function DepartmentSheet({ r, start, onClose, onSaved }: { r: OrgRead; start: De
     if (k === "name") return problems.includes("name") ? t(DEPT_ERR.name) : problems.includes("taken") ? t(DEPT_ERR.taken) : undefined;
     return problems.includes("lead") ? t(DEPT_ERR.lead) : undefined;
   };
+  // A lead who is not offered (a sample person, someone who left) stays chosen under their own name until HR picks another.
   const choices = leadChoices(r.people);
   const save = () => {
     setTried(true);
@@ -131,7 +132,7 @@ function DepartmentSheet({ r, start, onClose, onSaved }: { r: OrgRead; start: De
           req
           value={form.lead}
           onChange={(v) => setForm({ ...form, lead: v })}
-          options={[["", t("add.choose")], ...choices.map((c) => [c.userId, c.name] as [string, string]), ...(form.lead !== "" && !choices.some((c) => c.userId === form.lead) ? [[form.lead, t("org.leadGone")] as [string, string]] : [])]}
+          options={[["", t("add.choose")], ...choices.map((c) => [c.userId, c.name] as [string, string]), ...(form.lead !== "" && !choices.some((c) => c.userId === form.lead) ? [[form.lead, before?.lead === form.lead && before.leadName !== null ? before.leadName : t("org.leadGone")] as [string, string]] : [])]}
           hint={t("org.leadHint")}
           error={err("lead")}
         />

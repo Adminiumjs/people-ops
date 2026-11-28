@@ -85,14 +85,15 @@ describe.skipIf(why !== null)(`a small team, set up in one go${why === null ? ""
       it("does Get started's first five steps in one tap, from the server's own figures (D38)", async () => {
         const out = await setUpTeam(pia, form, NAMES, TODAY, piaRow);
         if (!out.ok) throw new Error(JSON.stringify(out));
-        expect(out.value.steps).toEqual(["company", "rules", "place", "holidays", "week", "team", "managers"]);
+        expect(out.value.steps).toEqual(["company", "goLive", "rules", "place", "holidays", "week", "team", "managers"]);
         // England and Wales' public holidays, 2026 and 2027: eight each.
         expect(out.value.holidays).toBe(16);
         // Ola reports to Pia now.
         expect(out.value.reporting).toBe(1);
 
         const [settings] = await stand.rows("settings");
-        expect(settings!["company_name"]).toBe("Kiln & Co");
+        // Balances is left out: everyone starts from their allowance from today, the go-live day.
+        expect([settings!["company_name"], day(settings!["go_live"])]).toEqual(["Kiln & Co", TODAY]);
         const [group, ...moreGroups] = await stand.rows("policy_groups");
         expect(moreGroups).toEqual([]);
         expect(group!["preset"]).toBe("england-wales");
@@ -132,7 +133,7 @@ describe.skipIf(why !== null)(`a small team, set up in one go${why === null ? ""
         const r = await readStart(pia);
         if (!r.ok) throw new Error(JSON.stringify(r.refusal));
         const done = doneOf(r.value.facts);
-        expect([done.you, done.places, done.hol, done.week, done.rules]).toEqual([true, true, true, true, true]);
+        expect([done.you, done.places, done.hol, done.week, done.rules, done.bal]).toEqual([true, true, true, true, true, true]);
       });
 
       it("writes nothing twice when tapped again", async () => {

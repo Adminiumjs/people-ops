@@ -79,6 +79,7 @@ export const team = group({
   ],
   "team.refused": ["Stopped at {step}. Nothing after it was written; set up again to go on.", "Bei {step} angehalten. Danach wurde nichts gespeichert; richte erneut ein, um weiterzumachen.", "Arrêté à l'étape {step}. Rien n'a été enregistré après ; configurez à nouveau pour continuer.", "Zastaveno u kroku {step}. Nic dalšího se neuložilo; pokračujte dalším nastavením.", "Stoppede ved {step}. Intet efter blev gemt; opsæt igen for at fortsætte.", "在“{step}”处停止。之后的内容均未写入；再次设置即可继续。", "在「{step}」處停止。之後的內容均未寫入；再次設定即可繼續。", "توقف عند {step}. لم يُكتب شيء بعدها؛ أعد الإعداد للمتابعة."],
   "team.step.company": ["the company's name", "dem Firmennamen", "le nom de l'entreprise", "názvu firmy", "firmanavnet", "公司名称", "公司名稱", "اسم الشركة"],
+  "team.step.goLive": ["the go-live day", "dem Starttag", "le jour de démarrage", "dni spuštění", "startdagen", "上线日", "上線日", "يوم الانطلاق"],
   "team.step.rules": ["the leave rules", "den Urlaubsregeln", "les règles de congé", "pravidlech dovolené", "ferieglerne", "假期规则", "假期規則", "قواعد الإجازة"],
   "team.step.usDays": ["the days a year", "den Tagen pro Jahr", "les jours par an", "dnech za rok", "dagene om året", "每年天数", "每年天數", "الأيام في العام"],
   "team.step.place": ["the place", "dem Ort", "le site", "místě", "stedet", "地点", "地點", "المكان"],
