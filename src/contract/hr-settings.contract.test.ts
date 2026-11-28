@@ -50,8 +50,8 @@ describe.skipIf(why !== null)(`HR's settings on the real routes${why === null ? 
         if (refused !== null && !refused.ok) expect(refused.refusal.status).toBe(403);
       });
 
-      // The engine stores any text in a `semantic: "email"` column today (progress-f, Found 4): a pin that turns red once it checks.
-      it.fails("refuses a reply-to that is not an address, and keeps the one before", async () => {
+      // S27(e), lane D's `5e18f5d`: every e-mail column is checked as an address, and the screen names the field.
+      it("refuses a reply-to that is not an address, and keeps the one before", async () => {
         const row = (await readSettings(hana))!;
         const before = formOf(row);
         const out = await saveSettings(hana, row, before, { ...before, replyTo: "not an address" });
