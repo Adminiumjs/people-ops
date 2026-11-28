@@ -126,11 +126,11 @@ describe("the expiry notice", () => {
     expect(column("text")?.["maxLength"]).toBe(1000);
   });
 
-  // The engine reads the relay's stamp through `outbox_id` (S17), but its fixed shape still names this column, and the
-  // validator refuses the table without it. It goes when the shape drops it.
-  it("keeps `relay_accepted_at` only because the leave shape still names it", () => {
-    expect(Object.keys(LEAVE_COLUMNS.expiry)).toContain("relay_accepted_at");
-    expect(column("relay_accepted_at")).toBeDefined();
+  // S29: the engine reads the relay's stamp through `outbox_id`, and its shape no longer names a stamp of its own here.
+  it("has no relay stamp of its own: the stamp is the outbox row's", () => {
+    expect(Object.keys(LEAVE_COLUMNS.expiry)).not.toContain("relay_accepted_at");
+    expect(column("relay_accepted_at")).toBeUndefined();
+    expect(column("outbox_id")).toBeDefined();
   });
 });
 

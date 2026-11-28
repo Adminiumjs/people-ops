@@ -3425,14 +3425,6 @@
             "nullable": true
           },
           {
-            "ref": "relay_accepted_at",
-            "type": "timestamptz",
-            "label": {
-              "en-US": "Accepted by the mail relay"
-            },
-            "nullable": true
-          },
-          {
             "ref": "seen_at",
             "type": "timestamptz",
             "label": {

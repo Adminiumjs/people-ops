@@ -151,7 +151,7 @@ const WORDS: Readonly<Record<string, string>> = {
   for_user_id: "For", cover_user_id: "Covered by", from_day: "From", to_day: "To", policy_version: "Policy version",
   made_by: "Made by", run_id: "Run", hash: "Input hash", outcome: "Outcome", figures: "Figures", applied_at: "Applied",
   undone_at: "Undone", error: "Error", generation: "Generation", at_risk: "At risk", carry_units: "Would carry",
-  carry_until: "Carried until", text: "Text as sent", language: "Language", relay_accepted_at: "Accepted by the mail relay",
+  carry_until: "Carried until", text: "Text as sent", language: "Language",
   seen_at: "Seen", sent_at: "Sent",
 };
 

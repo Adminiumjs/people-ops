@@ -277,7 +277,6 @@ function leaveTables(w: World): SampleTable[] {
         carry_until: n["carryUntil"],
         text: n["text"],
         language: n["language"],
-        relay_accepted_at: n["state"] === "seen" || n["state"] === "sent" ? moment(n["sentAt"]) : null,
         seen_at: moment(n["seenAt"]),
         sent_at: moment(n["sentAt"]),
         post_key: `${n["person"]}:annual:${String(n["year"])}:${n["kind"]}:1`,
