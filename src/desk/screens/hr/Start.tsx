@@ -17,8 +17,8 @@
 import { useEffect, useState } from "react";
 
 import { useEnv, useMe, useRead, useRun } from "../../env.tsx";
-import { useFmt, useZone } from "../../format.ts";
-import { useDeskT, type DeskKey } from "../../i18n/index.ts";
+import { useFmt, useZone, type Fmt } from "../../format.ts";
+import { useDeskT, useWhy, type DeskKey } from "../../i18n/index.ts";
 import { go, say, toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { Latin, Skeleton } from "../../ui.tsx";
@@ -82,6 +82,7 @@ export function GetStarted() {
 
 function StartBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   const t = useDeskT();
+  const fmt = useFmt();
   const [picked, setPicked] = useState<StepKey | null>(null);
   const done = doneOf(r.facts);
   const states = statesOf(done);
@@ -90,7 +91,7 @@ function StartBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   const cur = currentOf(picked, states);
   const name = (k: StepKey) => t(`start.s.${k}` as DeskKey);
   const open = (k: StepKey) => {
-    if (states[k] === "waiting") return say(t("start.finishFirst", { x: missingFor(k, done).map(name).join(", ") }));
+    if (states[k] === "waiting") return say(t("start.finishFirst", { x: fmt.list(missingFor(k, done).map(name)) }));
     setPicked(k);
     document.getElementById("pd-st-panel")?.focus();
   };
@@ -170,6 +171,7 @@ function Panel({ step, r, onChanged, onSkipped }: { step: StepKey; r: StartRead;
 
 function YouPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const me = useMe();
   const { busy, run } = useRun();
   const [company, setCompany] = useState(r.facts.company ?? "");
@@ -179,7 +181,7 @@ function YouPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
     if (company.trim() === "" || r.settings === null) return document.getElementById("pd-st-co")?.focus();
     void run(async (d) => {
       const out = await saveCompany(d, r.settings!, company);
-      if (out !== null && !out.ok) return toast(out.refusal.message, "danger");
+      if (out !== null && !out.ok) return toast(why(out.refusal), "danger");
       toast(t("start.stepDone", { s: t("start.s.you") }));
       onChanged();
     });
@@ -209,6 +211,7 @@ const PLACE_ERR: Record<PlaceProblem, DeskKey> = { name: "start.pl.err.name", ta
 
 function PlacesPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const { busy, run } = useRun();
   const [form, setForm] = useState<PlaceForm>(EMPTY_PLACE);
   const [tried, setTried] = useState(false);
@@ -221,7 +224,7 @@ function PlacesPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }) 
     if (problems.length > 0) return document.getElementById(problems[0] === "taken" ? "pd-st-pl-n" : `pd-st-pl-${problems[0]!.slice(0, 1)}`)?.focus();
     void run(async (d) => {
       const out = await addPlace(d, form);
-      if (!out.ok) return toast(out.refusal.message, "danger");
+      if (!out.ok) return toast(why(out.refusal), "danger");
       toast(t("start.pl.added", { name: form.name.trim() }));
       setForm(EMPTY_PLACE);
       setTried(false);
@@ -268,11 +271,12 @@ function PlacesPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }) 
 
 function HolidaysPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const { busy, run } = useRun();
   const confirm = (id: string, place: string, year: number) =>
     void run(async (d) => {
       const out = await confirmYear(d, id, year);
-      if (!out.ok) return toast(out.refusal.message, "danger");
+      if (!out.ok) return toast(why(out.refusal), "danger");
       toast(t("start.hol.done", { place, year }));
       onChanged();
     });
@@ -312,18 +316,19 @@ function HolidaysPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }
   );
 }
 
-const namesOf = (people: readonly { name: string }[], count: number, t: ReturnType<typeof useDeskT>) => {
-  const shown = people.map((p) => p.name).join(", ");
+const namesOf = (people: readonly { name: string }[], count: number, t: ReturnType<typeof useDeskT>, fmt: Fmt) => {
+  const shown = fmt.list(people.map((p) => p.name));
   return count > people.length ? `${shown} ${t("start.ck.more", {}, count - people.length)}` : shown;
 };
 
 function WeekPanel({ r }: { r: StartRead }) {
   const t = useDeskT();
+  const fmt = useFmt();
   const s = r.facts.setup;
   return (
     <>
       <P>{t("start.wk.body", {}, s.patterns)}</P>
-      {s.gaps.noPattern.count > 0 && <Banner tone="warn" icon="circle-alert" title={`${t("start.ck.noPattern")}: ${String(s.gaps.noPattern.count)}`}>{namesOf(s.gaps.noPattern.people, s.gaps.noPattern.count, t)}</Banner>}
+      {s.gaps.noPattern.count > 0 && <Banner tone="warn" icon="circle-alert" title={`${t("start.ck.noPattern")}: ${String(s.gaps.noPattern.count)}`}>{namesOf(s.gaps.noPattern.people, s.gaps.noPattern.count, t, fmt)}</Banner>}
       <Btns layout="end">
         <Btn kind="pri" icon="calendar-clock" onClick={() => go("patterns")}>
           {t("start.wk.open")}
@@ -337,6 +342,7 @@ const PRESET: Record<string, DeskKey> = { "england-wales": "start.ru.p.ew", germ
 
 function RulesPanel({ r }: { r: StartRead }) {
   const t = useDeskT();
+  const fmt = useFmt();
   const s = r.facts.setup;
   const without = s.places.filter((p) => p.policyGroup === null);
   return (
@@ -360,7 +366,7 @@ function RulesPanel({ r }: { r: StartRead }) {
           );
         })}
       </Rows>
-      {without.length > 0 && <P>{t("start.ru.noGroup", { names: without.map((p) => p.name).join(", ") })}</P>}
+      {without.length > 0 && <P>{t("start.ru.noGroup", { names: fmt.list(without.map((p) => p.name)) })}</P>}
       <Btns layout="end">
         <Btn kind="pri" icon="scale" onClick={() => go("rules")}>
           {t("start.ru.open")}
@@ -390,6 +396,7 @@ function PeoplePanel({ r }: { r: StartRead }) {
 
 function BalancesPanel({ r, onChanged, onSkipped }: { r: StartRead; onChanged: () => void; onSkipped: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const { door } = useEnv();
   const { busy, run } = useRun();
@@ -404,7 +411,7 @@ function BalancesPanel({ r, onChanged, onSkipped }: { r: StartRead; onChanged: (
     if (bad || r.settings === null) return document.getElementById("pd-st-live")?.focus();
     void run(async (d) => {
       const out = await saveGoLive(d, r.settings!, day);
-      if (out !== null && !out.ok) return toast(out.refusal.message, "danger");
+      if (out !== null && !out.ok) return toast(why(out.refusal), "danger");
       useHr.setState({ goLive: day });
       then();
     });
@@ -446,6 +453,7 @@ function BalancesPanel({ r, onChanged, onSkipped }: { r: StartRead; onChanged: (
 
 function CheckPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   const t = useDeskT();
+  const fmt = useFmt();
   const gaps = r.facts.setup.gaps;
   return (
     <>
@@ -462,7 +470,7 @@ function CheckPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
               icon="circle-alert"
               iconTone={gapBlocks(k, gap) ? "warn" : "neutral"}
               title={`${label}: ${String(gap.count)}`}
-              meta={namesOf(gap.people, gap.count, t)}
+              meta={namesOf(gap.people, gap.count, t, fmt)}
               chips={gapBlocks(k, gap) ? null : <Pill>{t("start.ck.topChip")}</Pill>}
               btn={t("start.ck.open")}
               onBtn={() => go(GAP_TO[k])}
@@ -504,6 +512,7 @@ function InvitePanel({ r }: { r: StartRead }) {
 
 export function Invite() {
   const t = useDeskT();
+  const fmt = useFmt();
   const read = useRead((d) => readAll(d), []);
   const [by, setBy] = useState<BatchBy>("dept");
   const [refused, setRefused] = useState<string[]>([]);
@@ -559,7 +568,7 @@ export function Invite() {
                   min={160}
                   items={[
                     { label: t("start.iv.mail"), value: String(mail) },
-                    { label: t("start.iv.slips"), value: String(slips.length), ...(slips.length === 0 ? {} : { sub: slips.map((p) => p.name).join(", ") }) },
+                    { label: t("start.iv.slips"), value: String(slips.length), ...(slips.length === 0 ? {} : { sub: fmt.list(slips.map((p) => p.name)) }) },
                   ]}
                 />
                 <Field

@@ -162,7 +162,7 @@ function GroupCard({ group: g, today, onChanged }: { group: RuleGroup; today: st
           [t("rules.second"), policy?.["threshold_days"] === null || policy?.["threshold_days"] === undefined ? t("rules.second.none") : units(policy["threshold_days"]), true],
           [t("rules.movesUp"), units(policy?.["wait_days"]), true],
           [t("rules.from"), policy === null ? "—" : fmt.date(policy["valid_from"]), true],
-          [t("rules.places"), g.places.length === 0 ? t("rules.places.none") : g.places.join(", ")],
+          [t("rules.places"), g.places.length === 0 ? t("rules.places.none") : fmt.list(g.places)],
         ]}
       />
       {g.fullTime !== null && g.fullTime.tiers.length > 1 && (

@@ -15,7 +15,7 @@ import { useEffect, useId, useState } from "react";
 
 import { useRead, useRun } from "../../env.tsx";
 import { useFmt } from "../../format.ts";
-import { useDeskT } from "../../i18n/index.ts";
+import { useDeskT, useWhy } from "../../i18n/index.ts";
 import type { ContestedPreview } from "../../leave.ts";
 import { go, say, useDesk, wrote } from "../../store.ts";
 import { FieldError, Icon, Latin, PersonTile, Skeleton } from "../../ui.tsx";
@@ -35,6 +35,7 @@ export function Contested() {
 
 function ContestedLimit({ limitId }: { limitId: string }) {
   const t = useDeskT();
+  const why = useWhy();
   const read = useRead((d) => readContested(d, limitId), [limitId]);
   const [result, setResult] = useState<{ outcome: Extract<ContestedOutcome, { ok: true }>; preview: ContestedPreview } | null>(null);
 
@@ -54,7 +55,7 @@ function ContestedLimit({ limitId }: { limitId: string }) {
   if (limit === null || !preview.ok)
     return (
       <section className="pd-h-card">
-        <Empty icon="columns-3" tone="muted" title={t("mgr.con.none")} body={preview.ok ? "" : preview.refusal.code === "NOT_FOUND" ? t("mgr.con.noneBody") : preview.refusal.message} />
+        <Empty icon="columns-3" tone="muted" title={t("mgr.con.none")} body={preview.ok ? "" : preview.refusal.code === "NOT_FOUND" ? t("mgr.con.noneBody") : why(preview.refusal)} />
       </section>
     );
   return <Choose limitClose={text(limit["requests_close_on"])} rule={text(limit["rule"])} team={team} preview={preview.value} onApplied={(outcome) => setResult({ outcome, preview: preview.value })} />;
@@ -62,6 +63,7 @@ function ContestedLimit({ limitId }: { limitId: string }) {
 
 function Choose({ limitClose, rule, team, preview, onApplied }: { limitClose: string | null; rule: string | null; team: string | null; preview: ContestedPreview; onApplied: (outcome: Extract<ContestedOutcome, { ok: true }>) => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const range = useRange();
   const [chosen, setChosen] = useState<string[]>([]);
@@ -91,7 +93,7 @@ function Choose({ limitClose, rule, team, preview, onApplied }: { limitClose: st
     say(t("mgr.con.applying"));
     const outcome = await run((d) => applyContested(d, preview, chosen, reason.trim()));
     if (outcome === undefined) return;
-    if (!outcome.ok) return setProblem(outcome.refusal.message);
+    if (!outcome.ok) return setProblem(why(outcome.refusal));
     say(t("mgr.con.done"));
     wrote();
     onApplied(outcome);
@@ -244,6 +246,7 @@ function Choose({ limitClose, rule, team, preview, onApplied }: { limitClose: st
 /** D12: what Apply came to, by the server's lists, and what was never tried. */
 function Applied({ result, onAgain }: { result: { outcome: Extract<ContestedOutcome, { ok: true }>; preview: ContestedPreview }; onAgain: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const range = useRange();
   const { outcome, preview } = result;
   const nameOf = (id: string) => preview.rows.find((row) => row.id === id)?.name ?? id;
@@ -268,7 +271,7 @@ function Applied({ result, onAgain }: { result: { outcome: Extract<ContestedOutc
       {stopped !== undefined && (
         <div className="pd-dc-ban pd-dc-ban--warn" role="alert">
           <Icon name="triangle-alert" size={16} />
-          <span>{t("mgr.con.res.stopped", { name: nameOf(stopped.id), why: stopped.message })}</span>
+          <span>{t("mgr.con.res.stopped", { name: nameOf(stopped.id), why: why(stopped) })}</span>
         </div>
       )}
       {parts

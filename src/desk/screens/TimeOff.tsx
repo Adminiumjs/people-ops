@@ -12,7 +12,7 @@ import { useId, useState } from "react";
 
 import { useEnv, useMe, useRead, useRun } from "../env.tsx";
 import { useFmt, useZone } from "../format.ts";
-import { useDeskT, type DeskKey } from "../i18n/index.ts";
+import { useDeskT, useWhy, type DeskKey } from "../i18n/index.ts";
 import type { LeaveQuote } from "../leave.ts";
 import { go, openOverlay, say, toast, useDesk, wrote } from "../store.ts";
 import { dayIn, addDays, type Day } from "../time.ts";
@@ -136,6 +136,7 @@ export interface RequestRowProps {
 
 export function RequestRow({ row, mine, today, onMoved, open: startOpen = false }: RequestRowProps) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const panelId = useId();
   const [open, setOpen] = useState(startOpen);
@@ -165,7 +166,7 @@ export function RequestRow({ row, mine, today, onMoved, open: startOpen = false 
     setProblem(null);
     const result = await run((d) => cancelRequest(d, row));
     if (result === undefined) return;
-    if (!result.ok) return refused(result.refusal.code, result.refusal.message);
+    if (!result.ok) return refused(result.refusal.code, why(result.refusal));
     setForm(null);
     toast(t("timeoff.cancel.done"));
     wrote();
@@ -264,6 +265,7 @@ export function RequestRow({ row, mine, today, onMoved, open: startOpen = false 
  */
 function GiveUpForm({ row, onClose, onRefused }: { row: Row; onClose: () => void; onRefused: (code: string, message: string) => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const [reason, setReason] = useState("");
   const reasonId = useId();
   const { busy, run } = useRun();
@@ -271,7 +273,7 @@ function GiveUpForm({ row, onClose, onRefused }: { row: Row; onClose: () => void
   const send = async () => {
     const result = await run((d) => askGiveUp(d, row, reason));
     if (result === undefined) return;
-    if (!result.ok) return onRefused(result.refusal.code, result.refusal.message);
+    if (!result.ok) return onRefused(result.refusal.code, why(result.refusal));
     say(t("timeoff.giveUp.done"));
     toast(t("timeoff.giveUp.done"));
     onClose();
@@ -300,6 +302,7 @@ function GiveUpForm({ row, onClose, onRefused }: { row: Row; onClose: () => void
 /** "Change the days" collects the new days, on E15's calendar and live count (P1b-F11, BN-16). */
 function ChangeForm({ row, today, onClose, onRefused }: { row: Row; today: Day; onClose: () => void; onRefused: (code: string, message: string) => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const me = useMe();
   const { door } = useEnv();
   const [pick, setPick] = useState<DayPick>(NO_PICK);
@@ -321,7 +324,7 @@ function ChangeForm({ row, today, onClose, onRefused }: { row: Row; today: Day; 
     if (!result.ok) {
       const field = (result.refusal.details["fields"] as Record<string, { code?: unknown }> | undefined)?.["first_day"]?.code;
       if (field === "unchanged") return setErr(t("timeoff.change.unchanged"));
-      return onRefused(result.refusal.code, result.refusal.message);
+      return onRefused(result.refusal.code, why(result.refusal));
     }
     say(t("timeoff.change.waiting"));
     onClose();
@@ -351,19 +354,21 @@ function ChangeForm({ row, today, onClose, onRefused }: { row: Row; today: Day; 
 
 function ChangeCount({ live, row, from, to }: { live: ReturnType<typeof useLiveQuote<LeaveQuote>>; row: Row; from: Day; to: Day }) {
   const t = useDeskT();
+  const why = useWhy();
   if (live.state === "idle" || live.state === "loading") return <Skeleton height={36} width={120} />;
   if (live.state === "failed") return <p className="pd-to-note">{t("request.sum.counting")}</p>;
   const quote = live.value;
   // An engine that doesn't let the request's own days go answers them as an overlap: say so, and draw no figure (E-D45).
   if (overlapsItself(quote, row)) return <p className="pd-to-note">{t("timeoff.change.overlap")}</p>;
   const summary = summaryOf(quote);
-  if (summary.refused !== null) return <p className="pd-to-note">{quote.refusal?.message ?? ""}</p>;
+  if (summary.refused !== null) return <p className="pd-to-note">{(quote.refusal === undefined || quote.refusal === null ? "" : why(quote.refusal))}</p>;
   return <RangeCount days={summary.days} skipped={summary.skipped} from={from} to={to} parts={{ first: "full", last: "full" }} nothing={summary.nothing} />;
 }
 
 /** "I'm back early", on leave that has begun (P1b-F14): one day, the last one off. */
 function BackForm({ row, today, onClose, onRefused }: { row: Row; today: Day; onClose: () => void; onRefused: (code: string, message: string) => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const me = useMe();
   const [pick, setPick] = useState<DayPick>(NO_PICK);
   const [err, setErr] = useState<string | null>(null);
@@ -381,7 +386,7 @@ function BackForm({ row, today, onClose, onRefused }: { row: Row; today: Day; on
     setErr(null);
     const result = await run((d) => askBackEarly(d, row, pick.from!));
     if (result === undefined) return;
-    if (!result.ok) return onRefused(result.refusal.code, result.refusal.message);
+    if (!result.ok) return onRefused(result.refusal.code, why(result.refusal));
     say(t("timeoff.back.waiting"));
     onClose();
     wrote();

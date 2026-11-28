@@ -68,10 +68,10 @@ export function FollowUps() {
                       <>
                         <DateFig>{w.first === w.last ? day(w.first) : `${day(w.first)} – ${day(w.last)}`}</DateFig>
                         {" · "}
-                        {t("follow.waited.meta", { asked: w.askedAt === null ? "—" : when(w.askedAt), up: when(w.wentUpAt) })}
+                        {w.askedAt === null ? t("follow.waited.metaUp", { up: when(w.wentUpAt) }) : t("follow.waited.meta", { asked: when(w.askedAt), up: when(w.wentUpAt) })}
                       </>
                     }
-                    chips={w.told.length === 0 ? null : <Pill tone="neutral">{t("follow.waited.told", { names: w.told.join(", ") })}</Pill>}
+                    chips={w.told.length === 0 ? null : <Pill tone="neutral">{t("follow.waited.told", { names: fmt.list(w.told) })}</Pill>}
                     btn={t("follow.waited.open")}
                     onBtn={() => go("approvals")}
                   />

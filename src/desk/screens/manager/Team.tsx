@@ -141,6 +141,7 @@ function Cell({ cell, day, name, weekend }: { cell: TeamCell; day: Day; name: st
 /** The phone: one row a person, with their runs of days and what each is. */
 function List({ lines, types, people }: { lines: LeaveTeamLine[]; types: readonly Row[]; people: readonly Row[] }) {
   const t = useDeskT();
+  const fmt = useFmt();
   const range = useRange();
   return (
     <ul className="pd-tm-list">
@@ -167,7 +168,7 @@ function List({ lines, types, people }: { lines: LeaveTeamLine[]; types: readonl
                     {held.type === undefined ? <span className="pd-ap-chip">{t("mgr.t.away")}</span> : <TypeChip type={held.type} types={types} />}
                     {held.waiting && <span className="pd-ap-chip pd-ap-chip--info">{t("mgr.t.waiting")}</span>}
                     <span className={`pd-ap-chip pd-ap-chip--dates${held.waiting ? " pd-ap-chip--waiting" : ""}`}>
-                      <bdi className="pd-fig">{runsOf(held.days).map((run) => range(run.from, run.to)).join(", ")}</bdi>
+                      <bdi className="pd-fig">{fmt.list(runsOf(held.days).map((run) => range(run.from, run.to)))}</bdi>
                     </span>
                   </span>
                 ))

@@ -21,6 +21,7 @@ import { patterns } from "./groups/patterns.ts";
 import { places } from "./groups/places.ts";
 import { people } from "./groups/people.ts";
 import { recount } from "./groups/recount.ts";
+import { refusal } from "./groups/refusal.ts";
 import { reports } from "./groups/reports.ts";
 import { request } from "./groups/request.ts";
 import { rules } from "./groups/rules.ts";
@@ -63,6 +64,7 @@ export const GROUPS = {
   team,
   places,
   org,
+  refusal,
 } as const;
 
 type Groups = typeof GROUPS;

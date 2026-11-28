@@ -16,7 +16,7 @@ import { useState } from "react";
 
 import { useEnv, useMe, useRead, useRun } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
-import { useDeskT, type DeskT } from "../../i18n/index.ts";
+import { useDeskT, useWhy, type DeskT, type Refused } from "../../i18n/index.ts";
 import { go, say, toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { DateFig, Latin, Skeleton } from "../../ui.tsx";
@@ -35,12 +35,12 @@ interface Shown {
   refused: string | null;
 }
 
-async function readAll(door: Parameters<typeof readLeaving>[0], id: string): Promise<Shown | null> {
+async function readAll(door: Parameters<typeof readLeaving>[0], id: string, why: (refused: Refused) => string): Promise<Shown | null> {
   const read = await readLeaving(door, id);
   if (read === null) return null;
   if (read.applied?.outcome === "done" || read.current?.lastDay === null || read.current?.lastDay === undefined) return { read, line: read.applied?.outcome === "done" ? read.applied : null, sample: read.access?.state === "sample", refused: null };
   const live = await liveStatement(door, id, read.current.lastDay);
-  if (!live.ok) return { read, line: null, sample: read.access?.state === "sample", refused: live.refusal.message };
+  if (!live.ok) return { read, line: null, sample: read.access?.state === "sample", refused: why(live.refusal) };
   return { read, line: live.value.line, sample: live.value.line === null && (live.value.sampleSkipped ?? 0) > 0, refused: live.value.line?.outcome === "error" ? live.value.line.error : null };
 }
 
@@ -71,11 +71,12 @@ export function Leaving() {
 
 function LeavingCase({ id }: { id: string }) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const me = useMe();
   const { door } = useEnv();
   const today = dayIn(door.now(), useZone());
-  const read = useRead((d) => readAll(d, id), [id]);
+  const read = useRead((d) => readAll(d, id, why), [id, why]);
   const { busy, run } = useRun();
   const [form, setForm] = useState<CaseForm | null>(null);
   const [tried, setTried] = useState(false);
@@ -107,7 +108,7 @@ function LeavingCase({ id }: { id: string }) {
     void run(async (d) => {
       setProblem(null);
       const out = await saveCase(d, id, current, shownForm);
-      if (out !== null && !out.ok) return setProblem(out.refusal.message);
+      if (out !== null && !out.ok) return setProblem(why(out.refusal));
       setForm(null);
       setTried(false);
       toast(t("leaving.saved"));
@@ -119,7 +120,7 @@ function LeavingCase({ id }: { id: string }) {
     void run(async (d) => {
       if (lastDay === null) return;
       const out = await startLeavingList(d, r, lastDay, me.employee.id);
-      if (!out.ok) return setProblem(out.refusal.message);
+      if (!out.ok) return setProblem(why(out.refusal));
       toast(t("leaving.list.started"));
       read.reload();
     });
@@ -128,7 +129,7 @@ function LeavingCase({ id }: { id: string }) {
     void run(async (d) => {
       if (lastDay === null) return;
       const out = await postLeaving(d, id, lastDay, q);
-      if (!out.ok) return fail(out.refusal.message);
+      if (!out.ok) return fail(why(out.refusal));
       const failed = out.value.applied.failed[0];
       if (failed !== undefined) return fail(failed.message);
       if (q && signsIn) await switchOff(d, id);
@@ -140,10 +141,10 @@ function LeavingCase({ id }: { id: string }) {
     void run(async (d) => {
       setConfirm(null);
       const out = await announce(d, r);
-      if (!out.ok) return fail(out.refusal.message);
+      if (!out.ok) return fail(why(out.refusal));
       if (lastDay === null) return read.reload();
       const posting = await postLeaving(d, id, lastDay, false);
-      if (!posting.ok) return (fail(posting.refusal.message), read.reload());
+      if (!posting.ok) return (fail(why(posting.refusal)), read.reload());
       const failed = posting.value.applied.failed[0];
       if (failed !== undefined) return (fail(failed.message), read.reload());
       toast(t("leaving.announced", { first }));
@@ -154,7 +155,7 @@ function LeavingCase({ id }: { id: string }) {
     void run(async (d) => {
       if (posted === null) return;
       const out = await undoLeaving(d, posted);
-      if (!out.ok) return setProblem(out.refusal.message);
+      if (!out.ok) return setProblem(why(out.refusal));
       const refused = out.value.refused[0];
       if (refused !== undefined) return setProblem(refused.message);
       toast(t("leaving.undone"));
@@ -165,7 +166,7 @@ function LeavingCase({ id }: { id: string }) {
     void run(async (d) => {
       setConfirm(null);
       const out = await switchOff(d, id);
-      if (!out.ok) return setProblem(out.refusal.message);
+      if (!out.ok) return setProblem(why(out.refusal));
       toast(t("leaving.off.done"));
       read.reload();
     });
@@ -173,7 +174,7 @@ function LeavingCase({ id }: { id: string }) {
   const markLeft = () =>
     void run(async (d) => {
       const out = await closeCase(d, r);
-      if (!out.ok) return setProblem(out.refusal.message);
+      if (!out.ok) return setProblem(why(out.refusal));
       toast(t("leaving.closed.toast", { first }));
       read.reload();
     });
@@ -417,10 +418,11 @@ function ListCard({ read, t, first, busy, disabled, onStart }: { read: LeavingRe
 /** Days owed when you leave (comp D30, 1356-1363): on screen, or as a sheet to print. */
 export function LeavingStatement() {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const id = useHr((s) => s.leaving);
   const [print, setPrint] = useState(false);
-  const read = useRead(async (d) => (id === null ? null : readAll(d, id)), [id]);
+  const read = useRead(async (d) => (id === null ? null : readAll(d, id, why)), [id, why]);
   if (id === null) return <Leaving />;
   if (read.state === "loading") return <Page main={<Skeleton height={360} />} />;
   if (read.state === "failed") return <CantReach onRetry={read.reload} />;

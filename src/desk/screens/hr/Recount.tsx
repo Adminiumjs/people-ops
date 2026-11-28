@@ -16,7 +16,7 @@ import { useState } from "react";
 
 import { useEnv, useRead, useRun } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
-import { useDeskT } from "../../i18n/index.ts";
+import { useDeskT, useWhy } from "../../i18n/index.ts";
 import { say, toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { Latin, Skeleton } from "../../ui.tsx";
@@ -29,6 +29,7 @@ import { useHr } from "./store.ts";
 
 export function Recount() {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const { door } = useEnv();
   const zone = useZone();
@@ -56,7 +57,7 @@ export function Recount() {
     void run(async (d) => {
       setRefused(null);
       const out = await preview(d, kind, year, reason);
-      if (!out.ok) return setRefused(out.refusal.message);
+      if (!out.ok) return setRefused(why(out.refusal));
       setFresh(out.value);
       setProgress(null);
       say(t("recount.previewed", { year }));
@@ -74,7 +75,7 @@ export function Recount() {
         setProgress(p);
         say(t("close.progress", { done: p.done, of: p.of }));
       });
-      if (!out.ok) return setRefused(out.refusal.message);
+      if (!out.ok) return setRefused(why(out.refusal));
       setFresh(out.value.read);
       setProgress(out.value.applied);
       useHr.setState({ recountAsk: null });
@@ -86,9 +87,9 @@ export function Recount() {
     if (shown === null || lines.length === 0) return;
     void run(async (d) => {
       const out = await undo(d, shown.run.id, lines);
-      if (!out.ok) return setRefused(out.refusal.message);
+      if (!out.ok) return setRefused(why(out.refusal));
       const names = new Map(lines.map((l) => [l.id, l.name]));
-      setNotUndone(out.value.refused.map((r) => ({ name: names.get(r.id) ?? "", why: UNDO_KEY[r.code] === undefined ? r.message : t(UNDO_KEY[r.code]!, { days: fmt.units(Number((r.details as { shortBy?: unknown } | undefined)?.shortBy ?? 0)) }) })));
+      setNotUndone(out.value.refused.map((r) => ({ name: names.get(r.id) ?? "", why: UNDO_KEY[r.code] === undefined ? why(r) : t(UNDO_KEY[r.code]!, { days: fmt.units(Number((r.details as { shortBy?: unknown } | undefined)?.shortBy ?? 0)) }) })));
       toast(t("close.undo.done", {}, out.value.undone.length));
       setFresh((await readLatest(d, kind, year)) ?? null);
     });
@@ -107,8 +108,8 @@ export function Recount() {
     cells: [
       { text: <Latin>{l.name}</Latin>, bold: true, person: { name: l.name }, ...(l.outcome === "done" ? { sub: t("close.done") } : l.outcome === "undone" ? { sub: t("close.undo.undone") } : l.outcome === "changed" ? { sub: t("close.changed") } : {}) },
       kind === "recount"
-        ? { text: l.changes.length === 0 ? "—" : wholeDays(l.changes).map((c) => (c.part === null ? fmt.day(c.day) : `${fmt.day(c.day)} ${c.part === "am" ? t("recount.am") : t("recount.pm")}`)).join(", ") }
-        : { text: l.tiers.map((tier) => t(tier.tier === "statutory" ? "recount.tier.statutory" : tier.tier === "extra" ? "recount.tier.extra" : "recount.tier.all")).join(", "), ...(l.closed && l.into !== null ? { sub: t("recount.into", { year: l.into }) } : {}) },
+        ? { text: l.changes.length === 0 ? "—" : fmt.list(wholeDays(l.changes).map((c) => (c.part === null ? fmt.day(c.day) : `${fmt.day(c.day)} ${c.part === "am" ? t("recount.am") : t("recount.pm")}`))) }
+        : { text: fmt.list(l.tiers.map((tier) => t(tier.tier === "statutory" ? "recount.tier.statutory" : tier.tier === "extra" ? "recount.tier.extra" : "recount.tier.all"))), ...(l.closed && l.into !== null ? { sub: t("recount.into", { year: l.into }) } : {}) },
       { text: fig(l.before), mono: true },
       { text: fig(l.after), mono: true, bold: true, ...(l.shortBy > 0 ? { sub: t("recount.short", { days: fig(l.shortBy) }), tone: "warn" as const } : {}) },
       l.outcome === "done" ? { text: "", btn: t("close.undo.one"), onBtn: () => doUndo([l]), end: true } : { text: "" },
@@ -151,7 +152,7 @@ export function Recount() {
               ) : (
                 <Table minWidth={600} cols={cols} rows={rows} />
               )}
-              {progress !== null && <P kind="strong">{t("close.progressLine", { done: progress.done, of: progress.of })}</P>}
+              {progress !== null && <P kind="strong">{t("close.progressLine", { done: progress.done, of: progress.of }, progress.of)}</P>}
               {progress !== null && progress.changed.length > 0 && <Banner tone="warn" icon="refresh-cw">{t("recount.changedSince", {}, progress.changed.length)}</Banner>}
               {open.length > 0 && (
                 <>

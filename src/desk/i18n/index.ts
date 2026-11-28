@@ -52,6 +52,32 @@ export function makeDeskT(locale: LocaleTag): DeskT {
   };
 }
 
+/** A refusal as the engine answers it: its code and its English words. */
+export interface Refused {
+  code?: string;
+  wireCode?: string;
+  message: string;
+}
+
+/**
+ * Why the engine refused, in the reader's language (T09). The engine says it in English only, naming the
+ * person or the year: English keeps those words, every other language says the same by the code. An
+ * unknown code keeps the engine's words.
+ */
+export function makeWhy(locale: LocaleTag): (refused: Refused) => string {
+  const t = makeDeskT(locale);
+  return (refused) => {
+    if (locale === "en-US") return refused.message;
+    const key = `refusal.${refused.wireCode ?? refused.code ?? ""}`;
+    return key in ALL ? t(key as DeskKey) : refused.message;
+  };
+}
+
+export function useWhy(): (refused: Refused) => string {
+  const { locale } = useI18n();
+  return useMemo(() => makeWhy(locale), [locale]);
+}
+
 export function useDeskT(): DeskT {
   const { locale } = useI18n();
   return useMemo(() => makeDeskT(locale), [locale]);

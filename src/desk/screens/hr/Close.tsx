@@ -20,7 +20,7 @@ import { useRef, useState } from "react";
 import type { DeskDoor } from "../../door.ts";
 import { useEnv, useRead, useRun } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
-import { useDeskT } from "../../i18n/index.ts";
+import { useDeskT, useWhy } from "../../i18n/index.ts";
 import { go, say, toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { Latin, Skeleton } from "../../ui.tsx";
@@ -44,6 +44,7 @@ function useCloseYear(): [number, (y: number) => void, string] {
 
 export function CloseYear() {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const [year, setYear, today] = useCloseYear();
   const read = useRead((d) => readLatestClose(d, year), [year]);
@@ -67,7 +68,7 @@ export function CloseYear() {
     void run(async (d) => {
       setRefused(null);
       const out = await previewClose(d, year);
-      if (!out.ok) return setRefused(out.refusal.message);
+      if (!out.ok) return setRefused(why(out.refusal));
       setFresh(out.value);
       setProgress(null);
       setState("ready");
@@ -87,7 +88,7 @@ export function CloseYear() {
       }, () => stop.current);
       if (!out.ok) {
         setState("ready");
-        return setRefused(out.refusal.code === "LEAVE_YEAR_NOT_OVER" ? t("close.notOver", { year }) : out.refusal.message);
+        return setRefused(out.refusal.code === "LEAVE_YEAR_NOT_OVER" ? t("close.notOver", { year }) : why(out.refusal));
       }
       setProgress(out.value);
       const finished = out.value.done >= out.value.of;
@@ -104,7 +105,7 @@ export function CloseYear() {
     void run(async (d) => {
       setRefused(null);
       const out = await undoClose(d, shown.run.id, lines);
-      if (!out.ok) return setRefused(out.refusal.message);
+      if (!out.ok) return setRefused(why(out.refusal));
       const names = new Map(lines.map((l) => [l.id, l.name]));
       setNotUndone(
         out.value.refused.map((r) => {
@@ -124,7 +125,7 @@ export function CloseYear() {
     void run(async (d) => {
       setRefused(null);
       const out = await freshNotices(d, heldLots(line));
-      if (!out.ok) return setRefused(out.refusal.code === "LEAVE_SAMPLE_PERSON" ? t("close.notice.sample") : out.refusal.code === "LEAVE_NOT_HELD" ? t("close.fresh.notHeld", { name: line.name }) : out.refusal.message);
+      if (!out.ok) return setRefused(out.refusal.code === "LEAVE_SAMPLE_PERSON" ? t("close.notice.sample") : out.refusal.code === "LEAVE_NOT_HELD" ? t("close.fresh.notHeld", { name: line.name }) : why(out.refusal));
       const last = out.value.map((n) => n.take_by).sort().at(-1);
       toast(t("close.fresh.sent", { name: line.name, date: last === undefined ? "" : fmt.day(last) }));
       if (last !== undefined) setSentTo((was) => ({ ...was, [line.id]: last }));
@@ -217,7 +218,7 @@ export function CloseYear() {
                 <span style={{ inlineSize: `${String(progress.of === 0 ? 100 : (100 * progress.done) / progress.of)}%` }} />
               </div>
             )}
-            {progress !== null && <P kind="strong">{t("close.progressLine", { done: progress.done, of: progress.of })}</P>}
+            {progress !== null && <P kind="strong">{t("close.progressLine", { done: progress.done, of: progress.of }, progress.of)}</P>}
             {state === "finished" && (
               <Banner tone="pos" icon="circle-check" title={t("close.finishedTitle")} role="status">
                 {t("close.finished", { year })}
@@ -334,6 +335,7 @@ export function CloseSub() {
 /** The notices log (D50): every yearly notice of the year, the text as sent, and when it was seen (P2b-F17). */
 export function NoticesLog() {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const [year] = useCloseYear();
   const read = useRead((d) => readNotices(d, year), [year]);
@@ -348,7 +350,7 @@ export function NoticesLog() {
   const send = (n: NoticeView) =>
     void run(async (d) => {
       const out = await hrOf(d).sendNotice(n.id);
-      if (!out.ok) return setRefused(out.refusal.code === "LEAVE_SAMPLE_PERSON" ? t("close.notice.sample") : out.refusal.message);
+      if (!out.ok) return setRefused(out.refusal.code === "LEAVE_SAMPLE_PERSON" ? t("close.notice.sample") : why(out.refusal));
       setRefused(null);
       toast(t("close.notice.sentNow", { name: n.name }));
       read.reload();

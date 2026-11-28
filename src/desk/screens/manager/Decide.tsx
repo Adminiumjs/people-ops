@@ -16,7 +16,7 @@ import { useEffect, useId, useState } from "react";
 
 import { useEnv, useRead, useRun } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
-import { useDeskT, type DeskKey } from "../../i18n/index.ts";
+import { useDeskT, useWhy, type DeskKey } from "../../i18n/index.ts";
 import type { Decision, LeaveDoorCard, LeaveRefusal } from "../../leave.ts";
 import { go, openDecide, say, toast, useDesk, wrote } from "../../store.ts";
 import { dayIn, type Day } from "../../time.ts";
@@ -74,6 +74,7 @@ type Done = { outcome: Outcome; name: string } | null;
 export function DecideCard({ id }: { id: string }) {
   const { door } = useEnv();
   const t = useDeskT();
+  const why = useWhy();
   const zone = useZone();
   const today = dayIn(door.now(), zone);
   const read = useRead((d) => readCard(d, id), [id]);
@@ -104,7 +105,7 @@ export function DecideCard({ id }: { id: string }) {
       setProblem(t("mgr.d.notYours"));
       read.reload();
     } else if (refusal.code === "LEAVE_SAMPLE_PERSON") setProblem(t("home.refused.sample"));
-    else setProblem(t("mgr.d.refused", { why: refusal.message }));
+    else setProblem(t("mgr.d.refused", { why: why(refusal) }));
   };
 
   const decide = async (to: Decision, note: string | null) => {

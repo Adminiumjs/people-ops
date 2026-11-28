@@ -16,7 +16,7 @@ import { useState } from "react";
 
 import { useEnv, useRead, useRun } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
-import { useDeskT } from "../../i18n/index.ts";
+import { useDeskT, useWhy } from "../../i18n/index.ts";
 import { say, toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { DateFig, Latin, Skeleton } from "../../ui.tsx";
@@ -28,6 +28,7 @@ import { addClosure, bookClosure, previewClosure, readLatestClosure, readSetup, 
 
 export function Closure() {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const { door } = useEnv();
   const today = dayIn(door.now(), useZone());
@@ -76,7 +77,7 @@ export function Closure() {
     void run(async (d) => {
       setRefused(null);
       const out = await previewClosure(d, year);
-      if (!out.ok) return setRefused(out.refusal.message);
+      if (!out.ok) return setRefused(why(out.refusal));
       setFresh(out.value);
       setChoices({});
       setProgress(null);
@@ -92,7 +93,7 @@ export function Closure() {
     void run(async (d) => {
       setRefused(null);
       const out = await addClosure(d, s.days, f);
-      if (!out.ok) return setRefused(out.refusal.message);
+      if (!out.ok) return setRefused(why(out.refusal));
       const bad = out.value.filter((m) => !m.ok).length;
       if (bad > 0) setRefused(t("closure.someNotAdded", {}, bad));
       setTried(false);
@@ -102,7 +103,7 @@ export function Closure() {
       setup.reload();
       const next = await previewClosure(d, Number(f.first.slice(0, 4)));
       if (next.ok) (setFresh(next.value), setChoices({}), setProgress(null));
-      else setRefused(next.refusal.message);
+      else setRefused(why(next.refusal));
     });
   };
 
@@ -114,7 +115,7 @@ export function Closure() {
         setProgress(p);
         say(t("close.progress", { done: p.done, of: p.of }));
       });
-      if (!out.ok) return setRefused(out.refusal.message);
+      if (!out.ok) return setRefused(why(out.refusal));
       setProgress(out.value);
       toast(t("closure.booked", {}, out.value.done - out.value.failed.length - out.value.changed.length));
       setFresh((await readLatestClosure(d, year)) ?? null);
@@ -124,9 +125,9 @@ export function Closure() {
     void run(async (d) => {
       if (shown === null || which.length === 0) return;
       const out = await undoClosure(d, shown.run.id, which);
-      if (!out.ok) return setRefused(out.refusal.message);
+      if (!out.ok) return setRefused(why(out.refusal));
       const names = new Map(which.map((l) => [l.id, l.name]));
-      setNotUndone(out.value.refused.map((r) => ({ name: names.get(r.id) ?? "", why: UNDO_KEY[r.code] === undefined ? r.message : t(UNDO_KEY[r.code]!, { days: fmt.units(Number((r.details as { shortBy?: unknown } | undefined)?.shortBy ?? 0)) }) })));
+      setNotUndone(out.value.refused.map((r) => ({ name: names.get(r.id) ?? "", why: UNDO_KEY[r.code] === undefined ? why(r) : t(UNDO_KEY[r.code]!, { days: fmt.units(Number((r.details as { shortBy?: unknown } | undefined)?.shortBy ?? 0)) }) })));
       toast(t("close.undo.done", {}, out.value.undone.length));
       setFresh((await readLatestClosure(d, year)) ?? null);
     });
@@ -136,7 +137,7 @@ export function Closure() {
       const closure = closures[index];
       if (closure === undefined) return;
       const out = await removeClosure(d, closure);
-      if (!out.ok) return setRefused(out.refusal.message);
+      if (!out.ok) return setRefused(why(out.refusal));
       toast(t("closure.removed"));
       setup.reload();
       reset();
@@ -192,7 +193,7 @@ export function Closure() {
         {done.length > 0 && closures.length > 0 && <P kind="small">{t("closure.removeAfterUndo")}</P>}
         {unconfirmed.length > 0 && (
           <Banner tone="warn" icon="calendar-clock" title={t("closure.unconfirmedTitle", { year })}>
-            {t("closure.unconfirmed", { places: unconfirmed.map(placeName).join(", ") })}
+            {t("closure.unconfirmed", { places: fmt.list(unconfirmed.map(placeName)) })}
           </Banner>
         )}
       </Card>
@@ -248,10 +249,10 @@ export function Closure() {
           ))}
         </Rows>
       )}
-      {progress !== null && <P kind="strong">{t("close.progressLine", { done: progress.done, of: progress.of })}</P>}
+      {progress !== null && <P kind="strong">{t("close.progressLine", { done: progress.done, of: progress.of }, progress.of)}</P>}
       {progress !== null && progress.failed.length > 0 && (
         <Banner tone="warn" icon="circle-alert">
-          {progress.failed.map((x) => x.message).join(" ")}
+          {progress.failed.map((x) => why(x)).join(" ")}
         </Banner>
       )}
       <Btns layout="end">

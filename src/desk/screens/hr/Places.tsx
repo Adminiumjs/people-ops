@@ -18,7 +18,7 @@ import { Fragment, useEffect, useId, useState } from "react";
 import { useI18n } from "../../../i18n/index.tsx";
 import { useEnv, useRead, useRun } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
-import { useDeskT, type DeskKey } from "../../i18n/index.ts";
+import { useDeskT, useWhy, type DeskKey } from "../../i18n/index.ts";
 import { go, say, toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { Fig, Latin, Sheet, Skeleton } from "../../ui.tsx";
@@ -53,6 +53,7 @@ export function Places() {
 
 function PlacesBody({ r, onChanged }: { r: PlacesRead; onChanged: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const { door } = useEnv();
   const today = dayIn(door.now(), useZone());
@@ -73,7 +74,7 @@ function PlacesBody({ r, onChanged }: { r: PlacesRead; onChanged: () => void }) 
     void run(async (d) => {
       if (r.holidays === null) return;
       const out = await fillYear(d, place, r.holidays, r.days, year);
-      if (!out.ok) return toast(out.refusal.message, "danger");
+      if (!out.ok) return toast(why(out.refusal), "danger");
       const made = out.value.filter((m) => m.ok).length;
       say(t("places.filled", { place: String(place["name"] ?? ""), year: String(year) }, made));
       toast(t("places.filled", { place: String(place["name"] ?? ""), year: String(year) }, made));
@@ -82,7 +83,7 @@ function PlacesBody({ r, onChanged }: { r: PlacesRead; onChanged: () => void }) 
   const remove = (place: Row, day: Row) =>
     void run(async (d) => {
       const out = await removeDay(d, day.id);
-      if (!out.ok) return toast(out.refusal.message, "danger");
+      if (!out.ok) return toast(why(out.refusal), "danger");
       toast(t("places.removed", { name: String(day["name"] ?? "") }));
       after(t("places.reason.removed", { name: String(day["name"] ?? ""), day: fmt.day(dayOf(day["day"]) ?? ""), place: String(place["name"] ?? "") }));
     });
@@ -211,6 +212,7 @@ function MonthCal({ place, days, month, today }: { place: Row; days: readonly Ro
 
 function PlaceCard({ place, r, year, busy, onChanged, onFill, onRemove, onAdd, onConfirm }: { place: Row; r: PlacesRead; year: number; busy: boolean; onChanged: () => void; onFill: () => void; onRemove: (day: Row) => void; onAdd: () => void; onConfirm: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const { run } = useRun();
   // The place must name one of the add-on's day sets exactly (S43 d); one that names none reads no official days.
@@ -224,7 +226,7 @@ function PlaceCard({ place, r, year, busy, onChanged, onFill, onRemove, onAdd, o
     void run(async (d) => {
       if (chosen === null) return;
       const out = await useCalendar(d, place, chosen);
-      if (!out.ok) return toast(out.refusal.message, "danger");
+      if (!out.ok) return toast(why(out.refusal), "danger");
       toast(t("places.calUsed", { place: String(place["name"] ?? ""), cal: setLabel(chosen.region) }));
       onChanged();
     });
@@ -240,8 +242,8 @@ function PlaceCard({ place, r, year, busy, onChanged, onFill, onRemove, onAdd, o
       <KV
         items={[
           [t("start.pl.zone"), <bdi key="z" dir="ltr">{String(place["time_zone"] ?? "")}</bdi>, true],
-          [t("places.closures"), closures.length === 0 ? t("places.noneWord") : closures.map((c) => `${c.name} (${rng(fmt, c.first, c.last)})`).join(", ")],
-          [t("places.confirmed"), confirmed.length === 0 ? t("places.noneWord") : <Fig key="y">{confirmed.join(", ")}</Fig>, true],
+          [t("places.closures"), closures.length === 0 ? t("places.noneWord") : fmt.list(closures.map((c) => `${c.name} (${rng(fmt, c.first, c.last)})`))],
+          [t("places.confirmed"), confirmed.length === 0 ? t("places.noneWord") : <Fig key="y">{fmt.list(confirmed.map(String))}</Fig>, true],
         ]}
       />
       {!state.confirmed && (
@@ -268,10 +270,7 @@ function PlaceCard({ place, r, year, busy, onChanged, onFill, onRemove, onAdd, o
         <P kind="small">{t("places.noCalendar")}</P>
       ) : !named ? null : missing.length > 0 ? (
         <Banner tone="info" icon="calendar-plus" title={t("places.missing", { year: String(year) }, missing.length)} act={t("places.fill")} onAct={busy ? undefined : onFill}>
-          {missing
-            .slice(0, 4)
-            .map((h) => `${h.name} (${fmt.day(h.day)})`)
-            .join(", ")}
+          {fmt.list(missing.slice(0, 4).map((h) => `${h.name} (${fmt.day(h.day)})`))}
           {missing.length > 4 ? ` ${t("start.ck.more", {}, missing.length - 4)}` : ""}
         </Banner>
       ) : official === 0 ? (
@@ -317,6 +316,7 @@ function PlaceCard({ place, r, year, busy, onChanged, onFill, onRemove, onAdd, o
 
 function AddDay({ place, r, year, onClose, onAdded }: { place: Row; r: PlacesRead; year: number; onClose: () => void; onAdded: (reason: string) => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const { busy, run } = useRun();
   const [form, setForm] = useState<DayForm>(EMPTY_DAY);
@@ -334,7 +334,7 @@ function AddDay({ place, r, year, onClose, onAdded }: { place: Row; r: PlacesRea
     if (problems.length > 0) return document.getElementById(problems[0] === "name" ? "pd-pl-n" : "pd-pl-d")?.focus();
     void run(async (d) => {
       const out = await addDay(d, place.id, form);
-      if (!out.ok) return toast(out.refusal.message, "danger");
+      if (!out.ok) return toast(why(out.refusal), "danger");
       toast(t("places.added", { name: form.name.trim(), place: name }));
       onAdded(t("places.reason.added", { name: form.name.trim(), day: fmt.day(form.day), place: name }));
     });
@@ -371,6 +371,7 @@ function AddDay({ place, r, year, onClose, onAdded }: { place: Row; r: PlacesRea
 /** D45: confirm a year, its days listed first (P2b-F13), each company day HR typed the year before offered to keep. */
 function ConfirmYear({ place, r, year, onClose, onDone }: { place: Row; r: PlacesRead; year: number; onClose: () => void; onDone: (reason: string | null) => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const { busy, run } = useRun();
   const name = String(place["name"] ?? "");
@@ -384,11 +385,11 @@ function ConfirmYear({ place, r, year, onClose, onDone }: { place: Row; r: Place
       let added = 0;
       for (const c of carried.filter((one) => keep[one.day] === true)) {
         const out = await addDay(d, place.id, { name: c.name, day: c.day, kind: "company" });
-        if (!out.ok) return toast(out.refusal.message, "danger");
+        if (!out.ok) return toast(why(out.refusal), "danger");
         added += 1;
       }
       const out = await confirmYear(d, String(place.id), year);
-      if (!out.ok) return toast(out.refusal.message, "danger");
+      if (!out.ok) return toast(why(out.refusal), "danger");
       say(t("places.confirmedSaid", { year: String(year), place: name }));
       toast(t("places.confirmedSaid", { year: String(year), place: name }));
       onDone(added > 0 ? t("places.reason.kept", { year: String(year), place: name }) : null);

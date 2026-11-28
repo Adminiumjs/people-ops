@@ -15,7 +15,7 @@ import { useState } from "react";
 import { useI18n } from "../../../i18n/index.tsx";
 import { useEnv, useRead, useRun } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
-import { useDeskT } from "../../i18n/index.ts";
+import { useDeskT, useWhy } from "../../i18n/index.ts";
 import { go, say } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { Latin, Skeleton } from "../../ui.tsx";
@@ -46,6 +46,7 @@ export function Reports() {
 
 function AccountantCard({ today }: { today: string }) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const { locale } = useI18n();
   const periods = periodsFor(today);
@@ -60,7 +61,7 @@ function AccountantCard({ today }: { today: string }) {
       setRefused(null);
       setMade(null);
       const out = await makeReport(d, period);
-      if (!out.ok) return setRefused(out.refusal.details["reason"] === "NO_LEAVE_REPORT_ACCESS" || out.refusal.status === 403 ? t("reports.noGrant") : out.refusal.message);
+      if (!out.ok) return setRefused(out.refusal.details["reason"] === "NO_LEAVE_REPORT_ACCESS" || out.refusal.status === 403 ? t("reports.noGrant") : why(out.refusal));
       setMade(out.value);
       say(out.value.state.status === "ready" ? t("reports.ready", {}, out.value.state.rowCount ?? 0) : t("reports.notReady"));
     });

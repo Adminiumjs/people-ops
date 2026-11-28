@@ -137,6 +137,7 @@ function PolicyRow({ policy, on, onPick }: { policy: Policy; on: boolean; onPick
 
 function WaitingCard({ policy, read, onAsked }: { policy: Policy; read: HandbookRead; onAsked: () => void }) {
   const t = useDeskT();
+  const fmt = useFmt();
   const latest = policy.latest!;
   const missing = read.notAsked[String(policy.id)] ?? [];
   const { busy, run } = useRun();
@@ -153,11 +154,12 @@ function WaitingCard({ policy, read, onAsked }: { policy: Policy; read: Handbook
     <Card title={t("docs.waiting", { n: policy.waiting.length })} sub={t("docs.waitingSub", { title: policy.title, v: latest.version })}>
       {missing.length > 0 && (
         <Banner tone="info" icon="info" title={t("docs.notAsked", {}, missing.length)} act={busy ? undefined : t("docs.askThem")} onAct={ask}>
-          {missing
-            .map((id) => read.readers.get(id)?.name ?? "")
-            .filter((n) => n !== "")
-            .slice(0, 6)
-            .join(", ")}
+          {fmt.list(
+            missing
+              .map((id) => read.readers.get(id)?.name ?? "")
+              .filter((n) => n !== "")
+              .slice(0, 6),
+          )}
         </Banner>
       )}
       {refused && (
@@ -202,7 +204,7 @@ function PublishSheet({ read, start, onClose, onDone }: { read: HandbookRead; st
         if (out.stage === "file") return setRefused(out.code === "PAYLOAD_TOO_LARGE" || out.fields.includes("size") ? t("docs.fileTooBig") : t("docs.fileRefused"));
         return setRefused(out.fields.includes("title") || out.fields.includes("slug") ? t("docs.titleRefused") : t("docs.refused"));
       }
-      toast(out.notAsked > 0 ? t("docs.publishedSome", { v: out.version, n: out.notAsked }) : t("docs.published", {}, out.asked));
+      toast(out.notAsked > 0 ? t("docs.publishedSome", { v: out.version, n: out.notAsked }, out.notAsked) : t("docs.published", {}, out.asked));
       onDone(String(out.policyId));
     });
   };

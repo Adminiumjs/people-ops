@@ -19,6 +19,7 @@ import { useDeskT, type DeskKey } from "../i18n/index.ts";
 import type { LeaveQuote } from "../leave.ts";
 import type { Day } from "../time.ts";
 import { DateFig, Fig, Icon } from "../ui.tsx";
+import { num } from "../wire.ts";
 import { chipPart, countedDays, monthCells, monthOf, shiftMonth, tapDay, type DayMarks, type DayParts, type DayPick } from "./request/model.ts";
 
 export interface RangePickerProps {
@@ -233,7 +234,7 @@ export function RangeCount({ days, skipped, from, to, parts, nothing, children }
         <bdi className="pd-rq-units-n">
           {fmt.days(days)}
         </bdi>
-        <span className="pd-rq-units-l">{t("request.sum.counted")}</span>
+        <span className="pd-rq-units-l">{t("request.sum.countedAfter", {}, num(days) ?? 0)}</span>
       </div>
       {taken.length > 0 && (
         <div className="pd-rq-chips">

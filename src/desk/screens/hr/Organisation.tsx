@@ -12,7 +12,7 @@
 import { useEffect, useId, useState } from "react";
 
 import { useEnv, useRead, useRun } from "../../env.tsx";
-import { useDeskT, type DeskKey } from "../../i18n/index.ts";
+import { useDeskT, useWhy, type DeskKey } from "../../i18n/index.ts";
 import { say, toast } from "../../store.ts";
 import { Fig, Latin, Sheet, Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Empty, Field, Page, Row as Line, Rows, Table } from "../../hr/parts.tsx";
@@ -38,6 +38,7 @@ export function Organisation() {
 
 function OrgBody({ r, onChanged }: { r: OrgRead; onChanged: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const { busy, run } = useRun();
   const [editing, setEditing] = useState<DepartmentForm | null>(null);
   const positions = r.departments.reduce((n, d) => n + d.positions.length, 0);
@@ -47,7 +48,7 @@ function OrgBody({ r, onChanged }: { r: OrgRead; onChanged: () => void }) {
   const removeDept = (d: OrgDepartment) =>
     void run(async (door) => {
       const out = await removeDepartment(door, d);
-      if (!out.ok) return toast(out.refusal.status === 409 ? t("org.inUse") : out.refusal.message, "danger");
+      if (!out.ok) return toast(out.refusal.status === 409 ? t("org.inUse") : why(out.refusal), "danger");
       toast(t("org.removed", { name: d.name }));
       onChanged();
     });
@@ -97,6 +98,7 @@ function OrgBody({ r, onChanged }: { r: OrgRead; onChanged: () => void }) {
 
 function DepartmentSheet({ r, start, onClose, onSaved }: { r: OrgRead; start: DepartmentForm; onClose: () => void; onSaved: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const { busy, run } = useRun();
   const [form, setForm] = useState(start);
   const [tried, setTried] = useState(false);
@@ -114,7 +116,7 @@ function DepartmentSheet({ r, start, onClose, onSaved }: { r: OrgRead; start: De
     if (problems.length > 0) return document.getElementById(problems[0] === "lead" ? "pd-or-l" : "pd-or-n")?.focus();
     void run(async (d) => {
       const out = await saveDepartment(d, before, form);
-      if (out !== null && !out.ok) return toast(out.refusal.message, "danger");
+      if (out !== null && !out.ok) return toast(why(out.refusal), "danger");
       const said = t(before === null ? "org.added" : "org.saved", { name: form.name.trim() });
       say(said);
       toast(said);
@@ -150,6 +152,7 @@ function DepartmentSheet({ r, start, onClose, onSaved }: { r: OrgRead; start: De
 
 function PositionsCard({ d, busy, onChanged, onRemoveDept }: { d: OrgDepartment; busy: boolean; onChanged: () => void; onRemoveDept: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const { door } = useEnv();
   const { run } = useRun();
   // Remove shows only where HR's role holds the delete (Found 30: lane D's grant on both tables).
@@ -163,7 +166,7 @@ function PositionsCard({ d, busy, onChanged, onRemoveDept }: { d: OrgDepartment;
     if (problems.length > 0) return document.getElementById(`pd-or-p-${d.id}`)?.focus();
     void run(async (door) => {
       const out = await addPosition(door, d, name);
-      if (!out.ok) return toast(out.refusal.message, "danger");
+      if (!out.ok) return toast(why(out.refusal), "danger");
       toast(t("org.posAdded", { name: name.trim(), dept: d.name }));
       setName("");
       setTried(false);
@@ -177,7 +180,7 @@ function PositionsCard({ d, busy, onChanged, onRemoveDept }: { d: OrgDepartment;
     if (renaming.name.trim() === renaming.p.name) return setRenaming(null);
     void run(async (door) => {
       const out = await renamePosition(door, renaming.p.id, renaming.p.name, renaming.name);
-      if (!out.ok) return toast(out.refusal.message, "danger");
+      if (!out.ok) return toast(why(out.refusal), "danger");
       toast(t("org.saved", { name: renaming.name.trim() }));
       setRenaming(null);
       onChanged();
@@ -186,7 +189,7 @@ function PositionsCard({ d, busy, onChanged, onRemoveDept }: { d: OrgDepartment;
   const remove = (p: OrgPosition) =>
     void run(async (door) => {
       const out = await removePosition(door, p.id);
-      if (!out.ok) return toast(out.refusal.status === 409 ? t("org.inUse") : out.refusal.message, "danger");
+      if (!out.ok) return toast(out.refusal.status === 409 ? t("org.inUse") : why(out.refusal), "danger");
       toast(t("org.removed", { name: p.name }));
       onChanged();
     });

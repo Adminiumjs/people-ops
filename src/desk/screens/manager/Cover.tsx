@@ -13,7 +13,7 @@ import { useId, useState } from "react";
 
 import { useEnv, useMe, useRead, useRun } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
-import { useDeskT, type DeskKey } from "../../i18n/index.ts";
+import { useDeskT, useWhy, type DeskKey } from "../../i18n/index.ts";
 import type { LeaveRefusal } from "../../leave.ts";
 import { say, toast, useDesk, wrote } from "../../store.ts";
 import { addDays, dayIn } from "../../time.ts";
@@ -61,6 +61,7 @@ export function Cover() {
 
 function Current({ covers, everyone, justSaved, onEnded }: { covers: Row[]; everyone: Row[]; justSaved: { name: string; from: string; to: string } | null; onEnded: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const { busy, run } = useRun();
   const [problem, setProblem] = useState<string | null>(null);
@@ -68,7 +69,7 @@ function Current({ covers, everyone, justSaved, onEnded }: { covers: Row[]; ever
     setProblem(null);
     const result = await run((d) => d.leave.coverRemove(cover.id));
     if (result === undefined) return;
-    if (!result.ok) return setProblem(result.refusal.code === "LEAVE_SAMPLE_PERSON" ? t("home.refused.sample") : result.refusal.message);
+    if (!result.ok) return setProblem(result.refusal.code === "LEAVE_SAMPLE_PERSON" ? t("home.refused.sample") : why(result.refusal));
     toast(t("mgr.c.ended"));
     wrote();
     onEnded();
@@ -110,6 +111,7 @@ function Current({ covers, everyone, justSaved, onEnded }: { covers: Row[]; ever
 
 function CoverForm({ people, today, marks, onSaved }: { people: Row[]; today: string; marks: Parameters<typeof RangePicker>[0]["marks"]; onSaved: (one: { name: string; from: string; to: string }) => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const range = useRange();
   const [who, setWho] = useState<Id | null>(null);
@@ -134,7 +136,7 @@ function CoverForm({ people, today, marks, onSaved }: { people: Row[]; today: st
     if (key !== undefined) return setProblem(t(key, { name: pickedName }));
     if (refusal.code === "LEAVE_OVERLAP") return setProblem(t("mgr.c.why.overlap", { from: fmt.dayNear(refusal.details["from_day"]), to: fmt.dayNear(refusal.details["to_day"]) }));
     if (refusal.code === "LEAVE_SAMPLE_PERSON") return setProblem(t("home.refused.sample"));
-    setProblem(refusal.message);
+    setProblem(why(refusal));
   };
 
   const save = async () => {

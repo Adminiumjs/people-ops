@@ -13,7 +13,7 @@ import { useId, useMemo, useState } from "react";
 
 import { useI18n } from "../../../i18n/index.tsx";
 import { useEnv, useRead, useRun } from "../../env.tsx";
-import { useZone } from "../../format.ts";
+import { useFmt, useZone } from "../../format.ts";
 import { useDeskT } from "../../i18n/index.ts";
 import { go, toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
@@ -36,6 +36,7 @@ function useWeekdays(): Record<Weekday, { short: string; long: string }> {
 
 export function Patterns() {
   const t = useDeskT();
+  const fmt = useFmt();
   const { door } = useEnv();
   const zone = useZone();
   const today = dayIn(door.now(), zone);
@@ -61,7 +62,7 @@ export function Patterns() {
                   icon={p.weeks.length > 1 ? "repeat" : "calendar-clock"}
                   iconTone={p.used > 0 ? "accent" : "neutral"}
                   title={<Latin>{p.name}</Latin>}
-                  meta={`${p.used > 0 ? t("patterns.people", {}, p.used) : t("patterns.unused")} · ${t("patterns.hours", { hours: p.hours })}`}
+                  meta={`${p.used > 0 ? t("patterns.people", {}, p.used) : t("patterns.unused")} · ${t("patterns.hours", { hours: fmt.number(p.hours) }, p.hours)}`}
                   chips={p.weeks.length > 1 ? p.weeks.flatMap((w, i) => [<Pill key={`w${String(i)}`} tone="neutral">{t("patterns.week", { k: i === 0 ? "A" : "B" })}</Pill>, ...chips(w)]) : chips(p.weeks[0] ?? [])}
                   btn={t("patterns.edit")}
                   onBtn={() => setEditing({ pattern: p, form: formOf(p) })}

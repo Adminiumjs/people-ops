@@ -28,6 +28,8 @@ export interface Fmt {
   /** "Tue 17 Nov, 09:40". */
   dayTime(value: unknown): string;
   number(value: number): string;
+  /** Names, places or days in a row, with the language's own separator ("、", "، "); each keeps its own direction. */
+  list(items: readonly string[]): string;
   /** "3 days", "0.5 days", from a count of days as the server spells it. */
   days(value: unknown): string;
   /** "3 days", from whole thousandths of a day (a balance's unit). */
@@ -44,6 +46,11 @@ export function makeFmt(locale: LocaleTag, zone: string, now: () => number): Fmt
   const t = makeDeskT(locale);
   const numF = new Intl.NumberFormat(tag, { maximumFractionDigits: 2 });
   const lang = locale.slice(0, 2);
+  const separator = lang === "ar" ? "، " : lang === "zh" ? "、" : ", ";
+  // A day and its time: Arabic takes its own comma, Chinese none ("11月17日周二 09:40").
+  const dayTimeJoin = lang === "ar" ? "، " : lang === "zh" ? " " : ", ";
+  // In a right-to-left page each item is isolated, so a Latin name never pulls its neighbours' order round.
+  const item = lang === "ar" ? (one: string) => `\u2068${one}\u2069` : (one: string) => one;
   // Czech has no short month name of its own: `short` falls back to digits.
   const month = lang === "cs" ? "long" : "short";
   const dayParts = (timeZone: string, withYear: boolean) =>
@@ -102,9 +109,10 @@ export function makeFmt(locale: LocaleTag, zone: string, now: () => number): Fmt
     },
     dayTime(value) {
       const found = located(value);
-      return found === null ? "" : `${spell(found.at, zone, false)}, ${hourF.format(found.at)}`;
+      return found === null ? "" : `${spell(found.at, zone, false)}${dayTimeJoin}${hourF.format(found.at)}`;
     },
     number: (value) => numF.format(value),
+    list: (items) => items.map(item).join(separator),
     days,
     units(value) {
       const n = num(value);

@@ -19,7 +19,7 @@ import { useId, useState, type ReactNode } from "react";
 
 import { useEnv, useRead, useRun } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
-import { useDeskT } from "../../i18n/index.ts";
+import { useDeskT, useWhy } from "../../i18n/index.ts";
 import { say, toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { Latin, Skeleton } from "../../ui.tsx";
@@ -102,6 +102,7 @@ function Problems({ problems }: { problems: readonly RowProblem[] }) {
 
 export function OpeningSteps({ steps, step, onStep }: { steps: ReactNode; step: 2 | 3; onStep: (n: 1 | 2 | 3) => void }) {
   const t = useDeskT();
+  const why = useWhy();
   const fmt = useFmt();
   const { door } = useEnv();
   const today = dayIn(door.now(), useZone());
@@ -141,7 +142,7 @@ export function OpeningSteps({ steps, step, onStep }: { steps: ReactNode; step: 
       setProgress(null);
       if (balances.balances.length + (withAgreed ? agreed.agreed.length : 0) === 0) return setPreview(null);
       const out = await previewOpening(d, { goLive, file: files, balances: balances.balances, agreed: withAgreed ? agreed.agreed : [] });
-      if (!out.ok) return setRefusedWhy(out.refusal.message);
+      if (!out.ok) return setRefusedWhy(why(out.refusal));
       setPreview({ read: out.value, withAgreed });
       say(t("opening.checked", {}, out.value.lines.length));
     });
@@ -152,7 +153,7 @@ export function OpeningSteps({ steps, step, onStep }: { steps: ReactNode; step: 
       if (preview === null) return;
       setRefusedWhy(null);
       const out = await applyOpening(d, preview.read.runId, toApply(preview.read.lines), (done, of) => (setProgress({ done, of }), say(t("close.progress", { done, of }))));
-      if (!out.ok) return setRefusedWhy(out.refusal.message);
+      if (!out.ok) return setRefusedWhy(why(out.refusal));
       setFinished(out.value.applied);
       // The day the import brought balances over from is the company's go-live day (Found 27).
       if (out.value.applied > 0 && saved.row !== null) {
@@ -170,7 +171,7 @@ export function OpeningSteps({ steps, step, onStep }: { steps: ReactNode; step: 
       if (preview === null) return;
       const lines = applied(preview.read.lines);
       const out = await undoOpening(d, preview.read.runId, lines);
-      if (!out.ok) return setRefusedWhy(out.refusal.message);
+      if (!out.ok) return setRefusedWhy(why(out.refusal));
       if (out.value.refused.length > 0) setRefusedWhy(out.value.refused.map((r) => r.message).join(" "));
       toast(t("opening.undone"));
       setFinished(null);
@@ -329,7 +330,7 @@ export function OpeningSteps({ steps, step, onStep }: { steps: ReactNode; step: 
               </Card>
               {shownLines.some((l) => l.balance !== null) && balanceTable(shownLines.filter((l) => l.balance !== null))}
               {errorsCard}
-              {progress !== null && <P kind="strong">{t("close.progressLine", { done: progress.done, of: progress.of })}</P>}
+              {progress !== null && <P kind="strong">{t("close.progressLine", { done: progress.done, of: progress.of }, progress.of)}</P>}
               {finished !== null ? (
                 <Banner tone="pos" icon="circle-check" role="status" title={t("opening.finishedTitle")} act={t("opening.undo")} onAct={undo}>
                   {t("opening.finishedBody", {}, finished)}

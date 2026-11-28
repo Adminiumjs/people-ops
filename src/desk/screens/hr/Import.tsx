@@ -17,7 +17,8 @@
 import { useId, useState, type ReactNode } from "react";
 
 import { useRun } from "../../env.tsx";
-import { useDeskT } from "../../i18n/index.ts";
+import { useFmt } from "../../format.ts";
+import { useDeskT, useWhy } from "../../i18n/index.ts";
 import { go, say, toast } from "../../store.ts";
 import { Latin } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Empty, Field, P, Page, Row, Rows, Seg, Stats, Table } from "../../hr/parts.tsx";
@@ -52,6 +53,8 @@ export function ImportSub() {
 
 function PeopleStep({ steps, onNext }: { steps: ReactNode; onNext: () => void }) {
   const t = useDeskT();
+  const why = useWhy();
+  const fmt = useFmt();
   const fileId = useId();
   const [text, setText] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -83,7 +86,7 @@ function PeopleStep({ steps, onNext }: { steps: ReactNode; onNext: () => void })
       if (text === null || problems.length > 0) return;
       setRefused(null);
       const out = await openImport(d, text, () => mapping);
-      if (!out.ok) return setRefused(out.refusal.status === 403 ? t("import.noAccess") : typeof out.refusal.details["header"] === "string" ? t("import.badHeader", { header: String(out.refusal.details["header"]), why: out.refusal.message }) : out.refusal.message);
+      if (!out.ok) return setRefused(out.refusal.status === 403 ? t("import.noAccess") : typeof out.refusal.details["header"] === "string" ? t("import.badHeader", { header: String(out.refusal.details["header"]), why: why(out.refusal) }) : why(out.refusal));
       setOpened(out.value);
       say(t("import.checked", {}, out.value.preview.total));
     });
@@ -92,7 +95,7 @@ function PeopleStep({ steps, onNext }: { steps: ReactNode; onNext: () => void })
     void run(async (d) => {
       if (opened === null) return;
       const out = await runImport(d, opened.id);
-      if (!out.ok) return setRefused(out.refusal.message);
+      if (!out.ok) return setRefused(why(out.refusal));
       const ok = out.value.status === "succeeded";
       setDone(ok ? "ok" : "failed");
       if (ok) toast(t("import.done", {}, opened.preview.counts.new + opened.preview.counts.waiting));
@@ -177,11 +180,11 @@ function PeopleStep({ steps, onNext }: { steps: ReactNode; onNext: () => void })
                   items={[
                     { label: t("import.stat.new"), value: String(preview.counts.new + preview.counts.waiting), tone: "pos" },
                     { label: t("import.stat.here"), value: String(preview.counts.here) },
-                    { label: t("import.stat.departments"), value: String(making.departments.length), sub: making.departments.join(", ") || undefined },
+                    { label: t("import.stat.departments"), value: String(making.departments.length), sub: fmt.list(making.departments) || undefined },
                     { label: t("import.stat.fix"), value: String(preview.counts.refused), tone: preview.counts.refused > 0 ? "danger" : "neutral" },
                   ]}
                 />
-                {making.positions.length > 0 && <P kind="small">{t("import.newPositions", { names: making.positions.join(", ") })}</P>}
+                {making.positions.length > 0 && <P kind="small">{t("import.newPositions", { names: fmt.list(making.positions) })}</P>}
               </Card>
               {issues.length > 0 && (
                 <Card title={t("import.byRow")}>

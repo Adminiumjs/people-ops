@@ -12,12 +12,12 @@ import { useI18n } from "../../i18n/index.tsx";
 import { CantReach } from "./Status.tsx";
 import { useEnv, useMe, useRead, useRun } from "../env.tsx";
 import { useFmt, useZone } from "../format.ts";
-import { useDeskT, type DeskKey } from "../i18n/index.ts";
+import { useDeskT, useWhy, type DeskKey } from "../i18n/index.ts";
 import type { LeaveAsk, LeavePart } from "../leave.ts";
 import { go, say, toast, useDesk } from "../store.ts";
 import { dayIn, type Day } from "../time.ts";
 import { DateFig, Fig, Icon, Latin, PersonTile, Skeleton } from "../ui.tsx";
-import { text } from "../wire.ts";
+import { num, text } from "../wire.ts";
 import { Rich, SectionFailed } from "./home/parts.tsx";
 import { RangeCount, RangePicker, useLiveQuote } from "./RangePicker.tsx";
 import { mintKey, NO_MARKS, NO_PICK, partOff, radioStep, settleParts, stepName, stepsOf, summaryOf, WHOLE_DAYS, type DayMarks, type DayParts, type DayPick, type Refused, type Summary, type TypeOption } from "./request/model.ts";
@@ -48,6 +48,7 @@ function RequestForm({ facts, marks, initial }: { facts: FormFacts; marks: DayMa
   const { door } = useEnv();
   const me = useMe();
   const t = useDeskT();
+  const whyRefused = useWhy();
   const fmt = useFmt();
   const zone = useZone();
   const today = dayIn(door.now(), zone);
@@ -91,7 +92,7 @@ function RequestForm({ facts, marks, initial }: { facts: FormFacts; marks: DayMa
   };
 
   // F19: only the changed result is said, once. A refusal box speaks for itself.
-  const spoken = summary === null || refused !== null ? null : summary.nothing ? t("request.send.none") : summary.short !== null ? t("request.short", { units: fmt.days(summary.short.by) }) : `${fmt.days(summary.days)} ${t("request.sum.counted")}`;
+  const spoken = summary === null || refused !== null ? null : summary.nothing ? t("request.send.none") : summary.short !== null ? t("request.short", { units: fmt.days(summary.short.by) }) : `${fmt.days(summary.days)} ${t("request.sum.countedAfter", {}, num(summary.days) ?? 0)}`;
   useEffect(() => {
     if (spoken !== null) say(spoken);
   }, [spoken]);
@@ -116,7 +117,7 @@ function RequestForm({ facts, marks, initial }: { facts: FormFacts; marks: DayMa
       if (code === "LEAVE_MOVED" || code === "WRITE_CONFLICT") {
         toast(t("home.refused.moved"), "warn");
       } else if (code === "OTHER" || code === "VALIDATION_FAILED" || code === "FORBIDDEN" || code === "NOT_FOUND" || code === "LEAVE_DOOR_ONLY") {
-        setSendRefusal({ kind: "other", message: result.refusal.message });
+        setSendRefusal({ kind: "other", message: whyRefused(result.refusal) });
       }
       // Every other refusal is a judged one: the fresh quote below says it, in its own words.
       live.reload();
@@ -408,11 +409,12 @@ function ShortBox({ short, days, twoYears, bookFrom, onBookFrom }: { short: NonN
 /** "Decided by" and "Your team will see". Neither is drawn for a request that takes no days (F12). */
 function DecidedLines({ answer, discreet }: { answer: FormQuote; discreet: boolean }) {
   const t = useDeskT();
+  const fmt = useFmt();
   const { locale } = useI18n();
   const words = { hr: t("request.path.hr"), someone: t("request.path.someone") };
   const steps = stepsOf(answer.quote.deciders);
   const labels = steps.map((step) => stepName(step, answer.names, words, locale));
-  const decided = labels.length === 0 ? null : labels.length === 1 ? t("request.sum.decided", { name: labels[0]! }) : t("request.sum.decided2", { a: labels[0]!, b: labels.slice(1).join(", ") });
+  const decided = labels.length === 0 ? null : labels.length === 1 ? t("request.sum.decided", { name: labels[0]! }) : t("request.sum.decided2", { a: labels[0]!, b: fmt.list(labels.slice(1)) });
   return (
     <div className="pd-rq-lines">
       {decided !== null && (

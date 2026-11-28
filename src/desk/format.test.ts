@@ -81,3 +81,14 @@ describe("counts of days", () => {
     expect(ar.days(5)).toContain("أيام");
   });
 });
+
+describe("lists and a day with its time (T09)", () => {
+  it("joins with each language's own marks, and isolates each item in Arabic", () => {
+    const of = (locale: Parameters<typeof makeFmt>[0]) => makeFmt(locale, "Europe/London", () => NOW);
+    expect(of("en-US").list(["Maya", "Jonas"])).toBe("Maya, Jonas");
+    expect(of("zh-CN").list(["Maya", "Jonas"])).toBe("Maya、Jonas");
+    expect(of("ar-EG").list(["Maya", "Jonas"])).toBe("⁨Maya⁩، ⁨Jonas⁩");
+    expect(of("zh-CN").dayTime(NOW)).toBe("11月17日周二 09:40");
+    expect(of("ar-EG").dayTime(NOW)).toBe("الثلاثاء 17 نوفمبر، 9:40 ص");
+  });
+});

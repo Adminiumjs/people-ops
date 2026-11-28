@@ -5,9 +5,10 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { REFUSALS } from "../leave.ts";
 import { GROUPS } from "./all.ts";
 import { LANGS, type Words } from "./group.ts";
-import { makeDeskT, PLURAL_ORDER, type DeskKey } from "./index.ts";
+import { makeDeskT, makeWhy, PLURAL_ORDER, type DeskKey } from "./index.ts";
 
 const FORMS: Record<string, number> = { "de-DE": 2, "fr-FR": 2, "da-DK": 2, "cs-CZ": 3, "ar-EG": 6, "zh-CN": 1, "zh-TW": 1 };
 const all = Object.values(GROUPS).flatMap((g) => Object.entries(g) as [string, Words][]);
@@ -61,6 +62,43 @@ describe.each(Object.keys(FORMS))("the desk in %s", (tag) => {
   it("fills a sentence with a count", () => {
     const t = makeDeskT(tag as Parameters<typeof makeDeskT>[0]);
     expect(t("shell.days" as DeskKey, {}, 3)).toContain("3");
+  });
+});
+
+/** The register and the punctuation each language keeps (T09). `request.cal.head` is a list the code splits on commas. */
+describe("the review's rules", () => {
+  const at = (tag: (typeof LANGS)[number]) => LANGS.indexOf(tag);
+  const offending = (tag: (typeof LANGS)[number], wrong: RegExp, skip: readonly string[] = []) =>
+    all.filter(([key, words]) => !skip.includes(key) && wrong.test(words[at(tag)]!)).map(([key]) => key);
+
+  it("says Sie in German, never du", () => {
+    expect(offending("de-DE", /\b(du|dich|dir|dein\w*|Du|Dich|Dir|Dein\w*)\b/)).toEqual([]);
+  });
+
+  it("says 您 in Chinese, never 你", () => {
+    expect(offending("zh-CN", /你/)).toEqual([]);
+    expect(offending("zh-TW", /你/)).toEqual([]);
+  });
+
+  it("writes French with ’ and a no-break space before : ; ? ! »", () => {
+    expect(offending("fr-FR", /'|[^\s\u00a0][:;?!»]| [:;?!»]|« /)).toEqual([]);
+  });
+
+  it("writes Arabic with its own comma, semicolon and question mark", () => {
+    expect(offending("ar-EG", /[,;?]/, ["request.cal.head"])).toEqual([]);
+  });
+
+  it("writes Chinese with full-width punctuation", () => {
+    for (const tag of ["zh-CN", "zh-TW"] as const) expect(offending(tag, /[\u4e00-\u9fff][,:;?!()]|[,:;?!(][\u4e00-\u9fff]/, ["request.cal.head"])).toEqual([]);
+  });
+
+  it("says every refusal a leave verb can answer in every language, and keeps the engine's English", () => {
+    const codes = [...new Set(Object.values(REFUSALS).flat())];
+    const keys = new Set(all.map(([key]) => key));
+    expect(codes.filter((code) => !keys.has(`refusal.${code}`))).toEqual([]);
+    expect(makeWhy("de-DE")({ code: "OTHER", wireCode: "LEAVE_SHORT", message: "You do not have enough days left for this." })).toBe("Dafür sind nicht mehr genug Tage übrig.");
+    expect(makeWhy("en-US")({ code: "LEAVE_SHORT", message: "You do not have enough days left for this." })).toBe("You do not have enough days left for this.");
+    expect(makeWhy("de-DE")({ code: "SOMETHING_NEW", message: "Said in English." })).toBe("Said in English.");
   });
 });
 
