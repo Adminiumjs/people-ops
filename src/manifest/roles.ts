@@ -62,8 +62,13 @@ const HANDBOOK_READS = reads("handbook", "handbook_versions");
 const PUBLISHED = { rows: { read: { reach: "all", while: { column: "state", in: ["published"] } } } };
 const REQUEST_READS = allBut("leave_requests", "client_key");
 const NOTE_READS = allBut("request_notes", "client_key");
-/** What a person asks for. Everything else on a request is the engine's. */
-const REQUEST_MAKES = ["employee_id", "leave_type_id", "first_day", "last_day", "first_part", "last_part", "client_key"];
+/**
+ * What a person asks for. Everything else on a request is the engine's, the
+ * retry key included (S51 L3): it comes as `clientKey` and is kept as the
+ * engine's hash over the person's account, so the same key from two people is
+ * two rows, and nobody can type one in to learn another's is taken.
+ */
+const REQUEST_MAKES = ["employee_id", "leave_type_id", "first_day", "last_day", "first_part", "last_part"];
 const MY_DETAILS = ["phone", "personal_email", "home_address", "emergency_relation", "emergency_phone"];
 
 /** A task is the person's once it is shown, and the assignee's once its list is open. */

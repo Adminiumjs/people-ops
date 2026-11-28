@@ -264,6 +264,25 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect((await stand.rows("request_notes")).filter((n) => String(n["request_id"]) === String(request["id"]))).toHaveLength(2);
       }, 60_000);
 
+      it("keeps a request's retry key per person: one key from two people is two rows, and none is typed in (S51 L3)", async () => {
+        const key = retryKey();
+        const asks = (who: typeof co.alice, first: string) =>
+          who.caller.post<{ data: Row; replayed?: true }>(stand.data("leave_requests"), { values: { employee_id: who.employeeId, leave_type_id: annual["id"], first_day: first, last_day: first }, clientKey: key });
+        const alices = ok(await asks(co.alice, "2027-06-07"), 201).data;
+        // Bob sends the very same key: his own new row, never a refusal that would say Alice's key exists.
+        const bobs = ok(await asks(co.bob, "2027-06-08"), 201).data;
+        expect(String(bobs["id"])).not.toBe(String(alices["id"]));
+        // Alice's retry finds her own row.
+        const again = await asks(co.alice, "2027-06-07");
+        expect([again.status, again.body.replayed, String(again.body.data["id"])]).toEqual([200, true, String(alices["id"])]);
+        // The column is the engine's: a person can't write it as a value.
+        const typed = await co.alice.caller.post(stand.data("leave_requests"), { values: { employee_id: co.alice.employeeId, leave_type_id: annual["id"], first_day: "2027-06-09", last_day: "2027-06-09", client_key: key } });
+        expect(REFUSED).toContain(typed.status);
+        const kept = (await stand.rows("leave_requests")).filter((r) => [String(alices["id"]), String(bobs["id"])].includes(String(r["id"])));
+        expect(new Set(kept.map((r) => String(r["client_key"]))).size).toBe(2);
+        expect(kept.map((r) => String(r["client_key"]))).not.toContain(key);
+      }, 60_000);
+
       it("lets nobody name their own manager, type an account or make a loop", async () => {
         const path = (id: string) => `${stand.data("employees")}/${id}`;
         expect(FORBIDDEN).toContain((await co.alice.caller.patch(path(co.alice.employeeId), { values: { manager_id: co.carl.employeeId } })).status);

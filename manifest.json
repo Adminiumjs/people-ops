@@ -10875,8 +10875,7 @@
             "first_day",
             "last_day",
             "first_part",
-            "last_part",
-            "client_key"
+            "last_part"
           ]
         },
         "request_notes": {
@@ -11251,8 +11250,7 @@
             "first_day",
             "last_day",
             "first_part",
-            "last_part",
-            "client_key"
+            "last_part"
           ]
         },
         "request_notes": {
