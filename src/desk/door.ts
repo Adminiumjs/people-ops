@@ -114,7 +114,7 @@ export interface Me {
 }
 
 /** The desk's sections a Settings switch can hide (S45): First weeks (Checklists) and Documents (Company documents). */
-export type SwitchableView = "first" | "docs";
+export type SwitchableView = "first" | "docs" | "checklists" | "handbook" | "confidential";
 
 /**
  * Who this account is in the app. `unlinked` is a complete answer (E05): the

@@ -3,8 +3,11 @@
  * sign-in help line printed on every slip (P2a-F30), the default language,
  * and who sees "Away" (Q16). One save sends only what changed.
  *
- * The comp's trade, mail domain and head office have no column (F-D11); its
- * "What's switched on" waits on a column or an engine read (F-D12).
+ * The comp's trade, mail domain and head office have no column (F-D11).
+ * "What's switched on" (S45) holds five switches, saved with the rest: off
+ * hides a section and deletes nothing. The confidential area's is the
+ * Confidential role's and the owner's alone, so HR without that role sees it
+ * and can't turn it; its help line says the count and the expiry mail go on (S46).
  *
  * "What this app records" (D39) is the engine's records statement, worked out
  * when it is read from live grants and effective keeping, in HR's language:
@@ -16,13 +19,13 @@ import { useState } from "react";
 
 import { LOCALES } from "../../../i18n/locales.ts";
 import { useI18n } from "../../../i18n/index.tsx";
-import { useRead, useRun } from "../../env.tsx";
-import { useDeskT } from "../../i18n/index.ts";
+import { useEnv, useRead, useRun } from "../../env.tsx";
+import { useDeskT, type DeskKey } from "../../i18n/index.ts";
 import { toast } from "../../store.ts";
 import { Skeleton } from "../../ui.tsx";
-import { Banner, Btn, Btns, Card, Field, H, P, Page, Pill, Row, Rows, Seg, Table } from "../../hr/parts.tsx";
+import { Banner, Btn, Btns, Card, Field, H, P, Page, Pill, Row, Rows, Seg, Switch, Table } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
-import { formOf, type SettingsForm } from "./settings/model.ts";
+import { CONFIDENTIAL_SWITCH, formOf, SWITCH_COLUMNS, type SettingsForm, type SwitchColumn } from "./settings/model.ts";
 import { readSettings, readStatement, saveSettings } from "./settings/reads.ts";
 
 export function Settings() {
@@ -38,14 +41,18 @@ function SettingsBody({ row, onSaved, t }: { row: NonNullable<Awaited<ReturnType
   const [form, setForm] = useState<SettingsForm>(before);
   const [refused, setRefused] = useState<string | null>(null);
   const { busy, run } = useRun();
+  const { door } = useEnv();
   const set = <K extends keyof SettingsForm>(key: K, value: SettingsForm[K]) => (setRefused(null), setForm({ ...form, [key]: value }));
+  // The confidential area's switch is the Confidential role's (and the owner's, in Adminium): the server judges it either way.
+  const mayHide = door.who().roles.includes("confidential");
+  const flip = (column: SwitchColumn) => set("on", { ...form.on, [column]: !form.on[column] });
   const save = () =>
     void run(async (d) => {
       const out = await saveSettings(d, row, before, form);
       if (out === null) return toast(t("settings.nothing"));
       if (!out.ok) {
         const fields = Object.keys((out.refusal.details["fields"] as Record<string, unknown> | undefined) ?? {});
-        return setRefused(fields.includes("reply_to") ? t("settings.replyToErr") : t("rules.refused"));
+        return setRefused(fields.includes("reply_to") ? t("settings.replyToErr") : fields.includes(CONFIDENTIAL_SWITCH) || out.refusal.code === "COLUMN_FORBIDDEN" ? t("settings.on.confOnly") : t("rules.refused"));
       }
       toast(t("settings.saved"));
       onSaved();
@@ -75,6 +82,19 @@ function SettingsBody({ row, onSaved, t }: { row: NonNullable<Awaited<ReturnType
             <P kind="small">{t(form.away === "team" ? "settings.away.teamSub" : "settings.away.everyoneSub")}</P>
             <P kind="small">{t("settings.away.never")}</P>
           </Card>
+          <Card title={t("settings.on")}>
+            {SWITCH_COLUMNS.map((column) => (
+              <Switch
+                key={column}
+                id={`pd-set-${column}`}
+                label={t(SWITCH_LABEL[column])}
+                sub={column === CONFIDENTIAL_SWITCH ? (mayHide ? t("settings.on.confHelp") : `${t("settings.on.confHelp")} ${t("settings.on.confOnly")}`) : column === "absence_by_team_on" ? t("settings.on.absenceSub") : undefined}
+                on={form.on[column]}
+                onToggle={() => flip(column)}
+                disabled={column === CONFIDENTIAL_SWITCH && !mayHide}
+              />
+            ))}
+          </Card>
           {refused !== null && (
             <Banner tone="danger" icon="circle-alert" role="alert">
               {refused}
@@ -92,6 +112,9 @@ function SettingsBody({ row, onSaved, t }: { row: NonNullable<Awaited<ReturnType
     />
   );
 }
+
+/** The switches' names: the sections' own (comp 1620). */
+const SWITCH_LABEL: Record<SwitchColumn, DeskKey> = { time_in_lieu_on: "request.type.toil", checklists_on: "checklists.nav", company_documents_on: "docs.title", confidential_area_on: "docs.conf.title", absence_by_team_on: "settings.on.absence" };
 
 /** What this app records (D39), as the engine states it. */
 function Records({ t }: { t: ReturnType<typeof useDeskT> }) {

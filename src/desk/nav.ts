@@ -119,6 +119,9 @@ export function navKind(roles: readonly DeskRole[]): NavKind {
 
 /** Sections switched off in Settings (S45): on no menu, and refused at their address. Turning one off deletes nothing. */
 export type Off = readonly string[];
+/** The sections with a switch of their own (`switches.ts`). */
+const OWN_SWITCH: readonly string[] = ["first", "docs", "checklists", "handbook", "confidential"];
+const ownSwitch = (view: string) => OWN_SWITCH.includes(view);
 const NONE: Off = [];
 const on = (views: readonly NavView[], off: Off): NavView[] => views.filter((view) => !off.includes(view));
 
@@ -172,7 +175,8 @@ export const firstViewFor = (roles: readonly DeskRole[], off: Off = NONE): NavVi
 /** Whether this screen is for this person. Someone holding no role of the app counts as an employee here. */
 export function canOpen(view: string, roles: readonly DeskRole[], off: Off = NONE): boolean {
   const entry = entryOf(view);
-  if (entry === undefined || off.includes(view) || off.includes(litViewOf(view))) return false;
+  // A screen under a switched-off section goes with it, unless it has a switch of its own (the confidential area under Company documents).
+  if (entry === undefined || off.includes(view) || (!ownSwitch(view) && off.includes(litViewOf(view)))) return false;
   const held: readonly DeskRole[] = roles.length === 0 ? ["employee"] : roles;
   return entry.opens.some((role) => held.includes(role));
 }

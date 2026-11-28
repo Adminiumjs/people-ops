@@ -7,7 +7,8 @@
  * first. Sample people are left out of it, and the file says how many (S15y).
  * The comp's one button becomes "Make the report", then "Download CSV" once it
  * is ready (F-D25). A policy's row opens Company documents (D33). Absence by team is off until HR switches it on, and a team
- * under five is never shown; nobody is ranked and sickness is never compared.
+ * under five is never shown; nobody is ranked and sickness is never compared. Its switch is Settings' one
+ * `absence_by_team_on` (D35, S45): turned here or there, it is the same column.
  */
 import { useState } from "react";
 
@@ -21,6 +22,9 @@ import { Latin, Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Empty, Field, H, P, Page, Row, Rows, Switch, Table } from "../../hr/parts.tsx";
 import { periodsFor, type Period } from "./reports/model.ts";
 import { makeReport, readAbsence, readUnread, type ReportReady } from "./reports/reads.ts";
+import { ABSENCE_SWITCH, switchOn } from "./settings/model.ts";
+import { readSettings } from "./settings/reads.ts";
+import { hrOf } from "./people/reads.ts";
 
 export function Reports() {
   const t = useDeskT();
@@ -126,11 +130,27 @@ function UnreadCard() {
 
 function AbsenceCard({ today, t }: { today: string; t: ReturnType<typeof useDeskT> }) {
   const fmt = useFmt();
-  const [on, setOn] = useState(false);
+  const { busy, run } = useRun();
+  const settings = useRead((d) => readSettings(d), []);
+  const [failed, setFailed] = useState(false);
   const year = Number(today.slice(0, 4));
+  const row = settings.state === "ready" ? settings.value : null;
+  const on = switchOn(row, ABSENCE_SWITCH);
+  const toggle = () =>
+    row !== null &&
+    void run(async (d) => {
+      const out = await hrOf(d).save("settings", row.id, { [ABSENCE_SWITCH]: !on });
+      setFailed(!out.ok);
+      if (out.ok) settings.reload();
+    });
   return (
     <Card icon="bar-chart-3" title={t("reports.absence")}>
-      <Switch id="pd-rp-abs" label={t("reports.absenceSwitch")} sub={t("reports.absenceSub")} on={on} onToggle={() => setOn(!on)} />
+      <Switch id="pd-rp-abs" label={t("reports.absenceSwitch")} sub={t("reports.absenceSub")} on={on} onToggle={toggle} disabled={row === null || busy} />
+      {failed && (
+        <Banner tone="danger" icon="circle-alert" role="alert">
+          {t("rules.refused")}
+        </Banner>
+      )}
       {on && <AbsenceTable year={year} today={today} fmtUnits={fmt.units} />}
       <P kind="small">{t("reports.noRanking")}</P>
     </Card>

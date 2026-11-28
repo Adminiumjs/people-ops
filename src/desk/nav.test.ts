@@ -103,11 +103,25 @@ describe("the menu by role", () => {
     expect(canOpen("records", ["employee"], ["docs"])).toBe(true);
   });
 
+  it("hides HR's Checklists, Company documents and the confidential area with their switches, each on its own (S45)", () => {
+    const hr = ["employee", "hr", "confidential"] as const;
+    const ops = (off: string[]) => sidebarFor(hr, off).find((g) => g.labelKey === "shell.group.ops")!.views;
+    expect(ops(["checklists", "first"])).not.toContain("checklists");
+    expect(canOpen("running", hr, ["checklists"])).toBe(false);
+    expect(ops(["docs", "handbook"])).not.toContain("handbook");
+    // The confidential area sits under Company documents but has a switch of its own.
+    expect(canOpen("confidential", hr, ["docs", "handbook"])).toBe(true);
+    expect(canOpen("confidential", hr, ["confidential"])).toBe(false);
+    expect(canOpen("handbook", hr, ["confidential"])).toBe(true);
+    // Settings and Reports stay, whatever is off.
+    for (const view of ["settings", "reports"]) expect(canOpen(view, hr, ["first", "docs", "checklists", "handbook", "confidential"]), view).toBe(true);
+  });
+
   it("reads a switch as off only when settings says so: unread, unset or absent is on (S45)", () => {
     expect(switchedOff(undefined)).toEqual([]);
     expect(switchedOff({ id: 1 })).toEqual([]);
     expect(switchedOff({ id: 1, checklists_on: null, company_documents_on: true })).toEqual([]);
-    expect(switchedOff({ id: 1, checklists_on: 0, company_documents_on: 1 })).toEqual(["first"]);
-    expect(switchedOff({ id: 1, checklists_on: true, company_documents_on: false, confidential_area_on: false })).toEqual(["docs"]);
+    expect(switchedOff({ id: 1, checklists_on: 0, company_documents_on: 1 })).toEqual(["first", "checklists"]);
+    expect(switchedOff({ id: 1, checklists_on: true, company_documents_on: false, confidential_area_on: false })).toEqual(["docs", "handbook", "confidential"]);
   });
 });
