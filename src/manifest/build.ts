@@ -5,6 +5,7 @@
  */
 import { LEAVE_MIN } from "../leave-core/leave-shape.ts";
 import { SAMPLE_PEOPLE } from "../sample/foundry.ts";
+import { AUTOMATIONS } from "./automations.ts";
 import { emailTemplates } from "./emails.ts";
 import { OUTBOX } from "./outbox.ts";
 import { NAV_GROUPS, pages } from "./pages.ts";
@@ -58,6 +59,7 @@ export function buildManifest(): Record<string, unknown> {
     recordClasses: RECORD_CLASSES,
     outbox: OUTBOX,
     emailTemplates: emailTemplates(),
+    automations: AUTOMATIONS,
     sampleData: { file: "seeds/hr.sample.json", people: SAMPLE_PEOPLE },
   };
 }
