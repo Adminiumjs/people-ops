@@ -307,7 +307,7 @@ function recordTables(w: World): SampleTable[] {
       ref: "template_tasks",
       rows: Object.entries(templates).flatMap(([id, t]) => {
         const c = list(id);
-        return (c["tasks"] as Doc[]).map((x, position) => ({ template_id: ref(t.from), group_name: x["group"], title: x["label"], position, offset_days: daysBetween(c["starts"], x["due"]), visible_offset_days: daysBetween(c["starts"], x["visibleFrom"]) }));
+        return (c["tasks"] as Doc[]).map((x, position) => ({ template_id: ref(t.from), group_name: x["group"], title: x["label"], assignee_role: x["role"], position, offset_days: daysBetween(c["starts"], x["due"]), visible_offset_days: daysBetween(c["starts"], x["visibleFrom"]) }));
       }),
     },
     {
