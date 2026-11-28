@@ -20,6 +20,7 @@ import { backTodayDay, balanceCards, hasDueNotice, nextTimeOff, noticesToShow, s
 import { AwayBody, BalanceCard, firstNameOf, NeedsSection, NextBody, Rich, SectionFailed, SickCard } from "./home/parts.tsx";
 import { readAway, readJoiner, readMine, readNeeds, readPattern, type HomeNeeds } from "./home/reads.ts";
 import { openReport, toldBy } from "./sick/model.ts";
+import { YearNotClosed } from "./hr/close/YearBanner.tsx";
 import { QueueRow } from "./manager/parts.tsx";
 import { readQueue, type QueueRead } from "./manager/reads.ts";
 
@@ -95,6 +96,8 @@ export function Home() {
 
   return (
     <div className="pd-home">
+      {/* D51: HR's alone, once the year has ended and its close has not run. */}
+      <YearNotClosed />
       {firstDayKept && (
         <p className="pd-h-kept" role="status">
           <Icon name="info" size={16} />

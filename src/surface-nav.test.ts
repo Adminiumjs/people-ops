@@ -17,7 +17,12 @@ describe("surface.json", () => {
   it("lists the staff side's own sections, each labelled in all eight languages", () => {
     const doc = buildSurfaceJson("staff", opts);
     expect([doc.appKey, doc.side]).toEqual(["hr", "staff"]);
-    expect(doc.nav.map((n) => n.path)).toEqual(["home", "time-off", "calendar", "people", "approvals", "team", "cover", "me", "first-weeks", "documents"]);
+    expect(doc.nav.map((n) => n.path)).toEqual([
+      ...["home", "time-off", "calendar", "people", "approvals", "team", "cover", "me", "first-weeks", "documents"],
+      // HR's own (T07).
+      ...["people/add", "setup/leave-rules", "setup/work-patterns", "setup/places", "setup/organisation", "setup/close-year", "setup/settings"],
+      ...["people/import", "people/reports", "people/checklists", "people/documents", "people/follow-ups", "setup/get-started"],
+    ]);
     for (const item of doc.nav) expect(Object.keys(item.labels).sort()).toEqual(Object.keys(SURFACE_MESSAGES).sort());
     expect(doc.nav.find((n) => n.path === "time-off")?.labels["de-DE"]).toBeTruthy();
   });
@@ -31,6 +36,8 @@ describe("surface.json", () => {
     expect(paths("hr-employee")).toEqual(["home", "time-off", "calendar", "people", "me", "first-weeks", "documents"]);
     expect(paths("hr-employee", "hr-manager")).toContain("approvals");
     expect(paths("hr-starter")).toEqual(["me", "first-weeks", "documents"]);
+    expect(paths("hr-employee", "hr-hr")).toContain("setup/settings");
+    expect(paths("hr-employee", "hr-manager")).not.toContain("setup/settings");
     // A role of another app grants nothing here.
     expect(deskRolesOf(access("bookings-manager", "hr-hr"))).toEqual(["hr"]);
     expect(staffNavFor(null).map((e) => e.path)).not.toContain("approvals");

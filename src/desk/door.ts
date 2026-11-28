@@ -9,6 +9,7 @@
  * colleague may see are Adminium's answers, carried as they came. A figure a
  * screen shows is a figure the door was handed.
  */
+import type { HrDoor } from "./hr/door.ts";
 import type { LeaveDoor } from "./leave.ts";
 import type { RecordsStatement } from "./records.ts";
 import type { ListCondition } from "./transport/snapshotPort.ts";
@@ -156,5 +157,7 @@ export interface DeskDoor {
   readonly leave: LeaveDoor;
   /** What this app records (E39), in the reader's language; null on an Adminium without the statement (S24 e). */
   recordsStatement(locale: string): Promise<RecordsStatement | null>;
+  /** HR's writes and the people door. The server judges every call: holding this is no grant. */
+  readonly hr?: HrDoor;
   signOut?(): Promise<void>;
 }

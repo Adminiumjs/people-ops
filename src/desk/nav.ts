@@ -43,6 +43,30 @@ export const DESK_NAV = [
   { id: "first", path: "first-weeks", view: "first", side: "staff", icon: "list-checks", labelKey: "shell.nav.first", opens: JOINERS_TOO },
   { id: "docs", path: "documents", view: "docs", side: "staff", icon: "folder-open", labelKey: "shell.nav.docs", opens: JOINERS_TOO },
   { id: "records", path: "records", view: "records", side: "staff", icon: "shield", labelKey: "me.records", opens: JOINERS_TOO, lights: "me" },
+  // HR's screens (T07).
+  { id: "addperson", path: "people/add", view: "addperson", side: "staff", icon: "user-plus", labelKey: "hr.nav.addPerson", opens: ["hr"] },
+  { id: "rules", path: "setup/leave-rules", view: "rules", side: "staff", icon: "scale", labelKey: "hr.nav.rules", opens: ["hr"] },
+  { id: "patterns", path: "setup/work-patterns", view: "patterns", side: "staff", icon: "calendar-clock", labelKey: "hr.nav.patterns", opens: ["hr"] },
+  { id: "recount", path: "setup/recount", view: "recount", side: "staff", icon: "refresh-cw", labelKey: "hr.nav.recount", opens: ["hr"], lights: "patterns" },
+  { id: "places", path: "setup/places", view: "places", side: "staff", icon: "map-pin", labelKey: "places.title", opens: ["hr"] },
+  { id: "org", path: "setup/organisation", view: "org", side: "staff", icon: "building-2", labelKey: "org.title", opens: ["hr"] },
+  { id: "closure", path: "setup/closure", view: "closure", side: "staff", icon: "calendar-off", labelKey: "closure.title", opens: ["hr"], lights: "places" },
+  { id: "close", path: "setup/close-year", view: "close", side: "staff", icon: "calendar-check", labelKey: "hr.nav.close", opens: ["hr"] },
+  { id: "notices", path: "setup/close-year/notices", view: "notices", side: "staff", icon: "mail", labelKey: "hr.nav.notices", opens: ["hr"], lights: "close" },
+  { id: "settings", path: "setup/settings", view: "settings", side: "staff", icon: "settings", labelKey: "hr.nav.settings", opens: ["hr"] },
+  { id: "import", path: "people/import", view: "import", side: "staff", icon: "file-up", labelKey: "hr.nav.import", opens: ["hr"] },
+  { id: "reports", path: "people/reports", view: "reports", side: "staff", icon: "file-bar-chart", labelKey: "hr.nav.reports", opens: ["hr"] },
+  { id: "checklists", path: "people/checklists", view: "checklists", side: "staff", icon: "list-checks", labelKey: "checklists.nav", opens: ["hr"] },
+  { id: "handbook", path: "people/documents", view: "handbook", side: "staff", icon: "folder-open", labelKey: "docs.title", opens: ["hr"] },
+  { id: "confidential", path: "people/documents/confidential", view: "confidential", side: "staff", icon: "lock", labelKey: "docs.conf.title", opens: ["hr", "confidential"], lights: "handbook" },
+  { id: "running", path: "people/checklists/running", view: "running", side: "staff", icon: "list-checks", labelKey: "checklists.running", opens: ["hr"], lights: "checklists" },
+  { id: "leaving", path: "people/leaving", view: "leaving", side: "staff", icon: "door-open", labelKey: "leaving.title", opens: ["hr"], lights: "people" },
+  { id: "statement", path: "people/leaving/statement", view: "statement", side: "staff", icon: "file-text", labelKey: "leaving.st.title", opens: ["hr"], lights: "people" },
+  { id: "followups", path: "people/follow-ups", view: "followups", side: "staff", icon: "hourglass", labelKey: "follow.title", opens: ["hr"] },
+  { id: "start", path: "setup/get-started", view: "start", side: "staff", icon: "rocket", labelKey: "start.title", opens: ["hr"] },
+  { id: "invite", path: "setup/get-started/invite", view: "invite", side: "staff", icon: "send", labelKey: "start.iv.title", opens: ["hr"], lights: "start" },
+  { id: "smallteam", path: "setup/get-started/small-team", view: "smallteam", side: "staff", icon: "users", labelKey: "team.title", opens: ["hr"], lights: "start" },
+  { id: "slips", path: "people/slips", view: "slips", side: "staff", icon: "printer", labelKey: "hr.nav.slips", opens: ["hr"], lights: "addperson" },
 ] as const satisfies readonly DeskNavEntry[];
 
 export type NavView = (typeof DESK_NAV)[number]["view"];
@@ -124,8 +148,8 @@ const SIDEBARS: Record<NavKind, readonly NavGroup[]> = {
   hr: [
     { labelKey: "shell.group.me", views: MINE },
     { labelKey: "shell.group.team", views: ["team", "cover"] },
-    { labelKey: "shell.group.ops", views: ["approvals"] },
-    { labelKey: "shell.group.setup", views: [] },
+    { labelKey: "shell.group.ops", views: ["approvals", "followups", "addperson", "import", "checklists", "handbook", "reports"] },
+    { labelKey: "shell.group.setup", views: ["start", "rules", "patterns", "places", "org", "close", "settings"] },
   ],
 };
 

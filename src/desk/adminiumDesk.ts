@@ -9,6 +9,7 @@
  */
 import { DAYS, MOMENTS, YES_NO } from "./columns.ts";
 import type { Action, DeskDoor, DeskFacts, Me, OwnTable, OwnWrite, Person, RowQuery, Standing, Table } from "./door.ts";
+import { makeHr, type HrDoor } from "./hr/door.ts";
 import { switchedOff } from "./switches.ts";
 import { makeLeave, type LeaveDoor } from "./leave.ts";
 import { deskRolesOf } from "./nav.ts";
@@ -46,6 +47,8 @@ const refusedRead = (error: unknown): boolean => error instanceof SessionPortErr
 export interface DeskDoorOptions {
   /** The server's clock less the device's, as the config said it. */
   skew?: number;
+  /** HR's uploads only (a raw CSV or file body the JSON transport does not send). The page's own `fetch` when left out. */
+  fetchImpl?: typeof fetch;
 }
 
 export class AdminiumDesk implements DeskDoor {
@@ -56,6 +59,7 @@ export class AdminiumDesk implements DeskDoor {
   /** Bumped by every write: a read that began before it may not be kept. */
   private readonly written = new Map<string, number>();
   readonly leave: LeaveDoor;
+  readonly hr: HrDoor;
 
   constructor(transport: SessionTransport, config: StaffConfig, options: DeskDoorOptions = {}) {
     this.t = transport;
@@ -73,6 +77,20 @@ export class AdminiumDesk implements DeskDoor {
         }),
       shaped: (table, row) => this.shaped(table, row),
     });
+    this.hr = makeHr({
+      connection: () => this.conn(),
+      table: (table) => this.real(table),
+      get: (path) => this.run(() => this.t.get(path)),
+      send: (method, path, body) =>
+        this.run(async () => {
+          await this.t.port.config();
+          return this.t.mutate(path, method, body);
+        }),
+      shaped: (table, row) => this.shaped(table, row),
+      forget: (table) => this.forget(table),
+      upload: (path, body, type) => this.run(() => this.uploadRaw(options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init)), path, body, type ?? "text/csv")),
+      addOnTable: (addOn, table) => this.cfg.addOns[addOn]?.tables?.[table] ?? null,
+    });
   }
 
   // ── the wire ──────────────────────────────────────────────────────────────
@@ -82,6 +100,25 @@ export class AdminiumDesk implements DeskDoor {
   }
   protected real(table: Table): string {
     return this.cfg.tables[table] ?? `hr_${table}`;
+  }
+  /**
+   * A raw body: a CSV as the `text/csv` `/imports/upload` takes, or a file as
+   * `/files` takes it, in its own type. Over the same session, with the
+   * session's write token and this install's header.
+   * A refusal comes back as the transport's own error, so HR's door reads it
+   * as any other.
+   */
+  private async uploadRaw<T>(doFetch: typeof fetch, path: string, body: string | Blob, type: string): Promise<T> {
+    await this.t.port.config();
+    const res = await doFetch(path, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { accept: "application/json", "content-type": type, ...(this.cfg.csrfToken === null ? {} : { "x-adminium-csrf": this.cfg.csrfToken }), ...(this.cfg.installId === null ? {} : { "x-adminium-install": this.cfg.installId }) },
+      body,
+    });
+    const reply = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string; details?: Record<string, unknown> } } | null;
+    if (!res.ok) throw new ApiError(res.status, reply?.error?.code ?? "HTTP_ERROR", reply?.error?.message ?? `HTTP ${String(res.status)}`, reply?.error?.details ?? {});
+    return reply as T;
   }
   protected async conn(): Promise<string> {
     return this.cfg.connectionId ?? (await this.t.connection());

@@ -1,0 +1,80 @@
+/**
+ * Leave rules (D40-D42), as pure answers: each group's allowance from the
+ * vendored core, the US figure HR must confirm (S15g), and a change as the
+ * policy's next version. The routes are proved in
+ * `contract/hr-rules.contract.test.ts`.
+ */
+import { describe, expect, it } from "vitest";
+
+import { makeDeskT } from "../../i18n/index.ts";
+import type { Row } from "../../wire.ts";
+import { changeFrom, changeMissing, firstPolicy, groupsFrom, policyRow, unconfirmed } from "./rules/model.ts";
+
+const row = (id: string | number, more: Record<string, unknown>): Row => ({ id, ...more });
+const groups = [row(1, { name: "England", preset: "england-wales", carry_rule: "Up to 5 days carry to 31 March" }), row(2, { name: "Germany", preset: "germany" }), row(3, { name: "Austin", preset: "us", days_per_year: null }), row(4, { name: "Boston", preset: "us", days_per_year: 18 })];
+const policies = [row(10, { policy_group_id: 1, version: 2, valid_from: "2025-01-01", threshold_days: 5, min_notice_days: 90, grace_days: 14, wait_days: 2 }), row(11, { policy_group_id: 1, version: 3, valid_from: "2026-01-01", threshold_days: 5, min_notice_days: 90, grace_days: 14, wait_days: 2 })];
+const locations = [row(100, { name: "Sheffield", policy_group_id: 1 }), row(101, { name: "Remote (England)", policy_group_id: 1 }), row(102, { name: "Hamburg", policy_group_id: 2 })];
+const patterns = [row(7, { name: "Monday to Friday", share: 1000 }), row(8, { name: "Tuesday, Wednesday, Thursday", share: 600 })];
+
+describe("each rule group (D40)", () => {
+  const all = groupsFrom(groups, policies, locations, patterns, 2026);
+  const by = (name: string) => all.find((g) => g.name === name)!;
+
+  it("takes the newest policy and the places that use it", () => {
+    expect(by("England").policy?.["version"]).toBe(3);
+    expect(by("England").versions).toBe(2);
+    expect(by("England").places).toEqual(["Sheffield", "Remote (England)"]);
+    expect(by("Germany").policy).toBeNull();
+  });
+
+  it("works out each country's allowance with the engine's own core", () => {
+    expect(by("England").fullTime?.total).toBe(25_000);
+    expect(by("England").partTime).toEqual([{ pattern: "Tuesday, Wednesday, Thursday", share: 600, total: 19_800 }]);
+    expect(by("England").holidaysWithinPartTime).toBe(true);
+    // D41: 20 statutory and 8 extra; D42: 28 × 3/5 for a three-day week.
+    expect(by("Germany").fullTime?.tiers).toEqual([
+      { tier: "statutory", amount: 20_000 },
+      { tier: "extra", amount: 8_000 },
+    ]);
+    expect(by("Germany").partTime[0]?.total).toBe(16_800);
+    expect(by("Germany").holidaysWithinPartTime).toBe(false);
+  });
+
+  it("marks a US group on the default as HR's to confirm, and stops once it has a figure (S15g)", () => {
+    expect(unconfirmed(by("Austin"))).toBe(true);
+    expect(by("Austin").defaults).toEqual([{ field: "days_per_year", value: 15, isDefault: true, legalFigure: false, confirmBy: "hr" }]);
+    expect(by("Austin").fullTime?.total).toBe(15_000);
+    expect(unconfirmed(by("Boston"))).toBe(false);
+    expect(by("Boston").fullTime?.total).toBe(18_000);
+    expect(unconfirmed(by("England"))).toBe(false);
+  });
+});
+
+describe("a change is the next version (P2b-F11)", () => {
+  const england = groupsFrom(groups, policies, locations, patterns, 2026).find((g) => g.name === "England")!;
+
+  it("starts from today's policy and asks for whole days", () => {
+    const change = changeFrom(england.policy, "2026-11-17");
+    expect(change).toEqual({ validFrom: "2026-11-17", thresholdDays: "5", minNoticeDays: "90", graceDays: "14", waitDays: "2" });
+    expect(changeMissing(change)).toEqual([]);
+    expect(changeMissing({ ...change, validFrom: "", minNoticeDays: "ninety", thresholdDays: "1.5" })).toEqual(["validFrom", "thresholdDays", "minNoticeDays"]);
+    // No second step at all is a choice, not a gap.
+    expect(changeMissing({ ...change, thresholdDays: "" })).toEqual([]);
+  });
+
+  it("writes version 4 from the chosen day", () => {
+    expect(policyRow(england, { validFrom: "2027-01-01", thresholdDays: "", minNoticeDays: "60", graceDays: "14", waitDays: "3" })).toEqual({ policy_group_id: "1", version: 4, valid_from: "2027-01-01", threshold_days: null, min_notice_days: 60, grace_days: 14, wait_days: 3 });
+  });
+
+  it("gives a new group its country's notice and grace", () => {
+    expect(firstPolicy("germany", "2026-11-17")).toMatchObject({ version: 1, valid_from: "2026-11-17", min_notice_days: expect.any(Number), grace_days: expect.any(Number) });
+    expect(firstPolicy("us", "2026-11-17")).toMatchObject({ min_notice_days: 0, grace_days: 0 });
+  });
+});
+
+describe("the rules' words", () => {
+  it("counts groups", () => {
+    expect(makeDeskT("en-US")("rules.sub", {}, 2)).toBe("2 groups");
+    expect(makeDeskT("cs-CZ")("rules.sub", {}, 5)).toBe("5 skupin");
+  });
+});

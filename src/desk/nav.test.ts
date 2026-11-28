@@ -30,10 +30,10 @@ describe("the menu by role", () => {
 
   it("gives HR its bar, and draws no group that has no screens yet", () => {
     expect(labels(["employee", "manager", "hr", "confidential"])).toEqual(["home", "approvals", "people", "calendar", "me"]);
-    // HR's Approvals move to People ops; My team only for HR who also manage (comp 784-786).
-    expect(sidebarFor(["hr"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.ops"]);
-    expect(sidebarFor(["employee", "manager", "hr"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.team", "shell.group.ops"]);
-    expect(sidebarFor(["hr"])[1]!.views).toEqual(["approvals"]);
+    // HR's Approvals sit under People ops with HR's own screens; My team only for HR who also manage (comp 784-786).
+    expect(sidebarFor(["hr"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.ops", "shell.group.setup"]);
+    expect(sidebarFor(["employee", "manager", "hr"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.team", "shell.group.ops", "shell.group.setup"]);
+    expect(sidebarFor(["hr"])[1]!.views).toEqual(["approvals", "followups", "addperson", "import", "checklists", "handbook", "reports"]);
   });
 
   it("does not take a held role for a starter's menu", () => {

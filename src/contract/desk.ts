@@ -24,7 +24,7 @@ export async function deskOf(caller: Caller): Promise<{ desk: AdminiumDesk; user
     refreshToken: async () => (await config())?.csrfToken ?? null,
     fetchImpl,
   });
-  return { desk: new AdminiumDesk(transport, cfg), userId: cfg.user.id };
+  return { desk: new AdminiumDesk(transport, cfg, { fetchImpl }), userId: cfg.user.id };
 }
 
 /** The person this desk resolves to, as the shell resolves them before any screen. */

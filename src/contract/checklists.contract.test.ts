@@ -50,12 +50,12 @@ describe.skipIf(why !== null)(`a joiner's checklist from the template, through e
       const templateTasks = async (of: Row) => (await stand.rows("template_tasks")).filter((t) => key(t["template_id"]) === key(of["id"])).sort((a, b) => Number(a["position"]) - Number(b["position"]) || Number(a["id"]) - Number(b["id"]));
       const listsOf = async (employeeId: unknown) => (await stand.rows("checklists")).filter((c) => key(c["employee_id"]) === key(employeeId));
       const tasksOf = async (list: Row) => (await stand.rows("checklist_tasks")).filter((t) => key(t["checklist_id"]) === key(list["id"])).sort((a, b) => Number(a["id"]) - Number(b["id"]));
-      /** The rule runs after the write: wait for the person's list. */
-      const listMade = (employeeId: unknown, label: string) =>
+      /** The rule runs after the write: wait for the person's list. A `/data` write's rules wait out its undo window (60 s) first. */
+      const listMade = (employeeId: unknown, label: string, ms = 45_000) =>
         until(async () => {
           const found = await listsOf(employeeId);
           return found.length > 0 ? found : undefined;
-        }, label, 45_000);
+        }, label, ms);
       /** A joining list as the template gives it: dated the first day, its tasks the template's, their days worked out from that date. */
       const expectFromTemplate = async (list: Row, employeeId: unknown, start: string, from: Row[]) => {
         expect([key(list["employee_id"]), list["kind"], day(list["anchor_date"]), key(list["template_id"])]).toEqual([key(employeeId), "joining", start, key(joining["id"])]);
@@ -124,11 +124,9 @@ describe.skipIf(why !== null)(`a joiner's checklist from the template, through e
         expect([403, 404]).toContain((await co.mia.caller.post(stand.data("checklists"), { values: { employee_id: co.alice.employeeId, template_id: joining["id"], kind: "joining", anchor_date: "2027-01-04" } })).status);
       }, 180_000);
 
-      // FOUND (for the lead, lane A): a tree's rows below its root are told to no rule. The data route's tree create
-      // tells the rules of the root alone (`afterMutation`); a row below it goes only to the live stream and mentions.
-      // Tia's employment is made and nothing makes her list. Still so at ff25a932e, after S40 (whose people-file half
-      // now holds, below): HR's one save of a person with `children` makes no list within 45 s on any engine.
-      it.fails("gives a joiner HR makes in one save, their employment below them, their joining list", async () => {
+      // S40: a table's create rules fire for every row made in it, the rows below a tree create's root included. As the
+      // root's own would, a child's rule waits out the save's undo window (a `/data` write's), so the list comes a minute on.
+      it("gives a joiner HR makes in one save, their employment below them, their joining list", async () => {
         const schema = ok(await stand.staff.get<{ model: { relations: { id: string; through: unknown; from: { tableId: string }; to: { tableId: string } }[] } }>(`/api/v1/connections/${stand.connectionId}/schema`));
         const relation = schema.model.relations.find((r) => r.through === null && r.from.tableId === co.tableIds["employment"] && r.to.tableId === co.tableIds["employees"])!;
         const position = (await stand.rows("positions"))[0]!;
@@ -139,12 +137,14 @@ describe.skipIf(why !== null)(`a joiner's checklist from the template, through e
         });
         expect(made.status, JSON.stringify(made.body)).toBe(201);
         const tia = made.body.data;
-        const [list, ...more] = await listMade(tia["id"], "Tia's joining list");
+        // Nothing before the undo window ends: an undo in that minute would take Tia away with her list's rule.
+        expect(await listsOf(tia["id"])).toEqual([]);
+        const [list, ...more] = await listMade(tia["id"], "Tia's joining list", 150_000);
         expect(more).toEqual([]);
         await expectFromTemplate(list!, tia["id"], "2026-12-14", template);
-      }, 180_000);
+      }, 240_000);
 
-      // S40: the people file's run tells the rules of every row it makes.
+      // S40: the people file's run tells the rules of every person it makes.
       it("gives a joiner brought in from HR's people file their joining list", async () => {
         const install = ok(await co.hana.caller.get<{ installId: string }>("/apps/hr/staff/surface-config.json")).installId;
         const position = (await stand.rows("positions"))[0]!;

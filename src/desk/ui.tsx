@@ -135,6 +135,9 @@ const ICONS: Record<string, LucideIcon> = {
   "coffee": Coffee,
 };
 
+/** The lookup itself, so a screen group can add the icons its menu items name. */
+export const DESK_ICONS = ICONS;
+
 /** An icon by its lucide name, as `nav.ts` and the comp spell them. Stroke 2, as the comp draws them. */
 export function Icon({ name, size = 18, flip = false }: { name: string; size?: number; flip?: boolean }) {
   const Glyph = ICONS[name];
