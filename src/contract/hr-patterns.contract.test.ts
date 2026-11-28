@@ -145,7 +145,7 @@ describe.skipIf(why !== null)(`HR's work patterns, recount and change of terms o
         expect((await stand.rows("leave_entries")).filter((e) => (e["reason"] ?? "") === "Alice moves to four days a week")).toEqual([]);
       });
 
-      it.fails("works out only the person a run is asked for (leave.md B10 scope: lane A, the engine reads no scope)", async () => {
+      it("works out only the person a run is asked for: Carl is not moved by a run scoped to Alice (B10, Found 13)", async () => {
         // Carl opens his year with a request, then his terms change too: two people move.
         const { desk } = await deskOf(co.carl.caller);
         const annual = (await stand.rows("leave_types")).find((t) => t["code"] === "annual")!;
@@ -157,8 +157,10 @@ describe.skipIf(why !== null)(`HR's work patterns, recount and change of terms o
         const out = await hrOf(hana).runs.preview({ kind: "terms", year: 2026, scope: { employee_id: co.alice.employeeId }, input: { reason: "Only Alice" } });
         if (!out.ok) throw new Error(JSON.stringify(out.refusal));
         const moved = out.value.lines.filter((l) => l.outcome !== "nothing").map((l) => l.employee_id);
-        expect(moved).toContain(co.carl.employeeId);
+        expect(moved).not.toContain(co.carl.employeeId);
         expect(moved).toEqual([co.alice.employeeId]);
+        // Carl is not on the run at all, not even as a line that moves nothing.
+        expect(out.value.lines.map((l) => l.employee_id)).not.toContain(co.carl.employeeId);
       });
 
       it("refuses both runs to everyone who is not HR (S15x)", async () => {
