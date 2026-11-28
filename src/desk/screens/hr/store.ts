@@ -22,9 +22,11 @@ export interface HrState {
   confidential: number | null;
   /** Whose leaving Someone is leaving is about: picked on People. */
   leaving: string | null;
+  /** Which of Import's three steps is open. */
+  importStep: 1 | 2 | 3;
 }
 
-export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null, recountAsk: null, docs: null, confidential: null, leaving: null }));
+export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null, recountAsk: null, docs: null, confidential: null, leaving: null, importStep: 1 }));
 
 /** A slip for a person replaces any earlier one of theirs: only the newest code works. */
 export function keepSlip(slip: SlipCard): void {

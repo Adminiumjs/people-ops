@@ -20,7 +20,7 @@ import { Checklists, ChecklistsSub, Running } from "./hr/Checklists.tsx";
 import { CompanyDocuments, ConfidentialArea, ConfidentialSub, DocumentsSub } from "./hr/Documents.tsx";
 import { Handbook } from "./Handbook.tsx";
 import { PeopleScreen, PeopleSub } from "./hr/People.tsx";
-import { Import } from "./hr/Import.tsx";
+import { Import, ImportSub } from "./hr/Import.tsx";
 import { Leaving, LeavingStatement, LeavingSub } from "./hr/Leaving.tsx";
 import { Patterns, PatternsSub } from "./hr/Patterns.tsx";
 import { Recount, RecountSub } from "./hr/Recount.tsx";
@@ -110,7 +110,7 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   close: { render: () => <CloseYear />, sub: () => <CloseSub /> },
   notices: { render: () => <NoticesLog />, sub: () => <NoticesSub />, back: "close" },
   settings: { render: () => <Settings />, sub: ({ me, t }) => me.company ?? t("shell.product") },
-  import: { render: () => <Import />, sub: ({ t }) => t("import.sub") },
+  import: { render: () => <Import />, sub: () => <ImportSub /> },
   reports: { render: () => <Reports />, sub: ({ t }) => t("reports.sub") },
   checklists: { render: () => <Checklists />, sub: () => <ChecklistsSub /> },
   handbook: { render: () => <CompanyDocuments />, sub: () => <DocumentsSub /> },

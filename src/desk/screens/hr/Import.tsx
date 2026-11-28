@@ -1,22 +1,28 @@
 /**
- * Import, step 1: people (comp D24, 1263-1279). HR picks a CSV, says which
- * column is which (the desk guesses from the headers), and sees every line as
- * the people door judged it: new, already here, waiting on a manager further
- * down, or refused and why. "Bring them in" runs it as a job; nobody is
- * invited by it, and nothing is sent.
+ * Import (comp D24-D26, 1263-1293), three steps.
  *
- * Steps 2 and 3 (D25 balances, D26 leave already agreed) need lane A's
- * `opening` run (B13), so they are not drawn yet: the step bar shows step 1
- * alone (F-D27). The comp's "Use <sign-in name>" fix per row is not offered:
- * the file is HR's to fix, and a sign-in name is given on invitation (F-D28).
+ * Step 1, people: HR picks a CSV, says which column is which (the desk guesses
+ * from the headers), and sees every line as the people door judged it: new,
+ * already here, waiting on a manager further down, or refused and why. "Bring
+ * them in" runs it as a job; nobody is invited by it, and nothing is sent. The
+ * comp's "Use <sign-in name>" fix per row is not offered: the file is HR's to
+ * fix, and a sign-in name is given on invitation (F-D28).
+ *
+ * Steps 2 and 3, balances and leave already agreed: two more files, read here
+ * only to say whose each row is, then the engine's `opening` run (B13) for
+ * both together, since a person's leave is brought over once. Previewed with
+ * each person's year before and after; "Finish import" applies it, asking
+ * nobody and telling nobody; it can be taken back.
  */
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { useRun } from "../../env.tsx";
 import { useDeskT } from "../../i18n/index.ts";
 import { go, say, toast } from "../../store.ts";
 import { Latin } from "../../ui.tsx";
-import { Banner, Btn, Btns, Card, Empty, Field, P, Page, Row, Rows, Stats, Table } from "../../hr/parts.tsx";
+import { Banner, Btn, Btns, Card, Empty, Field, P, Page, Row, Rows, Seg, Stats, Table } from "../../hr/parts.tsx";
+import { OpeningSteps } from "./ImportOpening.tsx";
+import { useHr } from "./store.ts";
 import { guessMapping, issuesOf, mappingProblems, runnable, TARGET_KEY, TARGETS, willMake, type Target } from "./importing/model.ts";
 import { openImport, runImport, type Opened } from "./importing/reads.ts";
 
@@ -24,6 +30,27 @@ const OUTCOME_KEY = { new: "import.outcome.new", here: "import.outcome.here", re
 const OUTCOME_TONE = { new: "pos", here: "neutral", refused: "danger", waiting: "info" } as const;
 
 export function Import() {
+  const t = useDeskT();
+  const step = useHr((x) => x.importStep);
+  const go2 = (n: 1 | 2 | 3) => useHr.setState({ importStep: n });
+  const steps = <Seg label={t("opening.steps")} options={([1, 2, 3] as const).map((n) => ({ label: t(n === 1 ? "opening.step.people" : n === 2 ? "opening.step.balances" : "opening.step.agreed"), on: step === n, onClick: () => go2(n) }))} />;
+  return (
+    <>
+      <div hidden={step !== 1}>
+        <PeopleStep steps={steps} onNext={() => go2(2)} />
+      </div>
+      {step !== 1 && <OpeningSteps steps={steps} step={step} onStep={go2} />}
+    </>
+  );
+}
+
+export function ImportSub() {
+  const t = useDeskT();
+  const step = useHr((x) => x.importStep);
+  return <>{t(step === 1 ? "opening.sub1" : step === 2 ? "opening.sub2" : "opening.sub3")}</>;
+}
+
+function PeopleStep({ steps, onNext }: { steps: ReactNode; onNext: () => void }) {
   const t = useDeskT();
   const fileId = useId();
   const [text, setText] = useState<string | null>(null);
@@ -82,7 +109,7 @@ export function Import() {
       main={
         <>
           <Card>
-            <P kind="strong">{t("import.step1")}</P>
+            {steps}
             {text === null ? (
               <Empty icon="file-up" title={t("import.noFile")} tone="neutral">
                 {t("import.noFileBody")}
@@ -96,6 +123,13 @@ export function Import() {
               {text === null ? t("import.choose") : t("import.another")}
               <input id={fileId} type="file" accept=".csv,text/csv,text/plain" className="pd-x-visually-hidden" onChange={(e) => void pick(e.currentTarget.files?.[0])} />
             </label>
+            {text === null && (
+              <Btns layout="end">
+                <Btn icon="arrow-right" onClick={onNext}>
+                  {t("opening.toBalances")}
+                </Btn>
+              </Btns>
+            )}
           </Card>
 
           {text !== null && headers.length > 0 && (
@@ -165,9 +199,16 @@ export function Import() {
                   rows={preview.lines.slice(0, 8).map((l) => ({ key: String(l.line), cells: [{ text: String(l.line + 1), mono: true }, { text: <Latin>{l.key ?? "—"}</Latin>, bold: true }, { text: t(OUTCOME_KEY[l.outcome]), tone: OUTCOME_TONE[l.outcome] }] }))}
                 />
                 {done === "ok" ? (
-                  <Banner tone="pos" icon="circle-check" role="status" title={t("import.doneTitle")} act={t("import.toPeople")} onAct={() => go("people")}>
-                    {t("import.doneBody")}
-                  </Banner>
+                  <>
+                    <Banner tone="pos" icon="circle-check" role="status" title={t("import.doneTitle")} act={t("import.toPeople")} onAct={() => go("people")}>
+                      {t("import.doneBody")}
+                    </Banner>
+                    <Btns layout="end">
+                      <Btn kind="pri" icon="arrow-right" onClick={onNext}>
+                        {t("opening.toBalances")}
+                      </Btn>
+                    </Btns>
+                  </>
                 ) : (
                   <>
                     <P kind="small">{t("import.nothingSent")}</P>
