@@ -1,3 +1,7 @@
+import { surfaceJsonPlugin } from "./surface-emit.ts";
+import { APP_KEY, APP_LABEL_KEY, SURFACE_NAV } from "./src/surface-nav.ts";
+import { SURFACE_MESSAGES } from "./src/surface-words.ts";
+
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -64,7 +68,15 @@ const server = {
 export default defineConfig({
   define,
   server,
-  plugins: [react()],
+  plugins: [
+    react(),
+    /*
+     * `surface.json` beside `index.html`, on the staff surface build only:
+     * Adminium reads it to list this app's sections in its sidebar. A build
+     * with no side writes nothing. The nav is the module the desk routes with.
+     */
+    surfaceJsonPlugin({ appKey: APP_KEY, appLabelKey: APP_LABEL_KEY, nav: SURFACE_NAV, messages: SURFACE_MESSAGES }),
+  ],
   build: {
     rollupOptions: {
       output: {

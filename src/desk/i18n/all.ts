@@ -24,3 +24,7 @@ export const GROUPS = {
   me,
   mgr,
 } as const;
+
+type Groups = typeof GROUPS;
+/** Every key of every group: a module of plain data, so the Vite config may read it. */
+export type DeskKey = { [G in keyof Groups]: keyof Groups[G] & string }[keyof Groups];

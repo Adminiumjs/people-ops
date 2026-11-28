@@ -12,8 +12,8 @@ import { useI18n, type LocaleTag } from "../../i18n/index.tsx";
 import { GROUPS } from "./all.ts";
 import { LANGS, type Words } from "./group.ts";
 
-type Groups = typeof GROUPS;
-export type DeskKey = { [G in keyof Groups]: keyof Groups[G] & string }[keyof Groups];
+export type { DeskKey } from "./all.ts";
+import type { DeskKey } from "./all.ts";
 export type DeskT = (key: DeskKey, params?: Record<string, string | number>, count?: number) => string;
 
 const ALL: Readonly<Record<string, Words>> = Object.assign({}, ...Object.values(GROUPS)) as Record<string, Words>;

@@ -8,8 +8,9 @@
  * boolean.
  */
 import { DAYS, MOMENTS, YES_NO } from "./columns.ts";
-import type { Action, DeskDoor, DeskFacts, DeskRole, Me, OwnTable, OwnWrite, Person, RowQuery, Standing, Table } from "./door.ts";
+import type { Action, DeskDoor, DeskFacts, Me, OwnTable, OwnWrite, Person, RowQuery, Standing, Table } from "./door.ts";
 import { makeLeave, type LeaveDoor } from "./leave.ts";
+import { deskRolesOf } from "./nav.ts";
 import type { RecordsStatement } from "./records.ts";
 import { momentOf } from "./time.ts";
 import { SessionPortError, type SessionTransport } from "./transport/sessionSource.ts";
@@ -25,8 +26,6 @@ const PAGE = 200;
  */
 const KEPT_MS = 120_000;
 const RARELY_CHANGES: ReadonlySet<Table> = new Set<Table>(["policy_groups", "leave_types", "leave_policies", "departments", "positions", "locations", "work_patterns", "pattern_days", "settings", "handbook", "handbook_versions"]);
-
-const ROLES: readonly DeskRole[] = ["starter", "employee", "manager", "hr", "confidential"];
 
 const yesNo = (value: unknown): unknown => (value === null || value === undefined || typeof value === "boolean" ? value : value === 1 || value === "1" || value === "true");
 
@@ -132,14 +131,12 @@ export class AdminiumDesk implements DeskDoor {
   // ── who, and the desk ─────────────────────────────────────────────────────
 
   who(): Person {
-    const prefix = `${APP_KEY}-`;
-    const held = (this.cfg.access?.roles ?? []).map((r) => r.slug).filter((slug) => slug.startsWith(prefix)).map((slug) => slug.slice(prefix.length));
     const access = this.cfg.access;
     return {
       id: this.cfg.user?.id ?? null,
       name: this.cfg.user?.name ?? "",
       email: this.cfg.user?.email ?? "",
-      roles: ROLES.filter((role) => held.includes(role)),
+      roles: deskRolesOf(access, APP_KEY),
       can: (table: Table, action: Action) => access === null || (access.tables[table]?.includes(action) ?? access.tables[this.real(table)]?.includes(action) ?? false),
     };
   }

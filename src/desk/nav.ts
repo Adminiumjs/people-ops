@@ -12,7 +12,7 @@
  */
 import type { SurfaceNavEntry } from "../surface-types.ts";
 import type { DeskRole } from "./door.ts";
-import type { DeskKey } from "./i18n/index.ts";
+import type { DeskKey } from "./i18n/all.ts";
 
 export type DeskNavEntry = SurfaceNavEntry<string> & {
   labelKey: DeskKey;
@@ -129,6 +129,29 @@ export function canOpen(view: string, roles: readonly DeskRole[]): boolean {
   const held: readonly DeskRole[] = roles.length === 0 ? ["employee"] : roles;
   return entry.opens.some((role) => held.includes(role));
 }
+
+/**
+ * The app's roles a person holds, from what the server says of them
+ * (`StaffConfig.access`): Adminium names each `<app key>-<role>`. Nothing
+ * else in the config is read, so the menu and the server agree on who is who.
+ */
+export function deskRolesOf(access: { roles: readonly { slug: string }[] } | null, appKey = "hr"): DeskRole[] {
+  const prefix = `${appKey}-`;
+  const held = new Set((access?.roles ?? []).map((role) => role.slug).filter((slug) => slug.startsWith(prefix)).map((slug) => slug.slice(prefix.length)));
+  return DESK_ROLES.filter((role) => held.has(role));
+}
+
+const DESK_ROLES: readonly DeskRole[] = ["starter", "employee", "manager", "hr", "confidential"];
+
+/**
+ * The staff side's sections (T08), as `surface.json` lists them in Adminium's
+ * sidebar: every screen with a menu item of its own. A screen that only lights
+ * another (Request, Sent, a decision) is reached from inside, never listed.
+ */
+export const SURFACE_NAV = DESK_NAV.filter((entry) => !("lights" in entry));
+
+/** The sections this person is offered, filtered at run time by the roles the server says they hold. */
+export const staffNavFor = (access: { roles: readonly { slug: string }[] } | null): typeof SURFACE_NAV => SURFACE_NAV.filter((entry) => canOpen(entry.view, deskRolesOf(access)));
 
 /** Which menu item a screen lights: its own, or the one it belongs under (comp 1354). */
 export const litViewOf = (view: string): string => (entryOf(view) as DeskNavEntry | undefined)?.lights ?? view;
