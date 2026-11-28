@@ -300,7 +300,8 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         // A change: the person asks, the manager decides, and the days move.
         expect((await leave.move(co.mia.caller, first["id"], "change/ask", { first_day: "2026-12-09", last_day: "2026-12-10" })).status, "a manager asks no change").toBe(403);
         ok(await leave.move(co.alice.caller, first["id"], "change/ask", { first_day: "2026-12-09", last_day: "2026-12-10" }));
-        expect((await leave.cardOk(co.mia.caller, first["id"])).may).toEqual(["approve-change", "decline-change"]);
+        // She decides the change, or takes the approval back (S20: withdraw is whoever would decide it, or HR).
+        expect((await leave.cardOk(co.mia.caller, first["id"])).may).toEqual(["approve-change", "decline-change", "withdraw"]);
         expect(FORBIDDEN).toContain((await leave.move(co.bob.caller, first["id"], "change/decide", { to: "approved" }, co.alice.caller)).status);
         const moved = ok(await leave.move(co.mia.caller, first["id"], "change/decide", { to: "approved" })).data;
         expect([moved.first_day, moved.last_day, moved.status]).toEqual(["2026-12-09", "2026-12-10", "approved"]);
@@ -330,10 +331,12 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect(ok(await leave.decide(co.carl.caller, bobs["id"], "approved")).data.status).toBe("approved");
         ok(await leave.move(co.bob.caller, bobs["id"], "change/ask", { first_day: "2026-12-08", last_day: "2026-12-08" }));
         expect(ok(await leave.move(co.carl.caller, bobs["id"], "change/decide", { to: "approved" })).data.first_day).toBe("2026-12-08");
-        // Once approved, the request is nobody's to decide, so the door shows the cover no card of it (found, for lane A):
-        // the withdraw verb still takes the cover's word, sent with what Bob's own card shows.
+        // Once approved, the request is nobody's to decide, so the door shows the cover no card of it. Since S20 a move
+        // needs the card that offers it, so the cover can't withdraw it either, though `movesOf` offers withdraw to
+        // "whoever would decide it, were it waiting" (found, for lane A). HR takes it back instead.
         expect(FORBIDDEN).toContain((await leave.card(co.carl.caller, bobs["id"])).status);
-        expect(ok(await leave.move(co.carl.caller, bobs["id"], "withdraw", { reason: "Cover for the audit" }, co.bob.caller)).data.status).toBe("withdrawn");
+        expect(FORBIDDEN).toContain((await leave.move(co.carl.caller, bobs["id"], "withdraw", { reason: "Cover for the audit" }, co.bob.caller)).status);
+        expect(ok(await leave.move(co.hana.caller, bobs["id"], "withdraw", { reason: "Cover for the audit" })).data.status).toBe("withdrawn");
 
         // The cover ends: Carl decides as the next person up from Mia, and as nothing once she is back.
         ok(await leave.endCover(co.mia.caller, cover.id));
@@ -345,7 +348,7 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
       it("lets the manager confirm a return before the leave's last day, and the days after it come back", async () => {
         const leave = door(stand);
         const theirs = await leave.ask(co.alice.caller, co.alice.employeeId, annual["id"], "2026-11-19", "2026-11-20");
-        expect((await leave.move(co.alice.caller, theirs["id"], "back-early/ask", { last_day: "2026-11-19" }, co.alice.caller)).status, "not decided yet").toBe(409);
+        expect((await leave.move(co.alice.caller, theirs["id"], "back-early/ask", { last_day: "2026-11-19" }, co.alice.caller)).status, "not decided yet: her card offers only cancel").toBe(403);
         // Tomorrow Mia is back: she ends her sick report on the day it began, and decides.
         await stand.server.setClock(Date.parse("2026-11-18T09:40:00Z"));
         const sick = (await stand.rows("leave_requests")).find((r) => String(r["employee_id"]) === co.mia.employeeId && r["status"] === "reported")!;
