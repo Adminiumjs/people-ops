@@ -19,6 +19,12 @@
  *  - Germany (BUrlG section 3): 24 working days on a six-day week, which is
  *    20 on five; public holidays are never counted. The default 28 is 20
  *    statutory and 8 extra.
+ *  - France (Code du travail, L3141-3): 2.5 working days a month counted
+ *    Monday to Saturday, at most 30 a year, which is 25 on five days.
+ *  - Denmark (the Holiday Act, Ferieloven): 2.08 days for each month
+ *    employed, 25 a holiday year.
+ *  - Czechia (the Labour Code, section 212): at least 4 weeks a year, 20
+ *    days on five days; 5 weeks for public employers.
  *
  * The United States has no federal minimum.
  */
@@ -38,6 +44,18 @@ const FLOORS: Readonly<Record<string, StatutoryFloor>> = {
   germany: {
     days: 20,
     reason: 'Germany gives at least 24 working days a year on a six-day week (BUrlG), which is 20 on five days a week. Public holidays are not counted in the figure.',
+  },
+  france: {
+    days: 25,
+    reason: 'France gives 30 working days a year counted Monday to Saturday (2.5 a month, Code du travail), which is 25 on five days a week. Count the figure on five days a week.',
+  },
+  denmark: {
+    days: 25,
+    reason: 'Denmark gives 25 days of holiday a year, 2.08 for each month employed (the Holiday Act). Days an agreement adds on top count in the figure.',
+  },
+  czechia: {
+    days: 20,
+    reason: 'Czechia gives at least 4 weeks of leave a year (the Labour Code), which is 20 days on five days a week. Public employers give 5 weeks, 25 days.',
   },
 };
 
