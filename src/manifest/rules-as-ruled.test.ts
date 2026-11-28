@@ -94,6 +94,14 @@ describe("the roles", () => {
     for (const ref of LEAVE) expect(holds(role("manager"), ref, "read"), ref).toBe(false);
   });
 
+  it("let a manager read the teams' limits and blocked periods, whole, and write neither (S31)", () => {
+    for (const ref of ["absence_limits", "blocked_days"]) {
+      expect(roles.filter((r) => holds(r, ref, "read")).map((r) => r.key), ref).toEqual(["manager", "hr"]);
+      for (const action of ["create", "update", "delete", "import", "*"]) expect(holds(role("manager"), ref, action), `${ref} ${action}`).toBe(false);
+      expect(role("manager").limits?.[ref], ref).toBeUndefined();
+    }
+  });
+
   it("keep sickness records and leaving cases with HR", () => {
     for (const ref of ["sick_records", "leaving_cases"]) expect(roles.filter((r) => holds(r, ref, "read")).map((r) => r.key), ref).toEqual(["hr"]);
   });

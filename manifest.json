@@ -5936,7 +5936,9 @@
         "app:@:staff",
         "table:@employment:read",
         "table:@employment:read_pii",
-        "table:@employment_terms:read"
+        "table:@employment_terms:read",
+        "table:@absence_limits:read",
+        "table:@blocked_days:read"
       ],
       "limits": {
         "employment": {

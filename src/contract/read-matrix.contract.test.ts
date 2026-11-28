@@ -139,6 +139,40 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
         }
       }, 300_000);
 
+      it("gives a manager every team's limits and blocked periods to read, and no one else but HR (S31)", async () => {
+        const team = (await stand.rows("departments"))[0]!;
+        const made = {
+          absence_limits: [
+            ok(await co.hana.caller.post<{ data: Row }>(stand.data("absence_limits"), { values: { department_id: team["id"], first_day: "2026-12-21", last_day: "2026-12-31", places: 1 } }), 201).data,
+            ok(await co.hana.caller.post<{ data: Row }>(stand.data("absence_limits"), { values: { department_id: null, first_day: "2027-03-01", last_day: "2027-03-05", places: 4, rule: "Stocktake week" } }), 201).data,
+          ],
+          blocked_days: [
+            ok(await co.hana.caller.post<{ data: Row }>(stand.data("blocked_days"), { values: { department_id: team["id"], first_day: "2027-01-04", last_day: "2027-01-08", reason: "Year-end close" } }), 201).data,
+            ok(await co.hana.caller.post<{ data: Row }>(stand.data("blocked_days"), { values: { department_id: null, first_day: "2027-02-01", last_day: "2027-02-01" } }), 201).data,
+          ],
+        };
+        for (const [ref, rows] of Object.entries(made)) {
+          const ids = rows.map((r) => String(r["id"]));
+          // Mia leads Alice and Bob, Carl leads Mia: both read every row, the company-wide ones too.
+          for (const key of ["mia", "carl"]) {
+            const read = await list(co.people[key]!.caller, ref);
+            expect(read.status, `${key} ${ref}`).toBe(200);
+            expect(read.rows.map((r) => String(r["id"])), `${key} ${ref}`).toEqual(expect.arrayContaining(ids));
+            expect((await co.people[key]!.caller.get(`${stand.data(ref)}/${ids[0]!}`)).status, `${key} ${ref} row`).toBe(200);
+          }
+          // Someone who leads nobody, and a starter, read neither table.
+          for (const key of ["alice", "bob", "sue", "cora"]) expect(REFUSED, `${key} ${ref}`).toContain((await list(co.people[key]!.caller, ref)).status);
+          // The manager reads; HR keeps them.
+          const team2 = { department_id: team["id"], first_day: "2027-05-03", last_day: "2027-05-04" };
+          expect(REFUSED.concat(400, 422), `mia ${ref} create`).toContain((await co.mia.caller.post(stand.data(ref), { values: ref === "absence_limits" ? { ...team2, places: 9 } : team2 })).status);
+          expect(REFUSED.concat(400, 422), `mia ${ref} update`).toContain((await co.mia.caller.patch(`${stand.data(ref)}/${ids[0]!}`, { values: { last_day: "2027-12-31" } })).status);
+          expect(REFUSED, `mia ${ref} delete`).toContain((await co.mia.caller.send("DELETE", `${stand.data(ref)}/${ids[0]!}`)).status);
+          const kept = await stand.rows(ref);
+          expect(kept.filter((r) => ids.includes(String(r["id"]))).map((r) => r["last_day"]), `${ref} unchanged`).toEqual(rows.map((r) => r["last_day"]));
+          expect(kept.some((r) => r["first_day"] === "2027-05-03"), `${ref} nothing made`).toBe(false);
+        }
+      }, 180_000);
+
       it("shows a starter their own record and nothing about a colleague", async () => {
         const { rows } = await list(co.sue.caller, "employees");
         expect(rows.map((r) => String(r["id"]))).toEqual([co.sue.employeeId]);
