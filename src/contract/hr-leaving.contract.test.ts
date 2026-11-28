@@ -130,6 +130,11 @@ describe.skipIf(why !== null)(`someone is leaving, on the real routes${why === n
         expect([after.current!.state, after.list!.announced, after.employment!["status"]]).toEqual(["announced", true, "leaving"]);
         expect(stageOf(after.current, after.applied, TODAY)).toBe("announced");
         expect((await hrOf(hana).save("checklists", after.list!.id, { announced: "no" })).ok).toBe(false);
+        // The case can't go back to being prepared either (S51 L4), and stays announced.
+        const back = await hrOf(hana).save("leaving_cases", after.current!.id, { state: "draft" });
+        expect(back.ok).toBe(false);
+        if (!back.ok) expect([400, 409, 422]).toContain(back.refusal.status);
+        expect((await readLeaving(hana, co.bob.employeeId))!.current!.state).toBe("announced");
         const { desk } = await deskOf(co.bob.caller);
         expect((await desk.rows("checklists")).filter((l) => l["kind"] === "leaving").length).toBe(1);
       });

@@ -107,6 +107,8 @@ export const ORG_TABLES: Table[] = [
   {
     ref: "leaving_cases",
     ...named("Leaving case", "Leaving cases"),
+    // Announce is one-way (D33, S51 L4): an announced case never goes back to being prepared.
+    states: { column: "state", initial: "draft", moves: { draft: ["announced", "closed"], announced: ["closed"], closed: [] } },
     columns: [
       id,
       fk("employee_id", "employees", "Person", { unique: true }),

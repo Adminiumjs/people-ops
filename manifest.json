@@ -1870,6 +1870,20 @@
           "zh-CN": "离职事项",
           "zh-TW": "離職案件"
         },
+        "states": {
+          "column": "state",
+          "initial": "draft",
+          "moves": {
+            "draft": [
+              "announced",
+              "closed"
+            ],
+            "announced": [
+              "closed"
+            ],
+            "closed": []
+          }
+        },
         "columns": [
           {
             "ref": "id",
