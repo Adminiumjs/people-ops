@@ -4,13 +4,14 @@
  * The card's own reads and moves (`screens/me/feed.ts`) run through
  * `AdminiumDesk` over each person's session. With no public address there is
  * no link and the card says so; with one, the link opens a calendar of the
- * person's own days, every entry "Away", no type; renewing stops the old link
- * at once. SOURCE engines: the app's tables on SQLite, Postgres or MySQL; the
+ * person's own days, every entry "Away" (in the person's own language, as the
+ * card says), no type; renewing stops the old link at once. SOURCE engines: the app's tables on SQLite, Postgres or MySQL; the
  * meta store (where the feed's nonce is kept) is the harness's SQLite.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
+import { makeDeskT } from "../desk/i18n/index.ts";
 import { feedView, readFeed, renewFeed } from "../desk/screens/me/feed.ts";
 import { makeCompany, type Company } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
@@ -108,6 +109,23 @@ describe.skipIf(why !== null)(`Me's calendar link on the real routes${why === nu
         const now = feedView(await readFeed(alice));
         if (now.kind !== "link") throw new Error("no link after renewing");
         for (const fresh of [after.link, now.link]) expect(entries(await (await fetch(fresh)).text()).map((e) => e.summary)).toEqual(["Away"]);
+      });
+
+      it("titles the entries in the person's own language, the word the card names", async () => {
+        expect((await co.alice.caller.patch("/api/v1/me/prefs", { locale: "de_DE" })).status).toBe(200);
+        try {
+          const read = feedView(await readFeed(alice));
+          if (read.kind !== "link") throw new Error("no link");
+          const ics = await (await fetch(read.link)).text();
+          expect(entries(ics).map((e) => e.summary)).toEqual(["Abwesend"]);
+          expect(ics).toMatch(/\r?\nX-WR-CALNAME:Abwesend\r?\n/);
+          expect(makeDeskT("de-DE")("me.feedAway")).toContain("„Abwesend“");
+        } finally {
+          await co.alice.caller.patch("/api/v1/me/prefs", { locale: null });
+        }
+        const back = feedView(await readFeed(alice));
+        if (back.kind !== "link") throw new Error("no link");
+        expect(entries(await (await fetch(back.link)).text()).map((e) => e.summary)).toEqual(["Away"]);
       });
 
       it("gives a console account that is nobody in this company no feed, and no card", async () => {
