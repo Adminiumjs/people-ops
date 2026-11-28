@@ -50,9 +50,9 @@ describe("E37: my details", () => {
 });
 
 describe("E38: documents and policies", () => {
-  it("lists the person's own documents and the policies they hold a receipt for", async () => {
+  it("lists the person's own documents and every published policy (S36)", async () => {
     const docs = await readDocs(door("felix"), await meOf("felix"));
-    expect(docs.policies.length).toBeGreaterThan(0);
+    expect(docs.policies.map((p) => p.title).sort()).toEqual(world.handbook.map((h) => h.title).sort());
     const shown = words(<DocumentsView docs={docs} />, "felix");
     expect(shown).toContain("Policies to read");
     expect(shown).not.toMatch(/accepted|signed/i);
@@ -69,8 +69,27 @@ describe("E38: documents and policies", () => {
     expect(shown).toContain("No documents yet.");
   });
 
-  it("opens a file through Adminium's file door only", () => {
-    expect(fileUrl("f_1")).toBe("/api/v1/files/f_1/content");
+  it("shows the newest published version of every policy, with no button where nobody asked (S36)", () => {
+    const versions: Row[] = [
+      { id: "v2", handbook_id: "h", version: 2, state: "published", published_on: "2026-01-09" },
+      { id: "v3", handbook_id: "h", version: 3, state: "published", published_on: "2026-11-09" },
+      { id: "v4", handbook_id: "h", version: 4, state: "draft" },
+      { id: "s1", handbook_id: "s", version: 1, state: "published", published_on: "2025-03-01" },
+    ];
+    const books: Row[] = [{ id: "h", title: "Time off policy" }, { id: "s", title: "Workshop safety rules" }];
+    // A receipt for an older version asks nothing of the newest.
+    const cards = policyCards([{ id: "r1", version_id: "v2", state: "unread" }], versions, books);
+    expect(cards.map((c) => [c.title, c.version, c.receipt])).toEqual([["Time off policy", 3, null], ["Workshop safety rules", 1, null]]);
+    expect(words(<DocumentsView docs={{ documents: [], policies: cards }} />)).not.toContain("I've read this");
+  });
+
+  it("opens a file through Adminium's file door: the stored URL or a bare id, and nothing else (S36)", () => {
+    const id = "file_01M7VVVW3R0PNECDNFCQ1P5PFY";
+    expect(fileUrl(`/api/v1/files/${id}/content`)).toBe(`/api/v1/files/${id}/content`);
+    expect(fileUrl(`https://people.example/api/v1/files/${id}/content`)).toBe(`/api/v1/files/${id}/content`);
+    expect(fileUrl(id)).toBe(`/api/v1/files/${id}/content`);
+    expect(fileUrl("https://elsewhere.example/a.pdf")).toBeNull();
+    expect(fileUrl("f_1")).toBeNull();
     expect(fileUrl(null)).toBeNull();
   });
 });

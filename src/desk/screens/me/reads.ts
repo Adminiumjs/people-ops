@@ -62,12 +62,17 @@ export const askHr = (door: DeskDoor, me: Me, about: string, body: string): Prom
 // ── documents and policies ──────────────────────────────────────────────────
 
 export interface PolicyCard {
-  receipt: Row;
+  /** The version shown: the policy's newest published one. */
+  versionId: Id;
+  /** The person's receipt for that version, when HR asked them to read it (AP-20); null for a policy they may read and weren't asked to. */
+  receipt: Row | null;
   title: string;
   version: number;
   summary: string | null;
   publishedOn: string | null;
   readAt: string | null;
+  /** The version's file, through Adminium's file door; null when it has none. */
+  href: string | null;
 }
 
 export interface DocsFacts {
@@ -75,38 +80,62 @@ export interface DocsFacts {
   policies: PolicyCard[];
 }
 
-/** The newest published version of each policy the person holds a receipt for, read or not (comp 1736-1741). */
+/**
+ * The newest published version of every policy the person may read (S36), a
+ * starter's included (S25): read or not where they hold a receipt for it, and
+ * with neither where they weren't asked to (comp 1736-1741).
+ */
 export function policyCards(receipts: readonly Row[], versions: readonly Row[], books: readonly Row[]): PolicyCard[] {
-  const newest = new Map<string, { receipt: Row; version: Row }>();
-  for (const receipt of receipts) {
-    const version = versions.find((v) => same(v.id, receipt["version_id"]));
-    if (version === undefined || version["state"] !== "published") continue;
+  const newest = new Map<string, Row>();
+  for (const version of versions) {
+    if (version["state"] !== "published") continue;
     const book = String(version["handbook_id"]);
     const held = newest.get(book);
-    if (held === undefined || (num(version["version"]) ?? 0) > (num(held.version["version"]) ?? 0)) newest.set(book, { receipt, version });
+    if (held === undefined || (num(version["version"]) ?? 0) > (num(held["version"]) ?? 0)) newest.set(book, version);
   }
-  return [...newest.entries()].flatMap(([book, { receipt, version }]) => {
+  return [...newest.entries()].flatMap(([book, version]) => {
     const title = text(books.find((b) => String(b.id) === book)?.["title"]);
     if (title === null) return [];
-    return [{ receipt, title, version: num(version["version"]) ?? 0, summary: text(version["summary"]), publishedOn: text(version["published_on"]), readAt: receipt["state"] === "read" ? text(receipt["read_at"]) : null }];
+    const receipt = receipts.find((r) => same(r["version_id"], version.id)) ?? null;
+    return [
+      {
+        versionId: version.id,
+        receipt,
+        title,
+        version: num(version["version"]) ?? 0,
+        summary: text(version["summary"]),
+        publishedOn: text(version["published_on"]),
+        readAt: receipt !== null && receipt["state"] === "read" ? text(receipt["read_at"]) : null,
+        href: fileUrl(version["file"]),
+      },
+    ];
   });
 }
 
 export async function readDocs(door: DeskDoor, me: Me): Promise<DocsFacts> {
-  const [documents, receipts] = await Promise.all([door.rows("documents", { where: mine(me.employee.id), order: "added_on.desc" }), door.rows("read_receipts", { where: mine(me.employee.id) })]);
-  if (receipts.length === 0) return { documents, policies: [] };
-  const ids = [...new Set(receipts.map((r) => r["version_id"]))];
-  const [versions, books] = await Promise.all([door.rows("handbook_versions", { where: { column: "id", op: "in", value: ids } }), door.rows("handbook")]);
+  // A starter reads no receipts (`read_receipts` reads as empty), and every published version all the same.
+  const [documents, receipts, versions, books] = await Promise.all([
+    door.rows("documents", { where: mine(me.employee.id), order: "added_on.desc" }),
+    door.rows("read_receipts", { where: mine(me.employee.id) }),
+    door.rows("handbook_versions", { where: { column: "state", op: "eq", value: "published" } }),
+    door.rows("handbook"),
+  ]);
   return { documents, policies: policyCards(receipts, versions, books) };
 }
 
 /** "I've read this": the receipt says `read`, and only from `unread`. Never "accepted" or "signed". */
 export const markRead = (door: DeskDoor, receipt: Row): Promise<Row> => door.saveOwn("read_receipts", receipt.id, { state: "read" }, { seen: { state: receipt["state"] } });
 
-/** A file's own address: opened by Adminium, which logs it and judges who may (only the person and HR). */
+/**
+ * A file's own address, opened by Adminium, which logs it and judges who may.
+ * A file column stores Adminium's content URL (`file.ref` `url`, S36); a bare
+ * file id is read too. Anything else is no file of Adminium's, and opens nothing.
+ */
 export const fileUrl = (file: unknown): string | null => {
-  const id = text(file);
-  return id === null ? null : `/api/v1/files/${encodeURIComponent(id)}/content`;
+  const ref = text(file);
+  if (ref === null) return null;
+  const id = /^file_[0-9A-HJKMNP-TV-Z]{26}$/.test(ref) ? ref : (/\/api\/v1\/files\/(file_[0-9A-HJKMNP-TV-Z]{26})\/content\/?$/.exec(ref)?.[1] ?? null);
+  return id === null ? null : `/api/v1/files/${id}/content`;
 };
 
 // ── first weeks ─────────────────────────────────────────────────────────────

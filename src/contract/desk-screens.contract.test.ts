@@ -83,6 +83,22 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           expect(alice.me.zone).toBe("Europe/London");
         });
 
+        it("E38: a starter reads every published policy, asked to read none of them (S25, S36)", async () => {
+          const sue = await seat(co.sue);
+          expect(sue.desk.who().roles).toEqual(["starter"]);
+          const docs = await readDocs(sue.desk, sue.me);
+          const published = (await stand.rows("handbook_versions")).filter((v) => v["state"] === "published");
+          expect(docs.policies.map((p) => p.title).sort()).toEqual([...new Set((await stand.rows("handbook")).filter((h) => published.some((v) => String(v["handbook_id"]) === String(h["id"]))).map((h) => String(h["title"])))].sort());
+          expect(docs.policies.length).toBeGreaterThan(0);
+          for (const p of docs.policies) {
+            expect(p.receipt).toBeNull();
+            const newest = Math.max(...published.filter((v) => String(v["handbook_id"]) === String(published.find((w) => String(w["id"]) === String(p.versionId))!["handbook_id"])).map((v) => Number(v["version"])));
+            expect(p.version).toBe(newest);
+          }
+          // A draft is nobody's to read but HR's.
+          expect(docs.policies.every((p) => published.some((v) => String(v["id"]) === String(p.versionId)))).toBe(true);
+        }, 120_000);
+
         it("resolves a joiner the same way, as a starter", async () => {
           const sue = await seat(co.sue);
           expect(String(sue.me.employee.id)).toBe(co.sue.employeeId);
@@ -370,19 +386,27 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           expect((await readMeFacts(bob.desk, bob.me, "2026-11-26")).asks).toEqual([]);
         }, 120_000);
 
-        it("E38: a document of the person's own, and a policy read once", async () => {
+        it("E38: a document of the person's own, every published policy, and the one they were asked to read, read once (S36)", async () => {
           // The operator's session went idle while the clock moved on.
           await stand.staff.signIn(ADMIN.email, ADMIN.password);
           await stand.create("documents", { employee_id: co.alice.employeeId, title: "Contract of employment", kind: "contract", added_on: "2026-11-02" });
-          const version = (await stand.rows("handbook_versions")).find((v) => v["state"] === "published")!;
+          const versions = await stand.rows("handbook_versions");
+          // A policy's newest published version: the one the screen shows.
+          const published = versions.filter((v) => v["state"] === "published");
+          const version = published.find((v) => !published.some((w) => String(w["handbook_id"]) === String(v["handbook_id"]) && Number(w["version"]) > Number(v["version"])))!;
           await stand.create("read_receipts", { version_id: version["id"], employee_id: co.alice.employeeId, state: "unread" });
           const docs = await readDocs(alice.desk, alice.me);
           expect(docs.documents.map((d) => d["title"])).toEqual(["Contract of employment"]);
-          const card = docs.policies.find((p) => String(p.receipt["version_id"]) === String(version["id"]))!;
+          // Every policy, by its newest published version: asked to read one, and free to read the rest.
+          const books = new Set(versions.filter((v) => v["state"] === "published").map((v) => String(v["handbook_id"])));
+          expect(docs.policies).toHaveLength(books.size);
+          const card = docs.policies.find((p) => String(p.versionId) === String(version["id"]))!;
+          expect(card.receipt).not.toBeNull();
           expect(card.readAt).toBeNull();
-          const read = await markRead(alice.desk, card.receipt);
+          expect(docs.policies.filter((p) => p.receipt === null)).toHaveLength(books.size - 1);
+          const read = await markRead(alice.desk, card.receipt!);
           expect(read["state"]).toBe("read");
-          const again = (await readDocs(alice.desk, alice.me)).policies.find((p) => String(p.receipt.id) === String(card.receipt.id))!;
+          const again = (await readDocs(alice.desk, alice.me)).policies.find((p) => String(p.versionId) === String(version["id"]))!;
           expect(again.readAt).not.toBeNull();
           expect((await readDocs(bob.desk, bob.me)).documents).toEqual([]);
         }, 120_000);

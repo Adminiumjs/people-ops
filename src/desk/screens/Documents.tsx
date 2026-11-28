@@ -86,9 +86,10 @@ export function DocumentsView({ docs }: { docs: DocsFacts }) {
             {t("me.docs.policies")}
           </h2>
           {docs.policies.map((p) => {
-            const readAt = p.readAt ?? justRead[String(p.receipt.id)] ?? null;
+            const receipt = p.receipt;
+            const readAt = p.readAt ?? (receipt === null ? null : (justRead[String(receipt.id)] ?? null));
             return (
-              <div key={String(p.receipt.id)} className="pd-dc-policy">
+              <div key={String(p.versionId)} className="pd-dc-policy">
                 <div className="pd-dc-policy-head">
                   <span className="pd-dc-ic pd-dc-ic--accent">
                     <Icon name="book-open" size={18} />
@@ -107,6 +108,7 @@ export function DocumentsView({ docs }: { docs: DocsFacts }) {
                     )}
                   </div>
                 </div>
+                {/* Asked to read it (a receipt): its stamp or the button. Not asked: the file to open, and nothing to tick (S36). */}
                 {readAt !== null ? (
                   <div className="pd-dc-stamp">
                     <Icon name="check" size={14} />
@@ -114,10 +116,15 @@ export function DocumentsView({ docs }: { docs: DocsFacts }) {
                       <Rich words={t("me.docs.readOn")} fill={{ date: <DateFig>{fmt.dayNear(readAt)}</DateFig>, v: <Fig>{p.version}</Fig> }} />
                     </span>
                   </div>
-                ) : (
-                  <button type="button" className="pd-dc-read" disabled={busy} onClick={() => void read(p.receipt, p.version)}>
+                ) : receipt !== null ? (
+                  <button type="button" className="pd-dc-read" disabled={busy} onClick={() => void read(receipt, p.version)}>
                     {t("me.docs.readBtn")}
                   </button>
+                ) : null}
+                {p.href !== null && (
+                  <a className="pd-dc-open" href={p.href} target="_blank" rel="noopener" aria-label={t("me.docs.open", { title: p.title })}>
+                    <Icon name="arrow-up-right" size={16} flip />
+                  </a>
                 )}
               </div>
             );
