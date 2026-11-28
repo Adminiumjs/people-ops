@@ -28,7 +28,7 @@ const check = process.argv.includes('--check');
 /** The desk's eight languages, in `LANGS` order. */
 const TAGS = ['en-US', 'de-DE', 'fr-FR', 'cs-CZ', 'da-DK', 'zh-CN', 'zh-TW', 'ar-EG'];
 /** The catalogue's group name for each preset key. */
-const PRESETS = { englandWales: 'england-wales', germany: 'germany', us: 'us' };
+const PRESETS = { englandWales: 'england-wales', germany: 'germany', us: 'us', france: 'france', denmark: 'denmark', czechia: 'czechia' };
 
 if (!existsSync(product)) {
   console.info(`[sync-limit-words] no Adminium checkout at ${product}. Clone it beside this repo or set ADMINIUM_REPO. Nothing to do.`);
@@ -67,7 +67,7 @@ const header =
   ' * each, in the desk\'s eight languages, in the order the preset states them.\n */\n';
 const body =
   'import type { LocaleTag } from "../../i18n/locales.ts";\n\n' +
-  'export type LimitPreset = "england-wales" | "germany" | "us";\n\n' +
+  `export type LimitPreset = ${Object.values(PRESETS).map((p) => JSON.stringify(p)).join(' | ')};\n\n` +
   `export const LIMIT_WORDS: Readonly<Record<LimitPreset, Readonly<Record<LocaleTag, readonly string[]>>>> = ${JSON.stringify(words, null, 2)};\n`;
 const text = header + body;
 

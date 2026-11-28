@@ -117,6 +117,32 @@ describe.skipIf(why !== null)(`HR's leave rules on the real routes${why === null
         expect((await readRules(desk, 2026)).limits).toEqual({});
       });
 
+      it("adds a France, a Denmark and a Czechia group, each with its default, floor, leave year and limits (release 2)", async () => {
+        for (const [name, preset] of [["Lyon", "france"], ["Aarhus", "denmark"], ["Brno", "czechia"]] as const) {
+          const made = await addGroup(hana, name, preset, TODAY);
+          expect(made.ok, name).toBe(true);
+        }
+        const read = await readRules(hana, 2026);
+        const byName = (name: string) => read.groups.find((g) => g.name === name)!;
+        expect([byName("Lyon").yearStart, byName("Aarhus").yearStart, byName("Brno").yearStart]).toEqual([6, 9, 1]);
+        for (const [name, preset] of [["Lyon", "france"], ["Aarhus", "denmark"], ["Brno", "czechia"]] as const) {
+          const g = byName(name);
+          expect(g.preset, name).toBe(preset);
+          expect(unconfirmed(g), name).toBe(true);
+          expect(g.fullTime?.total, name).toBe(25_000);
+          expect(g.policy, name).toMatchObject({ version: 1, min_notice_days: 90, grace_days: 14 });
+          // The engine's own words for what the preset leaves out, as the desk vendors them.
+          expect(read.limits[g.id], name).toEqual(LIMIT_WORDS[preset]["en-US"]);
+        }
+        // Below the law's least is refused with the engine's reason; the floor itself is taken.
+        const low = await confirmDays(hana, byName("Lyon"), 24);
+        expect(low.ok).toBe(false);
+        if (!low.ok) expect(JSON.stringify(low.refusal.details)).toContain("too-small");
+        expect((await confirmDays(hana, byName("Brno"), 20)).ok).toBe(true);
+        const after = (await readRules(hana, 2026)).groups.find((g) => g.name === "Brno")!;
+        expect([after.daysPerYear, unconfirmed(after), after.fullTime?.total]).toEqual([20, false, 20_000]);
+      });
+
       it("refuses an employee and a manager every rules write", async () => {
         const england = (await readRules(hana, 2026)).groups.find((g) => g.name === "England")!;
         for (const person of [co.alice, co.mia]) {

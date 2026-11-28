@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeDeskT } from "../../i18n/index.ts";
 import type { Row } from "../../wire.ts";
-import { changeFrom, changeMissing, daysFigure, firstPolicy, floorDays, groupsFrom, policyRow, unconfirmed } from "./rules/model.ts";
+import { carryWords, changeFrom, changeMissing, daysFigure, DEFAULT_DAYS, firstPolicy, floorDays, groupsFrom, policyRow, PRESETS, unconfirmed } from "./rules/model.ts";
 
 const row = (id: string | number, more: Record<string, unknown>): Row => ({ id, ...more });
 const groups = [row(1, { name: "England", preset: "england-wales", carry_rule: "Up to 5 days carry to 31 March" }), row(2, { name: "Germany", preset: "germany" }), row(3, { name: "Austin", preset: "us", days_per_year: null }), row(4, { name: "Boston", preset: "us", days_per_year: 18 })];
@@ -65,6 +65,53 @@ describe("each rule group (D40)", () => {
     expect(at("Low").fullTime?.total).toBe(20_000);
     expect([daysFigure("england-wales", "28"), daysFigure("england-wales", "27"), daysFigure("germany", "20"), daysFigure("germany", "19"), daysFigure("us", "1"), daysFigure("us", "0")]).toEqual([28, null, 20, null, 1, null]);
     expect([floorDays("england-wales"), floorDays("germany"), floorDays("us")]).toEqual([28, 20, 1]);
+  });
+});
+
+describe("France, Denmark and Czechia (release 2, T12; S49)", () => {
+  const three = groupsFrom(
+    [row(1, { name: "Paris", preset: "france" }), row(2, { name: "Copenhagen", preset: "denmark" }), row(3, { name: "Brno", preset: "czechia" }), row(4, { name: "Lyon", preset: "france", days_per_year: 27 })],
+    [],
+    [],
+    patterns,
+    2026,
+  );
+  const at = (name: string) => three.find((g) => g.name === name)!;
+
+  it("offers the three after Q11's, each with its default and the law's least", () => {
+    expect(PRESETS).toEqual(["england-wales", "germany", "us", "france", "denmark", "czechia"]);
+    expect([DEFAULT_DAYS.france, DEFAULT_DAYS.denmark, DEFAULT_DAYS.czechia]).toEqual([25, 25, 25]);
+    expect([floorDays("france"), floorDays("denmark"), floorDays("czechia")]).toEqual([25, 25, 20]);
+    expect([daysFigure("france", "24"), daysFigure("france", "25"), daysFigure("denmark", "24"), daysFigure("czechia", "20"), daysFigure("czechia", "19")]).toEqual([null, 25, null, 20, null]);
+  });
+
+  it("gives a whole leave year at full time, both lots of a June or September year included", () => {
+    expect(at("Paris").fullTime?.total).toBe(25_000);
+    expect(at("Copenhagen").fullTime?.total).toBe(25_000);
+    expect(at("Brno").fullTime?.total).toBe(25_000);
+    expect(at("Lyon").fullTime?.total).toBe(27_000);
+    expect(unconfirmed(at("Paris"))).toBe(true);
+    expect(unconfirmed(at("Lyon"))).toBe(false);
+  });
+
+  it("names each leave year by its first month", () => {
+    expect([at("Paris").yearStart, at("Copenhagen").yearStart, at("Brno").yearStart]).toEqual([6, 9, 1]);
+    const en = makeDeskT("en-US");
+    expect([en("rules.year.june"), en("rules.year.september")]).toEqual(["June to May", "September to August"]);
+  });
+
+  it("says what carries: France to 31 May, Czechia never lapses, Denmark carries nothing by itself", () => {
+    const en = makeDeskT("en-US");
+    const day = (md: string) => (md === "05-31" ? "31 May" : md === "03-31" ? "31 March" : md);
+    const units = (n: number) => `${String(n / 1000)} days`;
+    expect(carryWords(at("Paris").carry, en, units, day)).toBe("All of it, until 31 May");
+    expect(carryWords(at("Brno").carry, en, units, day)).toBe("Days don't lapse");
+    expect(carryWords(at("Copenhagen").carry, en, units, day)).toBeNull();
+    expect(carryWords({ units: 5000, until: "03-31" }, en, units, day)).toBe("Up to 5 days, until 31 March");
+  });
+
+  it("gives each new group its country's notice and grace", () => {
+    for (const preset of ["france", "denmark", "czechia"] as const) expect(firstPolicy(preset, "2026-11-17")).toMatchObject({ min_notice_days: 90, grace_days: 14 });
   });
 });
 

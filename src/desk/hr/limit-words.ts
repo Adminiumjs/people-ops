@@ -8,7 +8,7 @@
  */
 import type { LocaleTag } from "../../i18n/locales.ts";
 
-export type LimitPreset = "england-wales" | "germany" | "us";
+export type LimitPreset = "england-wales" | "germany" | "us" | "france" | "denmark" | "czechia";
 
 export const LIMIT_WORDS: Readonly<Record<LimitPreset, Readonly<Record<LocaleTag, readonly string[]>>>> = {
   "england-wales": {
@@ -223,6 +223,180 @@ export const LIMIT_WORDS: Readonly<Record<LimitPreset, Readonly<Record<LocaleTag
       "لا يحسب ما يُدفع عن الأيام غير المأخوذة عند ترك العمل، وهو ما تشترطه بعض الولايات. يذكر كشف المغادرة الأيام.",
       "يكتسب الأيام شهرًا بشهر، لا بحسب ساعات العمل.",
       "لا يحسب أسابيع الإجازة غير المدفوعة المحمية الاثني عشر بموجب FMLA، ولا الإجازات العائلية في الولايات."
+    ]
+  },
+  "france": {
+    "en-US": [
+      "Counts in working days of a five-day week (jours ouvrés): 25 a year, not 30 counted Monday to Saturday.",
+      "Does not add the one or two extra days for taking part of the main leave outside 1 May to 31 October (fractionnement). Add them by hand.",
+      "Earns the full rate in every month employed: it does not lower what is earned while sick (2 days a month counted Monday to Saturday) or on other absences that do not count as work.",
+      "Keeps a reference year's days to the 31 December after it ends and carries what is left to 31 May. A firm that sets another taking period must check its dates.",
+      "Does not count the 15 months a person back from sickness has to take their days from the notice they get on return. Record a reason to carry them."
+    ],
+    "de-DE": [
+      "Zählt in Arbeitstagen einer Fünftagewoche (jours ouvrés): 25 im Jahr, nicht 30 von Montag bis Samstag gezählt.",
+      "Rechnet die ein oder zwei Zusatztage nicht hinzu, wenn ein Teil des Haupturlaubs außerhalb vom 1. Mai bis 31. Oktober genommen wird (fractionnement). Trag sie von Hand ein.",
+      "Erwirbt in jedem Beschäftigungsmonat den vollen Satz: Er senkt nicht, was während einer Krankheit (2 Tage im Monat, Montag bis Samstag gezählt) oder bei anderen Abwesenheiten erworben wird, die nicht als Arbeit zählen.",
+      "Behält die Tage eines Referenzjahres bis zum 31. Dezember nach seinem Ende und überträgt den Rest bis zum 31. Mai. Ein Betrieb mit einem anderen Urlaubszeitraum muss seine Daten prüfen.",
+      "Zählt die 15 Monate nicht, die jemand nach einer Krankheit ab der Mitteilung bei der Rückkehr hat, um die Tage zu nehmen. Erfasse einen Grund für die Übertragung."
+    ],
+    "fr-FR": [
+      "Compte en jours ouvrés d’une semaine de cinq jours : 25 par an, et non 30 jours ouvrables comptés du lundi au samedi.",
+      "N’ajoute pas le ou les deux jours de fractionnement dus quand une partie du congé principal est prise hors de la période du 1er mai au 31 octobre. Ajoutez-les à la main.",
+      "Acquiert le taux plein pour chaque mois d’emploi : ne réduit pas ce qui est acquis pendant un arrêt maladie (2 jours ouvrables par mois) ni pendant les autres absences non assimilées à du travail effectif.",
+      "Garde les jours d’une période de référence jusqu’au 31 décembre qui suit sa fin et reporte le reste au 31 mai. Une entreprise qui fixe une autre période de prise doit vérifier ses dates.",
+      "Ne compte pas les 15 mois dont dispose une personne de retour d’arrêt maladie pour prendre ses jours, à partir de l’information reçue à son retour. Enregistrez un motif de report."
+    ],
+    "cs-CZ": [
+      "Počítá v pracovních dnech pětidenního týdne (jours ouvrés): 25 ročně, ne 30 počítaných od pondělí do soboty.",
+      "Nepřidává jeden nebo dva dny navíc za čerpání části hlavní dovolené mimo období od 1. května do 31. října (fractionnement). Přidejte je ručně.",
+      "Za každý měsíc zaměstnání přiznává plnou sazbu: nesnižuje nárok během nemoci (2 dny měsíčně počítané od pondělí do soboty) ani během jiných nepřítomností, které se nepočítají jako práce.",
+      "Ponechává dny referenčního roku do 31. prosince po jeho skončení a zbytek převádí do 31. května. Firma, která stanoví jiné období čerpání, musí zkontrolovat svá data.",
+      "Nepočítá 15 měsíců, které má člověk po návratu z nemoci na vyčerpání dnů od oznámení při návratu. Zaznamenejte důvod k jejich převodu."
+    ],
+    "da-DK": [
+      "Tæller i arbejdsdage i en femdagesuge (jours ouvrés): 25 om året, ikke 30 talt mandag til lørdag.",
+      "Lægger ikke de en eller to ekstra dage til, når en del af hovedferien holdes uden for 1. maj til 31. oktober (fractionnement). Læg dem til i hånden.",
+      "Optjener fuld sats i hver måned med ansættelse: sænker ikke det, der optjenes under sygdom (2 dage om måneden talt mandag til lørdag), eller under andet fravær, der ikke tæller som arbejde.",
+      "Gemmer et referenceårs dage til den 31. december efter dets afslutning og overfører resten til 31. maj. En virksomhed med en anden afholdelsesperiode skal tjekke sine datoer.",
+      "Tæller ikke de 15 måneder, en person tilbage fra sygdom har til at holde sine dage fra den besked, de får ved tilbagekomsten. Registrér en grund til at overføre dem."
+    ],
+    "zh-CN": [
+      "按每周五天的工作日（jours ouvrés）计算：每年 25 天，而不是按周一至周六计算的 30 天。",
+      "不会为在 5 月 1 日至 10 月 31 日之外休部分主假期而增加的一两天（fractionnement）自动加天。请手动添加。",
+      "每个在职月份都按全额累积：不会降低病假期间（每月 2 天，按周一至周六计算）或其他不计为工作的缺勤期间的累积。",
+      "参考年度的假期保留至其结束后的 12 月 31 日，剩余部分结转至 5 月 31 日。另行设定休假期的企业须核对日期。",
+      "不计算病愈返岗者自返岗时收到通知起用于休假的 15 个月。请记录结转原因。"
+    ],
+    "zh-TW": [
+      "以每週五天的工作日（jours ouvrés）計算：每年 25 天，而不是以週一至週六計算的 30 天。",
+      "不會為在 5 月 1 日至 10 月 31 日之外休部分主要假期而增加的一兩天（fractionnement）自動加天。請手動新增。",
+      "每個在職月份都按全額累積：不會降低病假期間（每月 2 天，以週一至週六計算）或其他不計為工作的缺勤期間的累積。",
+      "參考年度的假期保留至其結束後的 12 月 31 日，剩餘部分結轉至 5 月 31 日。另行設定休假期間的企業須核對日期。",
+      "不計算病癒返崗者自返崗時收到通知起用於休假的 15 個月。請記錄結轉原因。"
+    ],
+    "ar-EG": [
+      "يحسب بأيام العمل في أسبوع من خمسة أيام (jours ouvrés): 25 يومًا في السنة، وليس 30 يومًا محسوبة من الاثنين إلى السبت.",
+      "لا يضيف اليوم أو اليومين الإضافيين عند أخذ جزء من الإجازة الرئيسية خارج الفترة من 1 مايو إلى 31 أكتوبر (fractionnement). أضفها يدويًا.",
+      "يكتسب المعدل الكامل عن كل شهر عمل: لا يُنقص ما يُكتسب أثناء المرض (يومان في الشهر محسوبان من الاثنين إلى السبت) ولا أثناء الغيابات الأخرى التي لا تُحسب عملًا.",
+      "يحتفظ بأيام السنة المرجعية حتى 31 ديسمبر الذي يلي نهايتها، ويرحّل الباقي حتى 31 مايو. على الشركة التي تحدد فترة أخذ أخرى أن تراجع تواريخها.",
+      "لا يحسب الأشهر الخمسة عشر المتاحة لمن يعود من المرض لأخذ أيامه ابتداءً من الإشعار الذي يتلقاه عند عودته. سجّل سببًا لترحيلها."
+    ]
+  },
+  "denmark": {
+    "en-US": [
+      "Does not carry the fifth week by itself: moving it to the next holiday period needs a written agreement by 31 December. Record it as a reason to carry, for no more than the days above 20.",
+      "Does not carry days a holiday hindrance (sickness, parental leave) kept someone from taking. Record a reason to carry them, up to four weeks.",
+      "Holds no holiday pay: what goes to the Labour Market Holiday Fund, or is paid out for the fifth week, is not worked out.",
+      "Earns in every month employed, and shares a part month by calendar days. It does not tell holiday with pay from holiday allowance.",
+      "Counts days an agreement adds (feriefridage) with the holiday, on the same rules. An agreement's own rules for them are not modelled."
+    ],
+    "de-DE": [
+      "Überträgt die fünfte Woche nicht von selbst: Sie in den nächsten Urlaubszeitraum zu verschieben, braucht eine schriftliche Vereinbarung bis zum 31. Dezember. Erfasse sie als Grund für die Übertragung, für höchstens die Tage über 20.",
+      "Überträgt keine Tage, an deren Nahme jemand gehindert war (Krankheit, Elternzeit). Erfasse einen Grund für die Übertragung, bis zu vier Wochen.",
+      "Führt kein Urlaubsentgelt: Was an den Urlaubsfonds des Arbeitsmarkts geht oder für die fünfte Woche ausgezahlt wird, wird nicht berechnet.",
+      "Erwirbt in jedem Beschäftigungsmonat und teilt einen angebrochenen Monat nach Kalendertagen. Bezahlter Urlaub und Urlaubsgeld werden nicht unterschieden.",
+      "Zählt Tage, die eine Vereinbarung hinzufügt (feriefridage), mit dem Urlaub nach denselben Regeln. Die eigenen Regeln einer Vereinbarung dafür sind nicht abgebildet."
+    ],
+    "fr-FR": [
+      "Ne reporte pas la cinquième semaine d’office : la reporter à la période de congé suivante exige un accord écrit avant le 31 décembre. Enregistrez-le comme motif de report, pour les seuls jours au-delà de 20.",
+      "Ne reporte pas les jours qu’un empêchement (maladie, congé parental) a empêché de prendre. Enregistrez un motif de report, jusqu’à quatre semaines.",
+      "Ne calcule aucune indemnité de congé : ni ce qui est versé au fonds de congés du marché du travail, ni ce qui est payé pour la cinquième semaine.",
+      "Acquiert pour chaque mois d’emploi et répartit un mois incomplet au prorata des jours calendaires. Ne distingue pas le congé payé de l’indemnité de congé.",
+      "Compte les jours ajoutés par un accord (feriefridage) avec les congés, selon les mêmes règles. Les règles propres de l’accord ne sont pas modélisées."
+    ],
+    "cs-CZ": [
+      "Nepřevádí pátý týden sám od sebe: jeho přesun do dalšího období čerpání vyžaduje písemnou dohodu do 31. prosince. Zaznamenejte ji jako důvod k převodu, nejvýše pro dny nad 20.",
+      "Nepřevádí dny, které někdo nemohl vyčerpat kvůli překážce (nemoc, rodičovská dovolená). Zaznamenejte důvod k jejich převodu, až na čtyři týdny.",
+      "Nevede náhradu mzdy za dovolenou: co jde do dovolenkového fondu trhu práce nebo se vyplácí za pátý týden, se nepočítá.",
+      "Přiznává nárok za každý měsíc zaměstnání a neúplný měsíc dělí podle kalendářních dnů. Nerozlišuje placenou dovolenou a příplatek k dovolené.",
+      "Dny, které přidává dohoda (feriefridage), počítá s dovolenou podle stejných pravidel. Vlastní pravidla dohody pro ně nejsou zachycena."
+    ],
+    "da-DK": [
+      "Overfører ikke den femte ferieuge af sig selv: at flytte den til næste ferieafholdelsesperiode kræver en skriftlig aftale senest 31. december. Registrér den som en grund til overførsel, for højst dagene over 20.",
+      "Overfører ikke dage, som en feriehindring (sygdom, barsel) forhindrede nogen i at holde. Registrér en grund til at overføre dem, op til fire uger.",
+      "Fører ingen feriepenge: hvad der går til Arbejdsmarkedets Feriefond, eller udbetales for den femte ferieuge, beregnes ikke.",
+      "Optjener i hver måned med ansættelse og deler en brudt måned efter kalenderdage. Skelner ikke mellem ferie med løn og ferietillæg.",
+      "Tæller dage, en aftale tilføjer (feriefridage), med ferien efter samme regler. En aftales egne regler for dem er ikke modelleret."
+    ],
+    "zh-CN": [
+      "不会自动结转第五周：将其移至下一休假期需在 12 月 31 日前签订书面协议。请将其记录为结转原因，且不超过 20 天以上的部分。",
+      "不会结转因休假障碍（生病、育儿假）而未能休的天数。请记录结转原因，最多四周。",
+      "不计算假期工资：不计算缴入劳动力市场假期基金的金额，也不计算第五周的支付。",
+      "每个在职月份都累积，不足一个月的按日历天数分摊。不区分带薪假期与假期津贴。",
+      "协议增加的天数（feriefridage）与假期一起按相同规则计算。协议对这些天数的自有规则未建模。"
+    ],
+    "zh-TW": [
+      "不會自動結轉第五週：將其移至下一休假期間需在 12 月 31 日前簽訂書面協議。請將其記錄為結轉原因，且不超過 20 天以上的部分。",
+      "不會結轉因休假障礙（生病、育嬰假）而未能休的天數。請記錄結轉原因，最多四週。",
+      "不計算假期薪資：不計算繳入勞動市場假期基金的金額，也不計算第五週的給付。",
+      "每個在職月份都累積，不足一個月的按日曆天數分攤。不區分帶薪假期與假期津貼。",
+      "協議增加的天數（feriefridage）與假期一起按相同規則計算。協議對這些天數的自有規則未建模。"
+    ],
+    "ar-EG": [
+      "لا يرحّل الأسبوع الخامس من تلقاء نفسه: نقله إلى فترة الإجازة التالية يتطلب اتفاقًا مكتوبًا بحلول 31 ديسمبر. سجّله سببًا للترحيل، لما لا يزيد على الأيام فوق 20.",
+      "لا يرحّل الأيام التي منع عائقٌ (مرض، إجازة والدية) صاحبَها من أخذها. سجّل سببًا لترحيلها، حتى أربعة أسابيع.",
+      "لا يحتسب أجر الإجازة: لا ما يذهب إلى صندوق إجازات سوق العمل، ولا ما يُدفع عن الأسبوع الخامس.",
+      "يكتسب عن كل شهر عمل، ويقسم الشهر الناقص بحسب الأيام التقويمية. لا يميّز الإجازة المدفوعة من بدل الإجازة.",
+      "يحسب الأيام التي يضيفها اتفاق (feriefridage) مع الإجازة وفق القواعد نفسها. قواعد الاتفاق الخاصة بها غير مُنمذجة."
+    ]
+  },
+  "czechia": {
+    "en-US": [
+      "Counts in days on a regular week. The Labour Code counts leave in hours, so for shifts of unequal length or an irregular schedule the preset is not right.",
+      "Counts every week employed as worked. Weeks the Labour Code does not count (unpaid leave, an unexcused absence, sickness or other absence beyond 20 weeks) still earn leave here, and weeks worked beyond 52 add nothing.",
+      "Does not hold public employers to their 5 weeks (25 days) or teachers to their 8: set the figure.",
+      "Rounds up to a thousandth of a day, not to the next whole hour.",
+      "Carries everything left to the end of the next year. The Labour Code names no day the right ends: check with your adviser before letting carried days lapse."
+    ],
+    "de-DE": [
+      "Zählt in Tagen einer regelmäßigen Woche. Das Arbeitsgesetzbuch zählt Urlaub in Stunden; für ungleich lange Schichten oder unregelmäßige Arbeitszeiten passt die Vorlage nicht.",
+      "Zählt jede Beschäftigungswoche als gearbeitet. Wochen, die das Arbeitsgesetzbuch nicht zählt (unbezahlter Urlaub, unentschuldigtes Fehlen, Krankheit oder andere Abwesenheit über 20 Wochen hinaus), erwerben hier trotzdem Urlaub, und Wochen über 52 fügen nichts hinzu.",
+      "Hält öffentliche Arbeitgeber nicht an ihre 5 Wochen (25 Tage) und Lehrkräfte nicht an ihre 8: Trag die Zahl ein.",
+      "Rundet auf ein Tausendstel Tag auf, nicht auf die nächste volle Stunde.",
+      "Überträgt alles Übrige bis zum Ende des Folgejahres. Das Arbeitsgesetzbuch nennt keinen Tag, an dem der Anspruch endet: Frag deine Beratung, bevor übertragene Tage verfallen."
+    ],
+    "fr-FR": [
+      "Compte en jours sur une semaine régulière. Le Code du travail compte le congé en heures : pour des postes de durée inégale ou un horaire irrégulier, ce préréglage ne convient pas.",
+      "Compte chaque semaine d’emploi comme travaillée. Les semaines que le Code du travail ne compte pas (congé sans solde, absence injustifiée, maladie ou autre absence au-delà de 20 semaines) acquièrent quand même du congé ici, et les semaines au-delà de 52 n’ajoutent rien.",
+      "N’impose pas leurs 5 semaines (25 jours) aux employeurs publics ni leurs 8 aux enseignants : saisissez le chiffre.",
+      "Arrondit au millième de jour supérieur, et non à l’heure entière suivante.",
+      "Reporte tout le reste jusqu’à la fin de l’année suivante. Le Code du travail ne fixe aucune date de fin du droit : consultez votre conseiller avant de laisser des jours reportés se perdre."
+    ],
+    "cs-CZ": [
+      "Počítá ve dnech pravidelného týdne. Zákoník práce počítá dovolenou v hodinách, takže pro směny nestejné délky nebo nerovnoměrnou pracovní dobu předvolba není vhodná.",
+      "Každý týden zaměstnání počítá jako odpracovaný. Týdny, které zákoník práce nezapočítává (neplacené volno, neomluvená absence, nemoc či jiná nepřítomnost nad 20 týdnů), zde přesto zakládají nárok a týdny nad 52 nic nepřidávají.",
+      "Nevynucuje u veřejných zaměstnavatelů jejich 5 týdnů (25 dní) ani u učitelů jejich 8: zadejte počet.",
+      "Zaokrouhluje nahoru na tisícinu dne, ne na další celou hodinu.",
+      "Převádí veškerý zbytek do konce následujícího roku. Zákoník práce neurčuje den, kdy nárok zaniká: než necháte převedené dny propadnout, poraďte se se svým poradcem."
+    ],
+    "da-DK": [
+      "Tæller i dage i en fast uge. Arbejdsloven tæller ferie i timer, så ved vagter af forskellig længde eller en uregelmæssig arbejdstid passer skabelonen ikke.",
+      "Tæller hver uge med ansættelse som arbejdet. Uger, som arbejdsloven ikke tæller (orlov uden løn, ulovligt fravær, sygdom eller andet fravær ud over 20 uger), optjener alligevel ferie her, og uger ud over 52 lægger intet til.",
+      "Holder ikke offentlige arbejdsgivere til deres 5 uger (25 dage) eller lærere til deres 8: angiv tallet.",
+      "Runder op til en tusindedel dag, ikke til næste hele time.",
+      "Overfører alt det resterende til udgangen af næste år. Arbejdsloven nævner ingen dag, hvor retten ophører: spørg din rådgiver, før overførte dage bortfalder."
+    ],
+    "zh-CN": [
+      "按固定周的天数计算。劳动法以小时计算假期，因此对时长不等的班次或不规律的排班，此预设不适用。",
+      "将每个在职周都视为已工作。劳动法不计入的周（无薪假、无故缺勤、超过 20 周的病假或其他缺勤）在此仍会累积假期，超过 52 周的部分不再增加。",
+      "不强制公共雇主的 5 周（25 天）或教师的 8 周：请填写数字。",
+      "向上取整到千分之一天，而不是下一个整小时。",
+      "将剩余全部结转至次年年底。劳动法未规定权利终止的日期：在让结转天数作废前请咨询你的顾问。"
+    ],
+    "zh-TW": [
+      "以固定週的天數計算。勞動法以小時計算假期，因此對時長不等的班次或不規律的排班，此預設不適用。",
+      "將每個在職週都視為已工作。勞動法不計入的週（無薪假、無故缺勤、超過 20 週的病假或其他缺勤）在此仍會累積假期，超過 52 週的部分不再增加。",
+      "不強制公部門雇主的 5 週（25 天）或教師的 8 週：請填寫數字。",
+      "向上取整到千分之一天，而不是下一個整小時。",
+      "將剩餘全部結轉至次年年底。勞動法未規定權利終止的日期：在讓結轉天數失效前請諮詢你的顧問。"
+    ],
+    "ar-EG": [
+      "يحسب بالأيام على أسبوع منتظم. قانون العمل يحسب الإجازة بالساعات، لذا لا يناسب هذا الإعداد المناوبات غير المتساوية الطول أو الجداول غير المنتظمة.",
+      "يعدّ كل أسبوع عمل أسبوعًا مُشتغَلًا. الأسابيع التي لا يحسبها قانون العمل (إجازة غير مدفوعة، غياب بلا عذر، مرض أو غياب آخر يتجاوز 20 أسبوعًا) تكسب إجازة هنا مع ذلك، والأسابيع فوق 52 لا تضيف شيئًا.",
+      "لا يُلزم أصحاب العمل في القطاع العام بأسابيعهم الخمسة (25 يومًا) ولا المعلمين بأسابيعهم الثمانية: أدخل الرقم.",
+      "يقرّب إلى أعلى جزء من ألف من اليوم، لا إلى الساعة الكاملة التالية.",
+      "يرحّل كل ما تبقى حتى نهاية السنة التالية. قانون العمل لا يحدد يومًا ينتهي فيه الحق: راجع مستشارك قبل ترك الأيام المرحّلة تسقط."
     ]
   }
 };

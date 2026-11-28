@@ -13,11 +13,11 @@
 import { daysFigure, type PresetKey } from "../rules/model.ts";
 import type { PlaceForm } from "./model.ts";
 
-/** The countries with a starting set of rules (Q11). Another country goes through the nine steps. */
-export const TEAM_COUNTRIES = ["GB", "DE", "US"] as const;
+/** The countries with a starting set of rules (Q11, and release 2's three). Another country goes through the nine steps. */
+export const TEAM_COUNTRIES = ["GB", "DE", "US", "FR", "DK", "CZ"] as const;
 export type TeamCountry = (typeof TEAM_COUNTRIES)[number];
 
-export const PRESET_OF: Record<TeamCountry, PresetKey> = { GB: "england-wales", DE: "germany", US: "us" };
+export const PRESET_OF: Record<TeamCountry, PresetKey> = { GB: "england-wales", DE: "germany", US: "us", FR: "france", DK: "denmark", CZ: "czechia" };
 
 
 export interface TeamForm {
@@ -35,7 +35,7 @@ export const EMPTY_TEAM: TeamForm = { company: "", country: "", place: "", zone:
 
 export type TeamProblem = "company" | "country" | "place" | "zone" | "days";
 
-const ZONE: Record<"GB" | "DE", string> = { GB: "Europe/London", DE: "Europe/Berlin" };
+const ZONE: Record<Exclude<TeamCountry, "US">, string> = { GB: "Europe/London", DE: "Europe/Berlin", FR: "Europe/Paris", DK: "Europe/Copenhagen", CZ: "Europe/Prague" };
 
 /** The form's days a year: Leave rules' own check, a whole number at least the country's floor (S44; the US sets none, so 1). */
 export const teamDays = (form: TeamForm): number | null => (form.country === "" ? null : daysFigure(PRESET_OF[form.country], form.days));

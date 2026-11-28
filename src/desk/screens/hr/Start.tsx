@@ -37,6 +37,7 @@ import {
   doneCount,
   doneOf,
   EMPTY_PLACE,
+  calendarsFor,
   GAPS,
   gapBlocks,
   fromAllowance,
@@ -57,7 +58,6 @@ import {
   type StepKey,
   type StepState,
 } from "./start/model.ts";
-import { KNOWN_SETS, setsForCountry } from "./places/model.ts";
 import { addPlace, confirmYear, inviteByMail, inviteBySlip, nameOfRow, readStart, saveCompany, saveGoLive, type StartRead } from "./start/reads.ts";
 
 const ICON: Record<StepKey, string> = { you: "user-round", places: "map-pin", hol: "calendar-days", week: "calendar-clock", rules: "scale", people: "users", bal: "archive-restore", check: "shield-check", invite: "send" };
@@ -250,14 +250,14 @@ function PlacesPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }) 
       <Field id="pd-st-pl-c" kind="select" label={t("start.pl.country")} req value={form.country} onChange={(v) => set("country", v as Country | "")} options={[["", t("add.choose")], ...COUNTRIES.map((c) => [c, t(`start.pl.c.${c}` as DeskKey)] as [string, string])]} error={err("country")} />
       {form.country === "other" && <Field id="pd-st-pl-o" label={t("start.pl.code")} req dir="ltr" hint={t("start.pl.codeHint")} value={form.code} onChange={(v) => set("code", v)} error={err("code")} />}
       {/* Another country's calendar, when Holiday Calendars has more than one for it: the set's own key, never a code of ours (S43 d). */}
-      {form.country === "other" && setsForCountry(form.code.trim(), KNOWN_SETS).length > 1 && (
+      {calendarsFor(form).length > 0 && (
         <Field
           id="pd-st-pl-r"
           kind="select"
           label={t("start.pl.calendar")}
           value={form.region}
           onChange={(v) => set("region", v)}
-          options={setsForCountry(form.code.trim(), KNOWN_SETS).map((c) => [c.region ?? "", c.region === null ? t("start.pl.cal.national") : t(`start.pl.cal.${c.region}` as DeskKey)] as [string, string])}
+          options={calendarsFor(form).map((c) => [c.region ?? "", c.region === null ? t("start.pl.cal.national") : t(`start.pl.cal.${c.region}` as DeskKey)] as [string, string])}
           error={err("region")}
         />
       )}
@@ -341,7 +341,7 @@ function WeekPanel({ r }: { r: StartRead }) {
   );
 }
 
-const PRESET: Record<string, DeskKey> = { "england-wales": "start.ru.p.ew", germany: "start.ru.p.de", us: "start.ru.p.us" };
+const PRESET: Record<string, DeskKey> = { "england-wales": "start.ru.p.ew", germany: "start.ru.p.de", us: "start.ru.p.us", france: "start.ru.p.fr", denmark: "start.ru.p.dk", czechia: "start.ru.p.cz" };
 
 function RulesPanel({ r }: { r: StartRead }) {
   const t = useDeskT();
@@ -365,7 +365,7 @@ function RulesPanel({ r }: { r: StartRead }) {
               iconTone={g.policies > 0 && !g.defaultUnconfirmed ? "pos" : "warn"}
               title={<Latin>{String(row?.["name"] ?? g.id)}</Latin>}
               meta={`${t(PRESET[g.preset ?? ""] ?? "start.ru.p.own")} · ${t("start.ru.count", {}, g.policies)}`}
-              chips={g.defaultUnconfirmed ? <Pill tone="warn">{t("start.ru.usFigure")}</Pill> : null}
+              chips={g.defaultUnconfirmed ? <Pill tone="warn">{t(g.preset === "us" ? "start.ru.usFigure" : "start.ru.daysFigure")}</Pill> : null}
             />
           );
         })}

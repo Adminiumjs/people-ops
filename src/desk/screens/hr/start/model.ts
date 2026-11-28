@@ -98,13 +98,24 @@ export const gapBlocks = (key: GapKey, gap: SetupGap): boolean => (key === "noMa
 
 // ── places (step 2) ─────────────────────────────────────────────────────────
 
-/** Q11's starting points: England & Wales, Germany, the US, and any other country with a blank policy (P2b-F8). */
-export type Country = "GB" | "DE" | "US" | "other";
-export const COUNTRIES: readonly Country[] = ["GB", "DE", "US", "other"];
+/** Q11's starting points: England & Wales, Germany, the US; release 2's France, Denmark, Czechia; and any other country with a blank policy (P2b-F8). */
+export type Country = "GB" | "DE" | "US" | "FR" | "DK" | "CZ" | "other";
+export const COUNTRIES: readonly Country[] = ["GB", "DE", "US", "FR", "DK", "CZ", "other"];
 
 
-const ZONE_OF: Record<Exclude<Country, "other">, string> = { GB: "Europe/London", DE: "Europe/Berlin", US: "America/New_York" };
+const ZONE_OF: Record<Exclude<Country, "other">, string> = { GB: "Europe/London", DE: "Europe/Berlin", US: "America/New_York", FR: "Europe/Paris", DK: "Europe/Copenhagen", CZ: "Europe/Prague" };
 export const zoneFor = (country: Country): string => (country === "other" ? "" : ZONE_OF[country]);
+
+/**
+ * The calendars a place of the form's country may name, when Holiday Calendars
+ * has more than one for it (France: nationwide or Alsace-Moselle). England and
+ * Wales is always its own set, so it offers none.
+ */
+export function calendarsFor(form: Pick<PlaceForm, "country" | "code">): ReturnType<typeof setsForCountry> {
+  if (form.country === "" || form.country === "GB") return [];
+  const sets = setsForCountry(form.country === "other" ? form.code.trim() : form.country, KNOWN_SETS);
+  return sets.length > 1 ? sets : [];
+}
 
 export interface PlaceForm {
   name: string;
@@ -128,7 +139,7 @@ export function placeProblems(form: PlaceForm, taken: readonly string[], zones: 
   else if (taken.some((t) => t.trim().toLowerCase() === name.toLowerCase())) out.push("taken");
   if (form.country === "") out.push("country");
   if (form.country === "other" && !/^[A-Za-z]{2}$/.test(form.code.trim())) out.push("code");
-  if (form.country === "other" && form.region !== "" && !setsForCountry(form.code.trim(), KNOWN_SETS).some((c) => c.region === form.region)) out.push("region");
+  if (form.region !== "" && !calendarsFor(form).some((c) => c.region === form.region)) out.push("region");
   if (!zones.includes(form.zone)) out.push("zone");
   return out;
 }
@@ -142,7 +153,7 @@ export function placeProblems(form: PlaceForm, taken: readonly string[], zones: 
  */
 export function placeRow(form: PlaceForm): Record<string, unknown> {
   const country = form.country === "other" ? form.code.trim().toUpperCase() : form.country;
-  const region = form.country === "GB" ? "england-and-wales" : form.country === "other" && form.region !== "" ? form.region : null;
+  const region = form.country === "GB" ? "england-and-wales" : form.region !== "" && calendarsFor(form).some((c) => c.region === form.region) ? form.region : null;
   return { name: form.name.trim(), country, region, time_zone: form.zone, ...(form.groupId === "" ? {} : { policy_group_id: form.groupId }) };
 }
 

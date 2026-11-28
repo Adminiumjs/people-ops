@@ -10,13 +10,37 @@
  * confirmBy: 'hr' }`. A figure below the law's least is refused by the engine
  * (`floors.ts`); the screen holds it to the same floor before it asks.
  */
-import { englandWalesWith, ENGLAND_WALES_DEFAULT_DAYS, GERMANY_DEFAULT_DAYS, germanyWith, statutoryFloorOf, unitedStates, US_DEFAULT_DAYS, type LeavePreset, type PresetDefault } from "../../../../leave-core/index.ts";
-import type { DeskKey } from "../../../i18n/index.ts";
+import {
+  CZECHIA_DEFAULT_DAYS,
+  czechiaWith,
+  DENMARK_DEFAULT_DAYS,
+  denmarkWith,
+  englandWalesWith,
+  ENGLAND_WALES_DEFAULT_DAYS,
+  FRANCE_DEFAULT_DAYS,
+  franceWith,
+  GERMANY_DEFAULT_DAYS,
+  germanyWith,
+  statutoryFloorOf,
+  unitedStates,
+  US_DEFAULT_DAYS,
+  type LeavePreset,
+  type PresetDefault,
+} from "../../../../leave-core/index.ts";
+import type { DeskKey, DeskT } from "../../../i18n/index.ts";
 import { num, same, text, type Row } from "../../../wire.ts";
 
-export type PresetKey = "england-wales" | "germany" | "us";
-export const PRESETS: readonly PresetKey[] = ["england-wales", "germany", "us"];
-export const PRESET_KEY: Record<PresetKey, DeskKey> = { "england-wales": "rules.preset.englandWales", germany: "rules.preset.germany", us: "rules.preset.us" };
+export type PresetKey = "england-wales" | "germany" | "us" | "france" | "denmark" | "czechia";
+/** Q11's three, then release 2's three (T12). */
+export const PRESETS: readonly PresetKey[] = ["england-wales", "germany", "us", "france", "denmark", "czechia"];
+export const PRESET_KEY: Record<PresetKey, DeskKey> = {
+  "england-wales": "rules.preset.englandWales",
+  germany: "rules.preset.germany",
+  us: "rules.preset.us",
+  france: "rules.preset.france",
+  denmark: "rules.preset.denmark",
+  czechia: "rules.preset.czechia",
+};
 
 const isPreset = (value: unknown): value is PresetKey => typeof value === "string" && (PRESETS as readonly string[]).includes(value);
 
@@ -24,13 +48,30 @@ const isPreset = (value: unknown): value is PresetKey => typeof value === "strin
 export function presetOf(key: PresetKey, daysPerYear: number | null): LeavePreset {
   if (key === "germany") return germanyWith(daysPerYear);
   if (key === "us") return unitedStates(daysPerYear);
+  if (key === "france") return franceWith(daysPerYear);
+  if (key === "denmark") return denmarkWith(daysPerYear);
+  if (key === "czechia") return czechiaWith(daysPerYear);
   return englandWalesWith(daysPerYear);
 }
 
-/** The days a year a group counts while it names none (England and Wales: bank holidays included). */
-export const DEFAULT_DAYS: Record<PresetKey, number> = { "england-wales": ENGLAND_WALES_DEFAULT_DAYS, germany: GERMANY_DEFAULT_DAYS, us: US_DEFAULT_DAYS };
+/**
+ * The month a group's leave year starts in: France earns over 1 June to 31 May,
+ * Denmark over 1 September to 31 August (S49); every other country over the
+ * calendar year. The core posts both by calendar year, in two lots.
+ */
+export const YEAR_START: Record<PresetKey, 1 | 6 | 9> = { "england-wales": 1, germany: 1, us: 1, france: 6, denmark: 9, czechia: 1 };
 
-/** The law's least a year on five days a week: 28 in England and Wales, 20 in Germany; the US sets none, so 1. */
+/** The days a year a group counts while it names none (England and Wales: bank holidays included). */
+export const DEFAULT_DAYS: Record<PresetKey, number> = {
+  "england-wales": ENGLAND_WALES_DEFAULT_DAYS,
+  germany: GERMANY_DEFAULT_DAYS,
+  us: US_DEFAULT_DAYS,
+  france: FRANCE_DEFAULT_DAYS,
+  denmark: DENMARK_DEFAULT_DAYS,
+  czechia: CZECHIA_DEFAULT_DAYS,
+};
+
+/** The law's least a year on five days a week: 28 in England and Wales, 25 in France and Denmark, 20 in Germany and Czechia; the US sets none, so 1. */
 export const floorDays = (key: PresetKey): number => statutoryFloorOf(key)?.days ?? 1;
 
 /** A group's days a year as typed: a whole number, at least the law's least; null otherwise. */
@@ -39,9 +80,13 @@ export function daysFigure(key: PresetKey, value: string): number | null {
   return n !== null && n >= floorDays(key) && n <= 366 ? n : null;
 }
 
-/** A full leave year at a share of full time, as the core grants it: each tier's days, in thousandths. */
+/**
+ * A full leave year at a share of full time, as the core grants it: each tier's days, in thousandths.
+ * The person started the year before, so a leave year begun last June or September (France,
+ * Denmark) is whole in this calendar year's two lots, and a waiting time is over.
+ */
 export function yearLots(preset: LeavePreset, year: number, share: number): { tier: "statutory" | "extra" | null; amount: number }[] {
-  const from = `${String(year)}-01-01`;
+  const from = `${String(year - 1)}-01-01`;
   const lots = preset.lotsFor({ started: from, terms: [{ from, to: null, share }] }, year);
   const byTier = new Map<"statutory" | "extra" | null, number>();
   for (const lot of lots) byTier.set(lot.tier, (byTier.get(lot.tier) ?? 0) + lot.amount);
@@ -69,6 +114,8 @@ export interface RuleGroup {
   partTime: { pattern: string; share: number; total: number }[];
   holidaysWithinPartTime: boolean;
   carry: { units: number | null; until: string } | null;
+  /** The month the leave year starts in (1: the calendar year). */
+  yearStart: 1 | 6 | 9;
 }
 
 export function groupsFrom(groups: readonly Row[], policies: readonly Row[], locations: readonly Row[], patterns: readonly Row[], year: number): RuleGroup[] {
@@ -101,9 +148,22 @@ export function groupsFrom(groups: readonly Row[], policies: readonly Row[], loc
                 .map((p) => ({ ...p, total: yearLots(core, year, p.share).reduce((sum, t) => sum + t.amount, 0) })),
         holidaysWithinPartTime: core?.holidaysWithin(600) ?? false,
         carry: core?.carry ?? null,
+        yearStart: preset === null ? 1 : YEAR_START[preset],
       } satisfies RuleGroup;
     })
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+
+/**
+ * The carry-over line. Everything carried to 31 December is carried again at
+ * the next close, so it never lapses (the US, Czechia); everything carried to
+ * another day lapses then (France: 31 May).
+ */
+export function carryWords(carry: RuleGroup["carry"], t: DeskT, units: (n: number) => string, day: (md: string) => string): string | null {
+  if (carry === null) return null;
+  if (carry.units !== null) return t("rules.carry.upTo", { days: units(carry.units), until: day(carry.until) });
+  return carry.until === "12-31" ? t("rules.carry.all") : t("rules.carry.allUntil", { until: day(carry.until) });
 }
 
 /** Whether a group still runs on a figure HR hasn't confirmed (S15g). */

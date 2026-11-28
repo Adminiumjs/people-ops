@@ -18,7 +18,7 @@ import { dayIn } from "../../time.ts";
 import { Latin, Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Field, H, KV, P, Page, Pill, Rows, Row, Table } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
-import { changeFrom, changeMissing, daysFigure, DEFAULT_DAYS, floorDays, PRESET_KEY, PRESETS, TYPE_KIND_KEY, unconfirmed, VISIBILITY_KEY, type PolicyChange, type PolicyField, type PresetKey, type RuleGroup } from "./rules/model.ts";
+import { carryWords, changeFrom, changeMissing, daysFigure, DEFAULT_DAYS, floorDays, PRESET_KEY, PRESETS, TYPE_KIND_KEY, unconfirmed, VISIBILITY_KEY, type PolicyChange, type PolicyField, type PresetKey, type RuleGroup } from "./rules/model.ts";
 import { addGroup, changePolicy, confirmDays, readRules } from "./rules/reads.ts";
 import { groupLimits, presetLimits } from "./rules/limits.ts";
 import { Limits } from "./rules/Limits.tsx";
@@ -87,6 +87,19 @@ export function RulesSub() {
   return count === null ? null : <>{t("rules.sub", {}, count)}</>;
 }
 
+/** The banner's body while a group's days are the country's default (S44), by country. */
+const DAYS_BODY: Record<PresetKey, DeskKey> = {
+  "england-wales": "rules.days.bodyEW",
+  germany: "rules.days.bodyDE",
+  us: "rules.us.body",
+  france: "rules.days.bodyFR",
+  denmark: "rules.days.bodyDK",
+  czechia: "rules.days.bodyCZ",
+};
+
+/** The leave year, by the month it starts in (S49: France from June, Denmark from September). */
+const YEAR_WORD: Record<RuleGroup["yearStart"], DeskKey> = { 1: "rules.year.calendar", 6: "rules.year.june", 9: "rules.year.september" };
+
 /** "31 March": a yearly rule's day, with no weekday, since it falls on another one each year (P2b-D3). */
 const monthDay = (locale: string, md: string): string => new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { day: "numeric", month: "long", timeZone: "UTC" }).format(Date.UTC(2001, Number(md.slice(0, 2)) - 1, Number(md.slice(3, 5))));
 
@@ -106,7 +119,7 @@ function GroupCard({ group: g, limits, today, onChanged }: { group: RuleGroup; l
   const missing = editing !== null && tried ? changeMissing(editing) : [];
   const units = (n: unknown) => (n === null || n === undefined ? "—" : fmt.days(n));
   const allowance = g.fullTime === null ? "—" : fmt.units(g.fullTime.total);
-  const carry = g.carryRule ?? (g.carry === null ? null : g.carry.units === null ? t("rules.carry.all") : t("rules.carry.upTo", { days: fmt.units(g.carry.units), until: monthDay(locale, g.carry.until) }));
+  const carry = g.carryRule ?? carryWords(g.carry, t, (u) => fmt.units(u), (md) => monthDay(locale, md));
 
   const confirm = () => {
     const n = g.preset === null ? null : daysFigure(g.preset, days);
@@ -141,7 +154,7 @@ function GroupCard({ group: g, limits, today, onChanged }: { group: RuleGroup; l
       {pending && (
         <>
           <Banner tone="warn" icon="triangle-alert" title={t("rules.us.title", { days: fmt.days(fallback) })}>
-            {t(g.preset === "england-wales" ? "rules.days.bodyEW" : g.preset === "germany" ? "rules.days.bodyDE" : "rules.us.body", { days: fmt.days(fallback) })}
+            {t(g.preset === null ? "rules.us.body" : DAYS_BODY[g.preset], { days: fmt.days(fallback) })}
           </Banner>
           <div className="pd-x-inline-form">
             <Field id={`pd-ru-us-${g.id}`} label={t("rules.us.field")} req value={days} onChange={(v) => (setDaysErr(false), setDays(v))} inputMode="numeric" dir="ltr" error={daysErr ? (g.preset !== null && g.preset !== "us" ? t("rules.days.floorErr", { days: fmt.days(floorDays(g.preset)) }) : t("rules.us.err")) : undefined} />
@@ -157,7 +170,7 @@ function GroupCard({ group: g, limits, today, onChanged }: { group: RuleGroup; l
         min={200}
         items={[
           [t("rules.allowance"), !pending && g.daysPerYear !== null ? t("rules.us.confirmed", { days: allowance }) : allowance, true],
-          [t("rules.year"), t("rules.year.calendar")],
+          [t("rules.year"), t(YEAR_WORD[g.yearStart])],
           [t("rules.halfDays"), t("rules.halfDays.allowed")],
           carry === null ? null : [t("rules.carry"), carry],
           [t("rules.notice"), units(policy?.["min_notice_days"]), true],

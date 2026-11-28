@@ -29,8 +29,8 @@ const ERR: Record<Exclude<TeamProblem, "days">, DeskKey> = { company: "start.fil
 const FIELD: Record<TeamProblem, string> = { company: "pd-tm-co", country: "pd-tm-k", place: "pd-tm-pl", zone: "pd-tm-z", days: "pd-tm-a" };
 /** What is left after the tap (comp 1465: the steps from People on, Balances left out: a small team starts from the allowance). */
 const AFTER: readonly StepKey[] = ["people", "check", "invite"];
-const COUNTRY_KEY: Record<TeamCountry, DeskKey> = { GB: "start.pl.c.GB", DE: "start.pl.c.DE", US: "start.pl.c.US" };
-const GROUP_KEY: Record<TeamCountry, DeskKey> = { GB: "start.ru.p.ew", DE: "start.ru.p.de", US: "start.ru.p.us" };
+const COUNTRY_KEY: Record<TeamCountry, DeskKey> = { GB: "start.pl.c.GB", DE: "start.pl.c.DE", US: "start.pl.c.US", FR: "start.pl.c.FR", DK: "start.pl.c.DK", CZ: "start.pl.c.CZ" };
+const GROUP_KEY: Record<TeamCountry, DeskKey> = { GB: "start.ru.p.ew", DE: "start.ru.p.de", US: "start.ru.p.us", FR: "start.ru.p.fr", DK: "start.ru.p.dk", CZ: "start.ru.p.cz" };
 
 /** A country's limits (S50 b): a group of it the setup read already answers, else the catalogue's words. */
 function countryLimits(r: StartRead, preset: string, locale: Parameters<typeof presetLimits>[1]): readonly string[] {

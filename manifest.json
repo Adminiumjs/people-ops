@@ -141,7 +141,10 @@
             "enum": [
               "england-wales",
               "germany",
-              "us"
+              "us",
+              "france",
+              "denmark",
+              "czechia"
             ],
             "label": {
               "en-US": "Country rules",
@@ -185,6 +188,36 @@
                     "ar-EG": "الولايات المتحدة",
                     "zh-CN": "美国",
                     "zh-TW": "美國"
+                  },
+                  "france": {
+                    "en-US": "France",
+                    "de-DE": "Frankreich",
+                    "fr-FR": "France",
+                    "da-DK": "Frankrig",
+                    "cs-CZ": "Francie",
+                    "ar-EG": "فرنسا",
+                    "zh-CN": "法国",
+                    "zh-TW": "法國"
+                  },
+                  "denmark": {
+                    "en-US": "Denmark",
+                    "de-DE": "Dänemark",
+                    "fr-FR": "Danemark",
+                    "da-DK": "Danmark",
+                    "cs-CZ": "Dánsko",
+                    "ar-EG": "الدنمارك",
+                    "zh-CN": "丹麦",
+                    "zh-TW": "丹麥"
+                  },
+                  "czechia": {
+                    "en-US": "Czechia",
+                    "de-DE": "Tschechien",
+                    "fr-FR": "Tchéquie",
+                    "da-DK": "Tjekkiet",
+                    "cs-CZ": "Česko",
+                    "ar-EG": "التشيك",
+                    "zh-CN": "捷克",
+                    "zh-TW": "捷克"
                   }
                 }
               }

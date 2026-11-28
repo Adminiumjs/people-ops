@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SetupFacts } from "../../hr/door.ts";
 import type { HrPerson } from "./people/model.ts";
-import { batchesOf, checkPasses, currentOf, doneCount, doneOf, fromAllowance, goLiveOk, goLiveShown, missingFor, placeProblems, placeRow, slipPeople, statesOf, toInvite, type StartFacts } from "./start/model.ts";
+import { batchesOf, calendarsFor, checkPasses, currentOf, doneCount, doneOf, fromAllowance, goLiveOk, goLiveShown, missingFor, placeProblems, placeRow, slipPeople, statesOf, toInvite, zoneFor, type StartFacts } from "./start/model.ts";
 
 const gap = (count: number) => ({ count, people: Array.from({ length: Math.min(count, 50) }, (_, i) => ({ id: String(i), name: `P${String(i)}` })) });
 const setup = (more: Partial<SetupFacts> = {}): SetupFacts => ({
@@ -96,6 +96,13 @@ describe("Get started", () => {
     expect(placeRow({ name: "Metz", country: "other", code: "fr", region: "alsace-moselle", zone: "Europe/Paris", groupId: "" })).toMatchObject({ country: "FR", region: "alsace-moselle" });
     expect(placeRow({ name: "Hamburg", country: "DE", code: "", region: "HH", zone: "Europe/Berlin", groupId: "" })).toEqual({ name: "Hamburg", country: "DE", region: null, time_zone: "Europe/Berlin" });
     expect(placeRow({ name: "Lyon", country: "other", code: "fr", region: "", zone: "Europe/Paris", groupId: "" })).toEqual({ name: "Lyon", country: "FR", region: null, time_zone: "Europe/Paris" });
+    // Release 2: France, Denmark and Czechia are countries of their own; France offers its two calendars, the others none.
+    expect(placeRow({ name: "Metz", country: "FR", code: "", region: "alsace-moselle", zone: "Europe/Paris", groupId: "9" })).toEqual({ name: "Metz", country: "FR", region: "alsace-moselle", time_zone: "Europe/Paris", policy_group_id: "9" });
+    expect(placeRow({ name: "Aarhus", country: "DK", code: "", region: "", zone: "Europe/Copenhagen", groupId: "" })).toEqual({ name: "Aarhus", country: "DK", region: null, time_zone: "Europe/Copenhagen" });
+    expect(calendarsFor({ country: "FR", code: "" }).map((c) => c.region)).toEqual([null, "alsace-moselle"]);
+    expect([calendarsFor({ country: "DK", code: "" }), calendarsFor({ country: "CZ", code: "" }), calendarsFor({ country: "GB", code: "" })]).toEqual([[], [], []]);
+    expect([zoneFor("FR"), zoneFor("DK"), zoneFor("CZ")]).toEqual(["Europe/Paris", "Europe/Copenhagen", "Europe/Prague"]);
+    expect(placeProblems({ name: "Brno", country: "CZ", code: "", region: "", zone: "Europe/Prague", groupId: "" }, [], ["Europe/Prague"])).toEqual([]);
   });
 
   it("takes a go-live day of today or later", () => {

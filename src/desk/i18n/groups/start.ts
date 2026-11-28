@@ -64,6 +64,9 @@ export const start = group({
   "start.pl.c.GB": ["England and Wales", "England und Wales", "Angleterre et pays de Galles", "Anglie a Wales", "England og Wales", "英格兰和威尔士", "英格蘭和威爾斯", "إنجلترا وويلز"],
   "start.pl.c.DE": ["Germany", "Deutschland", "Allemagne", "Německo", "Tyskland", "德国", "德國", "ألمانيا"],
   "start.pl.c.US": ["United States", "Vereinigte Staaten", "États-Unis", "Spojené státy", "USA", "美国", "美國", "الولايات المتحدة"],
+  "start.pl.c.FR": ["France", "Frankreich", "France", "Francie", "Frankrig", "法国", "法國", "فرنسا"],
+  "start.pl.c.DK": ["Denmark", "Dänemark", "Danemark", "Dánsko", "Danmark", "丹麦", "丹麥", "الدنمارك"],
+  "start.pl.c.CZ": ["Czechia", "Tschechien", "Tchéquie", "Česko", "Tjekkiet", "捷克", "捷克", "التشيك"],
   "start.pl.c.other": ["Another country (blank rules)", "Anderes Land (leere Regeln)", "Autre pays (règles vides)", "Jiná země (prázdná pravidla)", "Et andet land (tomme regler)", "其他国家（空白规则）", "其他國家（空白規則）", "بلد آخر (قواعد فارغة)"],
   "start.pl.calendar": ["Public holiday calendar", "Feiertagskalender", "Calendrier des jours fériés", "Kalendář státních svátků", "Helligdagskalender", "法定节假日日历", "國定假日日曆", "تقويم العطل الرسمية"],
   "start.pl.cal.national": ["Nationwide", "Bundesweit", "National", "Celostátní", "Landsdækkende", "全国", "全國", "على مستوى البلد"],
@@ -115,6 +118,9 @@ export const start = group({
   "start.ru.p.ew": ["England and Wales", "England und Wales", "Angleterre et pays de Galles", "Anglie a Wales", "England og Wales", "英格兰和威尔士", "英格蘭和威爾斯", "إنجلترا وويلز"],
   "start.ru.p.de": ["Germany", "Deutschland", "Allemagne", "Německo", "Tyskland", "德国", "德國", "ألمانيا"],
   "start.ru.p.us": ["United States", "Vereinigte Staaten", "États-Unis", "Spojené státy", "USA", "美国", "美國", "الولايات المتحدة"],
+  "start.ru.p.fr": ["France", "Frankreich", "France", "Francie", "Frankrig", "法国", "法國", "فرنسا"],
+  "start.ru.p.dk": ["Denmark", "Dänemark", "Danemark", "Dánsko", "Danmark", "丹麦", "丹麥", "الدنمارك"],
+  "start.ru.p.cz": ["Czechia", "Tschechien", "Tchéquie", "Česko", "Tjekkiet", "捷克", "捷克", "التشيك"],
   "start.ru.p.own": ["Your own rules", "Eigene Regeln", "Vos propres règles", "Vlastní pravidla", "Jeres egne regler", "自定义规则", "自訂規則", "قواعدك الخاصة"],
   "start.ru.count": [
     "{count} rule|{count} rules",
@@ -127,6 +133,7 @@ export const start = group({
     "لا قواعد|قاعدة واحدة|قاعدتان|{count} قواعد|{count} قاعدة|{count} قاعدة",
   ],
   "start.ru.usFigure": ["The US figure isn’t confirmed", "Die US-Zahl ist nicht bestätigt", "Le chiffre américain n’est pas confirmé", "Údaj pro USA není potvrzen", "Det amerikanske tal er ikke bekræftet", "美国的天数尚未确认", "美國的天數尚未確認", "رقم الولايات المتحدة غير مؤكَّد"],
+  "start.ru.daysFigure": ["Days a year not confirmed", "Urlaubstage nicht bestätigt", "Jours par an non confirmés", "Dny za rok nepotvrzeny", "Dage om året ikke bekræftet", "每年天数尚未确认", "每年天數尚未確認", "أيام السنة غير مؤكَّدة"],
   "start.ru.noGroup": ["No leave rules chosen for: {names}.", "Keine Urlaubsregeln gewählt für: {names}.", "Aucune règle de congés choisie pour : {names}.", "Bez zvolených pravidel dovolené: {names}.", "Ingen ferieregler valgt for: {names}.", "以下工作地点未选假期规则：{names}。", "以下工作地點未選假別規則：{names}。", "لم تُختر قواعد إجازات لـ: {names}."],
   "start.ru.open": ["Open Leave rules", "Urlaubsregeln öffnen", "Ouvrir les règles de congés", "Otevřít pravidla dovolené", "Åbn ferieregler", "打开假期规则", "開啟假別規則", "افتح قواعد الإجازات"],
   "start.pe.count": [

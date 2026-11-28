@@ -20,7 +20,7 @@ import { leadOf } from "../desk/screens/hr/people/model.ts";
 import { readPeople } from "../desk/screens/hr/people/reads.ts";
 import { doneOf } from "../desk/screens/hr/start/model.ts";
 import { readStart } from "../desk/screens/hr/start/reads.ts";
-import { EMPTY_TEAM, type TeamForm } from "../desk/screens/hr/start/team.ts";
+import { EMPTY_TEAM, teamProblems, type TeamForm } from "../desk/screens/hr/start/team.ts";
 import { setUpTeam } from "../desk/screens/hr/start/teamReads.ts";
 import { deskOf, meOf } from "./desk.ts";
 import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
@@ -178,6 +178,27 @@ describe.skipIf(why !== null)(`a small team, set up in one go${why === null ? ""
         const days = (await stand.rows("days")).filter((d) => key(d["location_id"]) === key(austin.id));
         expect(days.length).toBe(out.value.holidays);
         expect(days.some((d) => day(d["day"]) === "2026-11-26")).toBe(true);
+      });
+
+      it("sets up France, Denmark and Czechia with their own rules, figure, zone and public holidays (release 2)", async () => {
+        for (const [country, preset, place, zone, holiday] of [
+          ["FR", "france", "Lyon", "Europe/Paris", "2026-12-25"],
+          ["DK", "denmark", "Aarhus", "Europe/Copenhagen", "2026-12-25"],
+          ["CZ", "czechia", "Brno", "Europe/Prague", "2026-12-24"],
+        ] as const) {
+          // Below the law's least never reaches the engine; the country's default is taken.
+          expect(teamProblems({ ...form, country, place, days: country === "CZ" ? "19" : "24" }, []), country).toEqual(["days"]);
+          const out = await setUpTeam(pia, { ...form, country, place, days: "25" }, { ...NAMES, group: place }, TODAY, piaRow);
+          if (!out.ok) throw new Error(`${country}: ${JSON.stringify(out)}`);
+          expect(out.value.steps, country).toContain("rules");
+          const group = (await stand.rows("policy_groups")).find((g) => g["preset"] === preset)!;
+          expect(Number(group["days_per_year"]), country).toBe(25);
+          const row = (await stand.rows("locations")).find((l) => l["name"] === place)!;
+          expect([row["country"], row["region"] ?? null, row["time_zone"], key(row["policy_group_id"])], country).toEqual([country, null, zone, key(group.id)]);
+          const days = (await stand.rows("days")).filter((d) => key(d["location_id"]) === key(row.id));
+          expect(days.length, country).toBe(out.value.holidays);
+          expect(days.some((d) => day(d["day"]) === holiday), country).toBe(true);
+        }
       });
     });
   });

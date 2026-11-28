@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { leadOf } from "./people/model.ts";
-import { EMPTY_TEAM, placeFormOf, teamDays, teamPlan, teamProblems } from "./start/team.ts";
+import { EMPTY_TEAM, PRESET_OF, placeFormOf, teamDays, teamPlan, teamProblems } from "./start/team.ts";
 import { placeRow } from "./start/model.ts";
 
 const ZONES = ["Europe/London", "Europe/Berlin", "America/Chicago"];
@@ -30,6 +30,13 @@ describe("Set up in one go (D38)", () => {
     expect(placeRow(placeFormOf(form, "7"))).toEqual({ name: "Sheffield", country: "GB", region: "england-and-wales", time_zone: "Europe/London", policy_group_id: "7" });
     expect(placeRow(placeFormOf({ ...form, country: "DE", place: "Hamburg" }, ""))).toEqual({ name: "Hamburg", country: "DE", region: null, time_zone: "Europe/Berlin" });
     expect(placeRow(placeFormOf({ ...form, country: "US", zone: "America/Chicago", place: "Austin" }, "8"))).toMatchObject({ country: "US", region: null, time_zone: "America/Chicago" });
+    // Release 2's three: their own zone, the national calendar, their own preset.
+    expect(placeRow(placeFormOf({ ...form, country: "FR", place: "Lyon" }, "9"))).toEqual({ name: "Lyon", country: "FR", region: null, time_zone: "Europe/Paris", policy_group_id: "9" });
+    expect(placeRow(placeFormOf({ ...form, country: "DK", place: "Aarhus" }, ""))).toMatchObject({ country: "DK", time_zone: "Europe/Copenhagen" });
+    expect(placeRow(placeFormOf({ ...form, country: "CZ", place: "Brno" }, ""))).toMatchObject({ country: "CZ", time_zone: "Europe/Prague" });
+    expect([PRESET_OF.FR, PRESET_OF.DK, PRESET_OF.CZ]).toEqual(["france", "denmark", "czechia"]);
+    expect(teamDays({ ...form, country: "FR", days: "24" })).toBeNull();
+    expect(teamDays({ ...form, country: "CZ", days: "20" })).toBe(20);
   });
 
   it("writes only what is missing, in Get started's order", () => {

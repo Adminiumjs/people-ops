@@ -59,7 +59,7 @@ export const POLICY_TABLES: Table[] = [
       id,
       text("name", 80, "Name", { semantic: "name", unique: true }),
       // Which country's rules the engine counts by. The figures are the preset's: this table holds no second copy.
-      choice("preset", "Country rules", { "england-wales": "England and Wales", germany: "Germany", us: "United States" }),
+      choice("preset", "Country rules", { "england-wales": "England and Wales", germany: "Germany", us: "United States", france: "France", denmark: "Denmark", czechia: "Czechia" }),
       // The US preset's figure. Empty means HR has not confirmed the default.
       int("days_per_year", "Days a year", opt),
       text("carry_rule", 200, "Carry-over rule", opt),
