@@ -10,6 +10,9 @@ import { LOCALES } from "../labels.ts";
 import { KINDS } from "../outbox.ts";
 import { MINE, address, at, bool, choice, date, fk, id, int, mine, named, opt, personOf, staff, text, type Column, type Table } from "../columns.ts";
 
+/** How far ahead a confidential document's expiry is told (M16) and counted on the Overview: 22 Jan 2027 is in it at the clock, 1 Mar is not. */
+export const EXPIRY_NOTICE_DAYS = 90;
+
 const FILE_RULE = { file: { accept: ["pdf", "png", "jpeg", "webp", "office", "text"], maxBytes: 26214400 } };
 const file = (): Column => text("file", 255, "File", { ...opt, rules: FILE_RULE });
 const LANGUAGES = Object.fromEntries(LOCALES.map((tag) => [tag, tag]));
@@ -140,6 +143,8 @@ export const RECORD_TABLES: Table[] = [
     ref: "confidential_documents",
     ...named("Confidential document", "Confidential documents"),
     keyField: "title",
+    // M16 (S39): each morning the Confidential holders hear how many run out within the Overview's window, never which.
+    expiryNotice: { column: "expires_on", days: EXPIRY_NOTICE_DAYS },
     columns: [
       id,
       fk("employee_id", "employees", "Person"),
@@ -211,6 +216,8 @@ export const RECORD_TABLES: Table[] = [
       mine(text("body_override", 1000, "Words as sent", opt)),
       text("error", 500, "What went wrong", opt),
       text("repeat_key", 64, "Resend key", opt),
+      // What a records-expiring mail counted, `{"count":N,"first":"YYYY-MM-DD"}` (S39): HR's read leaves it out.
+      text("was", 1000, "Counted", opt),
       text("skip_reason", 40, "Why it was skipped", opt),
     ],
   },

@@ -4579,6 +4579,10 @@
           "en-US": "Confidential documents"
         },
         "keyField": "title",
+        "expiryNotice": {
+          "column": "expires_on",
+          "days": 90
+        },
         "columns": [
           {
             "ref": "id",
@@ -5019,7 +5023,8 @@
               "leave-recorded",
               "leave-returned",
               "leave-expiry",
-              "leave-adjusted"
+              "leave-adjusted",
+              "records-expiring"
             ],
             "label": {
               "en-US": "Kind"
@@ -5062,6 +5067,9 @@
                   },
                   "leave-adjusted": {
                     "en-US": "leave-adjusted"
+                  },
+                  "records-expiring": {
+                    "en-US": "records-expiring"
                   }
                 }
               }
@@ -5231,6 +5239,15 @@
             "maxLength": 64,
             "label": {
               "en-US": "Resend key"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "was",
+            "type": "text",
+            "maxLength": 1000,
+            "label": {
+              "en-US": "Counted"
             },
             "nullable": true
           },
@@ -6229,6 +6246,27 @@
             "answer",
             "state"
           ]
+        },
+        "outbox": {
+          "readable": [
+            "id",
+            "kind",
+            "status",
+            "to_address",
+            "language",
+            "notice_id",
+            "request_id",
+            "expiry_id",
+            "employee_id",
+            "due_at",
+            "created_at",
+            "sent_at",
+            "relay_accepted_at",
+            "body_override",
+            "error",
+            "repeat_key",
+            "skip_reason"
+          ]
         }
       },
       "tables": [
@@ -6621,7 +6659,8 @@
       "skipReason": "skip_reason",
       "bodyOverride": "body_override",
       "relayAcceptedAt": "relay_accepted_at",
-      "repeatKey": "repeat_key"
+      "repeatKey": "repeat_key",
+      "was": "was"
     },
     "links": {
       "notice": "notice_id",
@@ -6652,7 +6691,8 @@
       "leave-recorded": "hr-leave-recorded",
       "leave-returned": "hr-leave-returned",
       "leave-expiry": "hr-leave-expiry",
-      "leave-adjusted": "hr-leave-adjusted"
+      "leave-adjusted": "hr-leave-adjusted",
+      "records-expiring": "hr-records-expiring"
     },
     "classes": {
       "leave-asked": "service",
@@ -6666,7 +6706,8 @@
       "leave-recorded": "service",
       "leave-returned": "service",
       "leave-expiry": "service",
-      "leave-adjusted": "service"
+      "leave-adjusted": "service",
+      "records-expiring": "service"
     }
   },
   "emailTemplates": [
@@ -7023,6 +7064,36 @@
               "data": {
                 "paras": [
                   "HR has updated your time off after a change to your working days or terms. Open People to see it."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-records-expiring",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Records running out"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Some confidential records run out soon",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "Some confidential records run out soon. Open People to see them."
                 ]
               }
             }

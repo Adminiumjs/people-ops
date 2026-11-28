@@ -17,6 +17,7 @@ const WORDS: Record<Kind, { name: string; subject: string; body: string }> = {
   "leave-recorded": { name: "Absence recorded", subject: "An absence was recorded", body: "An absence has been recorded. Open People to see it." },
   "leave-returned": { name: "Days returned", subject: "Your days have been given back", body: "Days have been given back to your balance. Open People to see them." },
   "leave-expiry": { name: "Days you have left", subject: "About the days you have left", body: "There is a notice about the days you have left. Open People to read it." },
+  "records-expiring": { name: "Records running out", subject: "Some confidential records run out soon", body: "Some confidential records run out soon. Open People to see them." },
   "leave-adjusted": { name: "Your time off changed", subject: "Your time off has been updated", body: "HR has updated your time off after a change to your working days or terms. Open People to see it." },
 };
 

@@ -23,6 +23,8 @@ export const KINDS = [
   "leave-expiry",
   // HR's recount or change of terms moved the person's days (lane A's B10); told to the person.
   "leave-adjusted",
+  // How many confidential documents run out soon, and the first date (S39, M16); told to each Confidential holder.
+  "records-expiring",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -43,6 +45,7 @@ export const OUTBOX = {
     bodyOverride: "body_override",
     relayAcceptedAt: "relay_accepted_at",
     repeatKey: "repeat_key",
+    was: "was",
   },
   links: { notice: "notice_id", request: "request_id", expiry: "expiry_id" },
   recipient: { via: "employee_id", table: "employees", email: "work_email", name: "name", language: "language" },
