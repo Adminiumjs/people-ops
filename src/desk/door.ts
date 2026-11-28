@@ -108,7 +108,12 @@ export interface Me {
   zone: string;
   /** The company's name from `settings`; null when it is unset or unread. */
   company: string | null;
+  /** The desk's sections the company has switched off in Settings (S45); none when unset or unread. */
+  off?: readonly SwitchableView[];
 }
+
+/** The desk's sections a Settings switch can hide (S45): First weeks (Checklists) and Documents (Company documents). */
+export type SwitchableView = "first" | "docs";
 
 /**
  * Who this account is in the app. `unlinked` is a complete answer (E05): the

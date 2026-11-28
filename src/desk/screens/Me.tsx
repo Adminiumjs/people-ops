@@ -9,7 +9,7 @@
 import { useId, useState } from "react";
 
 import { LOCALES, LOCALE_TAGS, useI18n, type LocaleTag } from "../../i18n/index.tsx";
-import { useEnv, useMe, useRead, useRun, useSignOut } from "../env.tsx";
+import { useEnv, useMe, useOff, useRead, useRun, useSignOut } from "../env.tsx";
 import { useFmt, useZone } from "../format.ts";
 import { useDeskT, type DeskKey } from "../i18n/index.ts";
 import { closeOverlay, go, openOverlay, say, toast, useDesk, wrote } from "../store.ts";
@@ -49,6 +49,7 @@ export function MeView({ facts, onSaved }: { facts: MeFacts; onSaved: () => void
   const fmt = useFmt();
   const { door } = useEnv();
   const me = useMe();
+  const off = useOff();
   const { locale, setLocale } = useI18n();
   const theme = useDesk((s) => s.theme);
   const signOut = useSignOut();
@@ -262,11 +263,13 @@ export function MeView({ facts, onSaved }: { facts: MeFacts; onSaved: () => void
       </section>
 
       <section className="pd-me-links">
-        <button type="button" className="pd-me-link" onClick={() => go("docs")}>
-          <Icon name="folder-open" size={17} />
-          <span className="pd-sk-grow">{t("shell.nav.docs")}</span>
-          <Icon name="chevron-right" size={16} flip />
-        </button>
+        {!off.includes("docs") && (
+          <button type="button" className="pd-me-link" onClick={() => go("docs")}>
+            <Icon name="folder-open" size={17} />
+            <span className="pd-sk-grow">{t("shell.nav.docs")}</span>
+            <Icon name="chevron-right" size={16} flip />
+          </button>
+        )}
         <button type="button" className="pd-me-link" onClick={() => go("records")}>
           <Icon name="shield" size={17} />
           <span className="pd-sk-grow">{t("me.records")}</span>

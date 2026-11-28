@@ -93,6 +93,11 @@ export function navKind(roles: readonly DeskRole[]): NavKind {
   return roles.includes("starter") ? "joiner" : "employee";
 }
 
+/** Sections switched off in Settings (S45): on no menu, and refused at their address. Turning one off deletes nothing. */
+export type Off = readonly string[];
+const NONE: Off = [];
+const on = (views: readonly NavView[], off: Off): NavView[] => views.filter((view) => !off.includes(view));
+
 const BARS: Record<NavKind, readonly NavView[]> = {
   joiner: ["first", "docs", "me"],
   employee: ["home", "timeoff", "calendar", "people", "me"],
@@ -127,21 +132,23 @@ const SIDEBARS: Record<NavKind, readonly NavGroup[]> = {
 const entryOf = (view: string) => DESK_NAV.find((entry) => entry.view === view);
 
 /** The phone's bottom bar. */
-export const barFor = (roles: readonly DeskRole[]): readonly NavView[] => BARS[navKind(roles)];
+export const barFor = (roles: readonly DeskRole[], off: Off = NONE): readonly NavView[] => on(BARS[navKind(roles)], off);
 
-export const sidebarFor = (roles: readonly DeskRole[]): readonly NavGroup[] =>
-  SIDEBARS[navKind(roles)].filter((one) => one.views.length > 0 && (navKind(roles) !== "hr" || one.labelKey !== "shell.group.team" || roles.includes("manager")));
+export const sidebarFor = (roles: readonly DeskRole[], off: Off = NONE): readonly NavGroup[] =>
+  SIDEBARS[navKind(roles)]
+    .map((one) => ({ ...one, views: on(one.views, off) }))
+    .filter((one) => one.views.length > 0 && (navKind(roles) !== "hr" || one.labelKey !== "shell.group.team" || roles.includes("manager")));
 
 /** The screens whose menu item carries the queue's count. */
 export const COUNTED: readonly NavView[] = ["approvals"];
 
 /** The screen a person lands on. */
-export const firstViewFor = (roles: readonly DeskRole[]): NavView => BARS[navKind(roles)][0]!;
+export const firstViewFor = (roles: readonly DeskRole[], off: Off = NONE): NavView => barFor(roles, off)[0] ?? "me";
 
 /** Whether this screen is for this person. Someone holding no role of the app counts as an employee here. */
-export function canOpen(view: string, roles: readonly DeskRole[]): boolean {
+export function canOpen(view: string, roles: readonly DeskRole[], off: Off = NONE): boolean {
   const entry = entryOf(view);
-  if (entry === undefined) return false;
+  if (entry === undefined || off.includes(view) || off.includes(litViewOf(view))) return false;
   const held: readonly DeskRole[] = roles.length === 0 ? ["employee"] : roles;
   return entry.opens.some((role) => held.includes(role));
 }

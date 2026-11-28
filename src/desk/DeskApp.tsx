@@ -42,7 +42,9 @@ function Shell() {
   }, []);
 
   const { roles } = door.who();
-  const shown: View = view ?? firstViewFor(roles);
+  // Sections the company switched off in Settings (S45): on no menu, and refused at their address.
+  const off = me.off ?? [];
+  const shown: View = view ?? firstViewFor(roles, off);
   // A joiner with no address yet lands on E13, which no menu item stands for.
   const landing = view === null && navKind(roles) === "joiner";
   // E04: once, from day one, until the person finishes it (their own `welcomed` stamp).
@@ -67,7 +69,7 @@ function Shell() {
   useIdleSignOut(useCallback(() => void signOut("idle"), [signOut]));
   // One request's own address opens for anyone signed in: its card says whether it is theirs to see (S31).
   const opening = useDesk((s) => s.opening);
-  const barred = shown !== "notfound" && shown !== "item" && !canOpen(shown, roles);
+  const barred = shown !== "notfound" && shown !== "item" && !canOpen(shown, roles, off);
   const screen = landing ? JOINER_LANDING : shown === "notfound" || barred ? null : shown === "item" ? itemScreen(opening?.lights ?? null) : SCREENS[shown];
   const lit = shown === "item" ? (opening?.lights ?? null) : litViewOf(shown);
 
@@ -84,7 +86,7 @@ function Shell() {
   const joiner = navKind(roles) === "joiner";
   const start = text(me.employment?.["start_date"]);
   const startDay = start === null ? null : fmt.date(start);
-  const home = () => go(firstViewFor(roles));
+  const home = () => go(firstViewFor(roles, off));
 
   const navButton = (item: NavView, className: string, iconSize: number) => {
     const entry = entryOf(item);
@@ -121,7 +123,7 @@ function Shell() {
             <span className="pd-brand-name">{brand}</span>
           </div>
           <nav aria-label={t("shell.nav.menu")}>
-            {sidebarFor(roles).map((group) => (
+            {sidebarFor(roles, off).map((group) => (
               <div key={group.labelKey} className="pd-nav-group">
                 <div className="pd-eyebrow">{t(group.labelKey)}</div>
                 <div className="pd-nav-list">{group.views.map((item) => navButton(item, "pd-nav-item", 18))}</div>
@@ -167,7 +169,7 @@ function Shell() {
         </main>
         {!framed && (
           <nav className="pd-bar" aria-label={t("shell.nav.menu")}>
-            {barFor(roles).map((item) => navButton(item, "pd-bar-item", 21))}
+            {barFor(roles, off).map((item) => navButton(item, "pd-bar-item", 21))}
           </nav>
         )}
       </div>

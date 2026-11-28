@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { barFor, canOpen, DESK_NAV, firstViewFor, itemEntry, itemIdOf, itemPath, navKind, sectionOf, sidebarFor } from "./nav.ts";
 import { RECORD_ADDRESSES } from "../manifest/rule-mails.ts";
+import { switchedOff } from "./switches.ts";
 
 const labels = (roles: Parameters<typeof barFor>[0]) => barFor(roles).map((v) => DESK_NAV.find((e) => e.view === v)!.id);
 
@@ -81,5 +82,32 @@ describe("the menu by role", () => {
     expect(sectionOf("time-off/17")).toBeNull();
     expect(sectionOf("documents/17/x")).toBeNull();
     expect(sectionOf("documents/%2e%2e")).toBeNull();
+  });
+
+  it("hides a section the company switched off in Settings, and refuses its address, for every role (S45)", () => {
+    for (const roles of [["starter"], ["employee"], ["manager"], ["hr"], ["hr", "manager"], ["confidential"]] as const) {
+      for (const off of [["first"], ["docs"], ["first", "docs"]]) {
+        expect(barFor(roles, off).filter((v) => off.includes(v)), `${roles.join("+")} ${off.join("+")}`).toEqual([]);
+        expect(sidebarFor(roles, off).flatMap((g) => g.views).filter((v) => off.includes(v))).toEqual([]);
+        for (const view of off) expect(canOpen(view, roles, off)).toBe(false);
+        expect(off).not.toContain(firstViewFor(roles, off));
+      }
+    }
+    // A joiner's first screen is First weeks; with Checklists off it is Documents, and with both off their own page.
+    expect(firstViewFor(["starter"])).toBe("first");
+    expect(firstViewFor(["starter"], ["first"])).toBe("docs");
+    expect(firstViewFor(["starter"], ["first", "docs"])).toBe("me");
+    expect(barFor(["starter"], ["first", "docs"])).toEqual(["me"]);
+    // Nothing else moves.
+    expect(barFor(["employee"], ["first", "docs"])).toEqual(barFor(["employee"]));
+    expect(canOpen("records", ["employee"], ["docs"])).toBe(true);
+  });
+
+  it("reads a switch as off only when settings says so: unread, unset or absent is on (S45)", () => {
+    expect(switchedOff(undefined)).toEqual([]);
+    expect(switchedOff({ id: 1 })).toEqual([]);
+    expect(switchedOff({ id: 1, checklists_on: null, company_documents_on: true })).toEqual([]);
+    expect(switchedOff({ id: 1, checklists_on: 0, company_documents_on: 1 })).toEqual(["first"]);
+    expect(switchedOff({ id: 1, checklists_on: true, company_documents_on: false, confidential_area_on: false })).toEqual(["docs"]);
   });
 });

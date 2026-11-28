@@ -8,7 +8,7 @@
  */
 import { useId, useState } from "react";
 
-import { useEnv, useMe, useRead, useRun } from "../env.tsx";
+import { useEnv, useMe, useOff, useRead, useRun } from "../env.tsx";
 import { greetingKey, useFmt, useZone } from "../format.ts";
 import { useDeskT, type DeskKey } from "../i18n/index.ts";
 import type { LeaveStanding } from "../leave.ts";
@@ -163,8 +163,11 @@ export function Home() {
 function NeedsView({ needs, figures, dismissed, unknownDue, queue, types, today }: { needs: HomeNeeds; figures: LeaveStanding | null; dismissed: readonly string[]; unknownDue: boolean; queue: QueueRead | null | undefined; types: readonly Row[]; today: string }) {
   const t = useDeskT();
   const notices = noticesToShow(needs.notices, figures, dismissed);
+  // Policies to read live in Documents: with Documents switched off (S45) none is shown here either.
+  const off = useOff();
+  const policies = off.includes("docs") ? [] : needs.policies;
   const lines = queue?.lines ?? [];
-  const empty = needs.policies.length === 0 && notices.length === 0 && lines.length === 0 && queue !== null;
+  const empty = policies.length === 0 && notices.length === 0 && lines.length === 0 && queue !== null;
   const waiting =
     lines.length === 0 ? null : (
       <>
@@ -179,7 +182,7 @@ function NeedsView({ needs, figures, dismissed, unknownDue, queue, types, today 
       </>
     );
   // With the balance unread, a due reminder can't be drawn, and "nothing needs you" could be untrue.
-  return <NeedsSection policies={needs.policies} notices={notices} clear={empty && !unknownDue} onPolicy={() => go("docs")} onBook={toRequest} queue={waiting} />;
+  return <NeedsSection policies={policies} notices={notices} clear={empty && !unknownDue} onPolicy={() => go("docs")} onBook={toRequest} queue={waiting} />;
 }
 
 /**
@@ -193,6 +196,7 @@ export function JoinerHome() {
   const fmt = useFmt();
   const employeeId = me.employee.id;
   const facts = useRead((d) => readJoiner(d, employeeId), [employeeId]);
+  const off = useOff();
   const name = text(me.employee["name"]) ?? door.who().name;
   const company = me.company ?? door.facts().appName ?? t("shell.product");
   const start = text(me.employment?.["start_date"]);
@@ -202,27 +206,31 @@ export function JoinerHome() {
       <h2 className="pd-h-greet">{t("home.joiner.title", { company, first: firstNameOf(me.employee) })}</h2>
       <p className="pd-h-joiner-sub">{start === null ? t("home.joiner.subNoDate") : <Rich words={t("home.joiner.sub")} fill={{ date: <DateFig>{fmt.dayNear(start)}</DateFig> }} />}</p>
       <div className="pd-h-joiner-grid">
-        <button type="button" className="pd-h-joiner-card" onClick={() => go("first")}>
-          <span className="pd-h-ring">
-            <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
-              <circle cx="26" cy="26" r="21" fill="none" stroke="var(--surface-3)" strokeWidth="6" />
-            </svg>
-          </span>
-          <span className="pd-h-grow">
-            <span className="pd-h-joiner-name">{t("shell.nav.first")}</span>
-            {known !== null && known.total > 0 && <span className="pd-h-joiner-count">{t("home.joiner.done", { done: known.done, total: known.total })}</span>}
-            {known?.buddy != null && <span className="pd-h-joiner-note">{t("home.joiner.buddy", { name: known.buddy })}</span>}
-          </span>
-        </button>
-        <button type="button" className="pd-h-joiner-card" onClick={() => go("docs")}>
-          <span className="pd-h-ic44">
-            <Icon name="folder-open" size={20} />
-          </span>
-          <span>
-            <span className="pd-h-joiner-name">{t("shell.nav.docs")}</span>
-            <span className="pd-h-joiner-note pd-h-joiner-note--first">{t("home.joiner.docs")}</span>
-          </span>
-        </button>
+        {!off.includes("first") && (
+          <button type="button" className="pd-h-joiner-card" onClick={() => go("first")}>
+            <span className="pd-h-ring">
+              <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
+                <circle cx="26" cy="26" r="21" fill="none" stroke="var(--surface-3)" strokeWidth="6" />
+              </svg>
+            </span>
+            <span className="pd-h-grow">
+              <span className="pd-h-joiner-name">{t("shell.nav.first")}</span>
+              {known !== null && known.total > 0 && <span className="pd-h-joiner-count">{t("home.joiner.done", { done: known.done, total: known.total })}</span>}
+              {known?.buddy != null && <span className="pd-h-joiner-note">{t("home.joiner.buddy", { name: known.buddy })}</span>}
+            </span>
+          </button>
+        )}
+        {!off.includes("docs") && (
+          <button type="button" className="pd-h-joiner-card" onClick={() => go("docs")}>
+            <span className="pd-h-ic44">
+              <Icon name="folder-open" size={20} />
+            </span>
+            <span>
+              <span className="pd-h-joiner-name">{t("shell.nav.docs")}</span>
+              <span className="pd-h-joiner-note pd-h-joiner-note--first">{t("home.joiner.docs")}</span>
+            </span>
+          </button>
+        )}
         <button type="button" className="pd-h-joiner-card" onClick={() => go("me")}>
           <PersonTile name={name} tint={text(me.employee["tint"])} size={44} />
           <span>

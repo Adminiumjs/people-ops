@@ -25,6 +25,7 @@ import { summaryOf } from "../desk/screens/request/model.ts";
 import { awayByDay, awayToday, chainOf, filterPeople } from "../desk/screens/people/model.ts";
 import { readMonth, readPeople } from "../desk/screens/people/reads.ts";
 import { DIRECTORY } from "../manifest/roles.ts";
+import { barFor, canOpen, firstViewFor, sectionOf } from "../desk/nav.ts";
 import { askHr, changedDetails, markRead, readDocs, readFirst, readMeFacts, saveDetails, tickTask, isMine } from "../desk/screens/me/reads.ts";
 import { dayOf, type Row as DeskRow } from "../desk/wire.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
@@ -118,6 +119,73 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           const own = first.tasks.find((t) => isMine(t, sue.desk.who().id) && ![1, true, "1"].includes(t["done"] as never));
           expect(own).toBeDefined();
           expect([1, true, "1"]).toContain((await tickTask(sue.desk, own!))["done"]);
+        }, 120_000);
+      });
+
+      describe("What's switched on (S45): a section switched off is hidden and refused, and nothing is deleted", () => {
+        const settingsId = async () => (await stand.rows("settings"))[0]!["id"];
+        const turn = async (column: string, value: boolean) => stand.patch("settings", await settingsId(), { [column]: value });
+
+        it("Checklists off: no First weeks for a joiner or anyone, a joiner lands on Documents, and the lists stay", async () => {
+          const lists = (await stand.rows("checklists")).length;
+          await turn("checklists_on", false);
+          try {
+            const sue = await seat(co.sue);
+            const roles = sue.desk.who().roles;
+            expect(sue.me.off).toEqual(["first"]);
+            expect(barFor(roles, sue.me.off)).not.toContain("first");
+            expect(canOpen("first", roles, sue.me.off)).toBe(false);
+            expect(firstViewFor(roles, sue.me.off)).toBe("docs");
+            // A mail's `first-weeks/<id>` opens nothing while it is off.
+            expect(sectionOf("first-weeks/1")).toBe("first-weeks");
+            const fresh = await seat(co.alice);
+            expect(fresh.me.off).toEqual(["first"]);
+            expect(canOpen("first", fresh.desk.who().roles, fresh.me.off)).toBe(false);
+            expect((await stand.rows("checklists")).length).toBe(lists);
+          } finally {
+            await turn("checklists_on", true);
+          }
+          const back = await seat(co.sue);
+          expect([back.me.off, firstViewFor(back.desk.who().roles, back.me.off)]).toEqual([[], "first"]);
+        }, 120_000);
+
+        it("Company documents off: no Documents and no policy to read on Home, and the documents stay", async () => {
+          const docs = (await stand.rows("documents")).length;
+          await turn("company_documents_on", false);
+          try {
+            const fresh = await seat(co.alice);
+            const roles = fresh.desk.who().roles;
+            expect(fresh.me.off).toEqual(["docs"]);
+            expect(barFor(roles, fresh.me.off)).toEqual(barFor(roles));
+            expect(canOpen("docs", roles, fresh.me.off)).toBe(false);
+            // A policy mail's `documents/<id>` (M14) is the Documents section, refused above while it is off.
+            expect(sectionOf("documents/1")).toBe("documents");
+            const sue = await seat(co.sue);
+            expect([sue.me.off, firstViewFor(sue.desk.who().roles, sue.me.off), barFor(sue.desk.who().roles, sue.me.off)]).toEqual([["docs"], "first", ["first", "me"]]);
+            expect((await stand.rows("documents")).length).toBe(docs);
+          } finally {
+            await turn("company_documents_on", true);
+          }
+          expect((await seat(co.alice)).me.off).toEqual([]);
+        }, 120_000);
+
+        it("Confidential area off: the desk has no confidential section to hide, and only its holder may turn it", async () => {
+          const cora = await seat(co.cora);
+          const before = barFor(cora.desk.who().roles, cora.me.off);
+          const id = await settingsId();
+          // HR may not turn it; the Confidential holder may (lane D's grant, S45).
+          const hana = await co.hana.caller.patch(`${stand.data("settings")}/${encodeURIComponent(String(id))}`, { values: { confidential_area_on: false } });
+          expect(hana.status, JSON.stringify(hana.body).slice(0, 300)).not.toBe(200);
+          const theirs = await co.cora.caller.patch(`${stand.data("settings")}/${encodeURIComponent(String(id))}`, { values: { confidential_area_on: false } });
+          expect(theirs.status, JSON.stringify(theirs.body).slice(0, 300)).toBe(200);
+          try {
+            const after = await seat(co.cora);
+            expect(after.me.off).toEqual([]);
+            expect(barFor(after.desk.who().roles, after.me.off)).toEqual(before);
+            expect((await seat(co.alice)).me.off).toEqual([]);
+          } finally {
+            await turn("confidential_area_on", true);
+          }
         }, 120_000);
       });
 

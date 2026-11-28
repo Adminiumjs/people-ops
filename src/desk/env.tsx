@@ -36,6 +36,12 @@ export function useMe(): Me {
   return session.me;
 }
 
+/** The sections the company switched off in Settings (S45); none before the session resolves. */
+export function useOff(): readonly string[] {
+  const session = useDesk((s) => s.session);
+  return session.kind === "ready" ? (session.me.off ?? []) : [];
+}
+
 /** How often the desk tries again by itself while it can't reach Adminium. */
 export const RETRY_MS = 30_000;
 

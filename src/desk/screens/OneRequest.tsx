@@ -7,7 +7,7 @@
  */
 import { useEffect } from "react";
 
-import { useEnv, useMe, useRead } from "../env.tsx";
+import { useEnv, useMe, useOff, useRead } from "../env.tsx";
 import { useZone } from "../format.ts";
 import { useDeskT } from "../i18n/index.ts";
 import { firstViewFor } from "../nav.ts";
@@ -61,6 +61,7 @@ function Opened({ id }: { id: string }) {
 function CantOpen() {
   const t = useDeskT();
   const { door } = useEnv();
+  const off = useOff();
   return (
     <section className="pd-h-card pd-dc-big">
       <span className="pd-h-ic pd-h-ic--muted">
@@ -68,7 +69,7 @@ function CantOpen() {
       </span>
       <h2 className="pd-dc-big-title">{t("timeoff.item.none")}</h2>
       <p className="pd-dc-line">{t("timeoff.item.noneBody")}</p>
-      <button type="button" className="pd-dc-btn" onClick={() => go(firstViewFor(door.who().roles))}>
+      <button type="button" className="pd-dc-btn" onClick={() => go(firstViewFor(door.who().roles, off))}>
         {t("timeoff.item.home")}
       </button>
     </section>

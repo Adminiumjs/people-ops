@@ -57,4 +57,6 @@ export const YES_NO: Readonly<Partial<Record<Table, readonly string[]>>> = {
   employees: ["listed"],
   employment: ["welcomed"],
   checklist_tasks: ["done"],
+  // What's switched on (S45): the desk reads Checklists and Company documents.
+  settings: ["time_in_lieu_on", "checklists_on", "company_documents_on", "confidential_area_on", "absence_by_team_on"],
 };

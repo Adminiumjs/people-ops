@@ -9,6 +9,7 @@
  */
 import { DAYS, MOMENTS, YES_NO } from "./columns.ts";
 import type { Action, DeskDoor, DeskFacts, Me, OwnTable, OwnWrite, Person, RowQuery, Standing, Table } from "./door.ts";
+import { switchedOff } from "./switches.ts";
 import { makeLeave, type LeaveDoor } from "./leave.ts";
 import { deskRolesOf } from "./nav.ts";
 import type { RecordsStatement } from "./records.ts";
@@ -216,6 +217,7 @@ export class AdminiumDesk implements DeskDoor {
       position,
       zone: text(location?.["time_zone"]) ?? this.facts().zone,
       company: text(settings[0]?.["company_name"]),
+      off: switchedOff(settings[0]),
     };
   }
 
