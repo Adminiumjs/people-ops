@@ -140,6 +140,10 @@ export function inviteReasonKey(reason: string | undefined): DeskKey {
       return "people.refused.addressNotUsable";
     case "ADDRESS_ON_ANOTHER_ACCOUNT":
       return "people.refused.addressTaken";
+    case "HAS_MAILBOX":
+      return "people.refused.hasMailbox";
+    case "MAIL_OFF":
+      return "people.refused.mailOff";
     case "SIGN_IN_NAME_TAKEN":
       return "people.refused.nameTaken";
     case "SIGN_IN_NAME_INVALID":
@@ -162,6 +166,13 @@ export function actReasonKey(reason: string | null): DeskKey {
       return "people.why.sample";
     case "ACCOUNT_STOPPED":
       return "people.why.suspended";
+    // S52: a link to somebody with a mailbox goes by mail, never on a slip; and not at all while mail is off.
+    case "HAS_MAILBOX":
+      return "people.refused.hasMailbox";
+    case "MAIL_OFF":
+      return "people.refused.mailOff";
+    case "ADDRESS_ON_ANOTHER_ACCOUNT":
+      return "people.refused.addressTaken";
     default:
       return "people.why.askRoles";
   }

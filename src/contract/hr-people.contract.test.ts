@@ -14,12 +14,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
-import { EMPTY_PERSON, type NewPerson, type Org } from "../desk/screens/hr/people/model.ts";
+import { actReasonKey, EMPTY_PERSON, inviteReasonKey, type NewPerson, type Org } from "../desk/screens/hr/people/model.ts";
 import { addPerson, hrOf, invitePerson, newLink, pastMatches, readPeople, suspend } from "../desk/screens/hr/people/reads.ts";
 import { makeCompany, type Company } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
 import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
-import { PORT_BASE, standUp, type Stand } from "./stand.ts";
+import { ADMIN, PORT_BASE, standUp, type Stand } from "./stand.ts";
 
 const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`HR's people contract must run here, and cannot: ${why}`);
@@ -187,6 +187,26 @@ describe.skipIf(why !== null)(`HR's people screens on the real routes${why === n
           const link = await newLink(hana, person, "slip");
           expect(link.ok).toBe(true);
           if (link.ok) expect(link.value).toMatchObject({ emailSent: false, slip: { token: expect.any(String), expiresAt: expect.any(Number) } });
+        });
+
+        it("says why a mailbox gets no slip, and why another account's address is asked nothing (S52, L5)", async () => {
+          const people = (await readPeople(hana)).people;
+          // A new link on a slip, for Ana, who has a work e-mail: by mail only.
+          const ana = people.find((p) => p.name === "Ana Lopez")!;
+          const link = await newLink(hana, ana, "slip");
+          expect(link.ok ? "ok" : [link.refusal.status, link.refusal.reason, actReasonKey(link.refusal.reason)]).toEqual([409, "HAS_MAILBOX", "people.refused.hasMailbox"]);
+          // A first invitation on a slip for somebody with a work e-mail and no account: the whole request is refused, and each line says why.
+          const mo = await stand.create("employees", { name: "Mo Mail", work_email: `mo.${engine}@foundry-staff.dev`, position_id: org.positions[0]!.id, location_id: org.locations[0]!.id, listed: true });
+          const lines = await hrOf(hana).invite([{ row: String(mo["id"]), deliver: "slip" }]);
+          expect(lines.map((l) => [l.outcome, l.reason, inviteReasonKey(l.reason)])).toEqual([["refused", "HAS_MAILBOX", "people.refused.hasMailbox"]]);
+          const [moAccess] = await hrOf(hana).access([String(mo["id"])]);
+          expect(moAccess?.state).toBe("none");
+          // A row whose work e-mail is the server operator's: no "is this you?" mail goes, and HR is told why (L5).
+          const twin = await stand.create("employees", { name: "Evil Twin", work_email: ADMIN.email, position_id: org.positions[0]!.id, location_id: org.locations[0]!.id, listed: true });
+          const [refused] = await hrOf(hana).invite([{ row: String(twin["id"]), deliver: "mail" }]);
+          expect([refused?.outcome, refused?.reason, inviteReasonKey(refused?.reason)]).toEqual(["refused", "ADDRESS_ON_ANOTHER_ACCOUNT", "people.refused.addressTaken"]);
+          // The row goes again: claim-me below finds the operator's row by this address.
+          expect((await stand.staff.send("DELETE", `${stand.data("employees")}/${String(twin["id"])}`)).status).toBeLessThan(300);
         });
 
         it("suspends an employee once, and refuses them a new link after", async () => {

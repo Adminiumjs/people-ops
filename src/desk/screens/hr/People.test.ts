@@ -5,10 +5,10 @@
  */
 import { describe, expect, it } from "vitest";
 
-import type { PersonAccess } from "../../hr/door.ts";
+import { makeHr, type HrWire, type PersonAccess } from "../../hr/door.ts";
 import { makeDeskT } from "../../i18n/index.ts";
-import type { Row } from "../../wire.ts";
-import { addedOf, EMPTY_PERSON, filtered, inviteReasonKey, missingOf, NO_FILTER, orgTree, peopleFrom, slipOf, suggestSignInName, treeOf, whyKey, type Org } from "./people/model.ts";
+import { ApiError, type Row } from "../../wire.ts";
+import { actReasonKey, addedOf, EMPTY_PERSON, filtered, inviteReasonKey, missingOf, NO_FILTER, orgTree, peopleFrom, slipOf, suggestSignInName, treeOf, whyKey, type Org } from "./people/model.ts";
 import { pastMatches } from "./people/reads.ts";
 
 const row = (id: string | number, more: Record<string, unknown>): Row => ({ id, ...more });
@@ -67,6 +67,40 @@ describe("People as HR reads it (D18)", () => {
     expect(whyKey("SOMETHING_NEW")).toBe("people.why.askRoles");
     expect(inviteReasonKey("SIGN_IN_NAME_TAKEN")).toBe("people.refused.nameTaken");
     expect(inviteReasonKey(undefined)).toBe("people.refused.other");
+  });
+});
+
+describe("the refusals of S51 and S52, in words", () => {
+  it("says a mailbox gets mail, mail is off, or the address is another account's, on an invitation and on a new link", () => {
+    for (const key of [inviteReasonKey, actReasonKey]) {
+      expect(key("HAS_MAILBOX")).toBe("people.refused.hasMailbox");
+      expect(key("MAIL_OFF")).toBe("people.refused.mailOff");
+      expect(key("ADDRESS_ON_ANOTHER_ACCOUNT")).toBe("people.refused.addressTaken");
+    }
+    const t = makeDeskT("en-US");
+    expect(t("people.refused.hasMailbox")).toMatch(/by e-mail.*no mailbox/);
+    expect(t("people.refused.mailOff")).toMatch(/Mail isn't set up/);
+    expect(new Set(["de-DE", "ar-EG", "zh-CN"].map((tag) => makeDeskT(tag as "de-DE")("people.refused.mailOff"))).size).toBe(3);
+  });
+
+  it("refuses every line of an invitation the server refused whole (409 HAS_MAILBOX), and nothing else", async () => {
+    const sent: unknown[] = [];
+    const wire = {
+      send: (_method: string, path: string, body: { rows: { row: string }[] }) => {
+        sent.push(path);
+        if (body.rows.some((r) => r.row === "2")) return Promise.reject(new ApiError(409, "CONFLICT", "This person has a mailbox.", { reason: "HAS_MAILBOX" }));
+        return Promise.resolve({ results: body.rows.map((r) => ({ row: r.row, outcome: "invited" })) });
+      },
+    } as unknown as HrWire;
+    const hr = makeHr(wire);
+    expect(await hr.invite([{ row: "1", deliver: "mail" }, { row: "2", deliver: "slip", signInName: "two" }])).toEqual([
+      { row: "1", outcome: "refused", reason: "HAS_MAILBOX" },
+      { row: "2", outcome: "refused", reason: "HAS_MAILBOX" },
+    ]);
+    expect(await hr.invite([{ row: "1", deliver: "mail" }])).toEqual([{ row: "1", outcome: "invited" }]);
+    // Anything else is no refusal of the lines: it is thrown, as before.
+    const failing = makeHr({ send: () => Promise.reject(new ApiError(500, "INTERNAL", "boom")) } as unknown as HrWire);
+    await expect(failing.invite([{ row: "1" }])).rejects.toThrow("boom");
   });
 });
 

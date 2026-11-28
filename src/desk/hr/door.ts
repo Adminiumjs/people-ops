@@ -430,7 +430,18 @@ export function makeHr(wire: HrWire): HrDoor {
     },
     async invite(lines) {
       const out: InviteResult[] = [];
-      for (let at = 0; at < lines.length; at += PAGE) out.push(...(await wire.send<{ results: InviteResult[] }>("POST", people("/invite"), { rows: lines.slice(at, at + PAGE) })).results);
+      for (let at = 0; at < lines.length; at += PAGE) {
+        const page = lines.slice(at, at + PAGE);
+        try {
+          out.push(...(await wire.send<{ results: InviteResult[] }>("POST", people("/invite"), { rows: page })).results);
+        } catch (error) {
+          // S52: a slip asked for somebody with a mailbox refuses the whole request (409 `HAS_MAILBOX`), and nothing of it
+          // was made: each of its lines is refused for that reason, so the screen says why in words.
+          const reason = isApiError(error) && error.status === 409 ? error.params["reason"] : undefined;
+          if (typeof reason !== "string") throw error;
+          out.push(...page.map((line): InviteResult => ({ row: line.row, outcome: "refused", reason })));
+        }
+      }
       return out;
     },
     suspend: (row) => refusable(() => wire.send<{ state: AccessState }>("POST", people(`/${seg(row)}/suspend`))),
