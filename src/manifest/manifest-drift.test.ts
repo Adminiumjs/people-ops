@@ -273,3 +273,19 @@ describe("Holiday Calendars (T10, CR-HOL-2)", () => {
     expect(links).toEqual(["days.holiday_id"]);
   });
 });
+
+describe("the go-live day (lane F's Found 27)", () => {
+  it("is a date Settings keeps, empty until HR sets it, which only HR reads and writes", () => {
+    const settings = TABLES.find((t) => t.ref === "settings")!;
+    expect(settings.columns.find((c) => c.ref === "go_live")).toMatchObject({ type: "date", nullable: true });
+    expect(settings.columns.find((c) => c.ref === "go_live")?.default).toBeUndefined();
+    const roles = (buildManifest() as { roles: { key: string; permissions?: string[]; limits?: Record<string, { readable?: string[]; writable?: string[] }> }[] }).roles;
+    const writers = roles.filter((r) => r.permissions?.includes("table:@settings:update")).map((r) => r.key);
+    expect(writers).toEqual(["hr"]);
+    expect(roles.find((r) => r.key === "hr")!.limits?.["settings"]).toBeUndefined();
+    for (const role of roles.filter((r) => r.key !== "hr" && r.permissions?.includes("table:@settings:read"))) {
+      expect(role.limits?.["settings"]?.readable, role.key).toBeDefined();
+      expect(role.limits?.["settings"]?.readable, role.key).not.toContain("go_live");
+    }
+  });
+});

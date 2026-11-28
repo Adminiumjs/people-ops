@@ -5373,6 +5373,14 @@
               "en-US": "Joining checklist template"
             },
             "nullable": true
+          },
+          {
+            "ref": "go_live",
+            "type": "date",
+            "label": {
+              "en-US": "Go-live day"
+            },
+            "nullable": true
           }
         ],
         "access": "named"
