@@ -19,7 +19,7 @@ import { Latin, Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Field, KV, Page, Row, Rows, Switch } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
 import { addedOf, EMPTY_PERSON, missingOf, slipOf, suggestSignInName, type HrPerson, type NewPerson, type NewPersonField } from "./people/model.ts";
-import { addPerson, hrOf, pastMatches, readPeople } from "./people/reads.ts";
+import { addPerson, pastMatches, readPeople } from "./people/reads.ts";
 import { keepSlip } from "./store.ts";
 
 const ERRORS: Record<NewPersonField, DeskKey> = {
@@ -49,6 +49,8 @@ export function AddPerson() {
   const [backDay, setBackDay] = useState("");
   const [backPlace, setBackPlace] = useState("");
   const [backPattern, setBackPattern] = useState("");
+  /** The sign-in name of someone with no mailbox: the one they had, so they come back on the same account. */
+  const [backName, setBackName] = useState("");
   const [backTried, setBackTried] = useState(false);
 
   if (read.state === "loading") return <Page main={<Skeleton height={420} />} />;
@@ -102,7 +104,7 @@ export function AddPerson() {
   const bringBack = () => {
     if (back === null) return;
     setBackTried(true);
-    if (backDay === "" || backDay <= (back.leftOn ?? "")) return;
+    if (backDay === "" || backDay <= (back.leftOn ?? "") || (back.email === null && backName.trim() === "")) return;
     const [first, ...rest] = back.name.split(/\s+/);
     const person: NewPerson = {
       ...EMPTY_PERSON,
@@ -110,7 +112,7 @@ export function AddPerson() {
       last: rest.join(" "),
       noMailbox: back.email === null,
       email: back.email ?? "",
-      signInName: back.access?.signInName ?? "",
+      signInName: back.email === null ? backName.trim() : "",
       start: backDay,
       positionId: back.positionId ?? "",
       locationId: backPlace !== "" ? backPlace : (back.locationId ?? ""),
@@ -118,14 +120,7 @@ export function AddPerson() {
       patternId: backPattern,
     };
     void run(async (d) => {
-      // The address is the account's: the new row takes it over from the row they last held (F-C2).
-      if (back.email !== null) {
-        const moved = await hrOf(d).save("employees", back.id, { work_email: null });
-        if (!moved.ok) {
-          setProblem(t("add.createFailed", { first: person.first }));
-          return;
-        }
-      }
+      // The address is the account's: the rehire moves it from the row they last held to the new one (S27 b).
       const out = await addPerson(d, person, org, today, back.id);
       if (out.ok || out.stage === "invite") setBack(null);
       done(person, out, t("add.back.done", { first: person.first, date: fmt.day(backDay) }));
@@ -150,6 +145,9 @@ export function AddPerson() {
           onChange={setBackDay}
           error={backTried && backDay === "" ? t("add.back.firstErr") : backTried && back.leftOn !== null && backDay <= back.leftOn ? t("add.back.after", { date: fmt.day(back.leftOn) }) : undefined}
         />
+        {back.email === null && (
+          <Field id="pd-bk-n" label={t("add.signIn")} req dir="ltr" hint={t("add.back.signInHint")} value={backName} onChange={setBackName} error={backTried && backName.trim() === "" ? t("add.back.signInErr") : undefined} />
+        )}
         <Field id="pd-bk-l" kind="select" label={t("add.location")} value={backPlace !== "" ? backPlace : (back.locationId ?? "")} onChange={setBackPlace} options={choose(org.locations)} />
         <Field id="pd-bk-p" kind="select" label={t("add.pattern")} req value={backPattern} onChange={setBackPattern} options={choose(org.patterns)} error={backTried && backPattern === "" ? t("add.patternErr") : undefined} />
         <Btns layout="end">
@@ -178,6 +176,7 @@ export function AddPerson() {
                     btn={t("add.bringBack")}
                     onBtn={() => {
                       setBack(h);
+                      setBackName(h.access?.signInName ?? suggestSignInName(h.first, h.name.split(/\s+/).slice(1).join(" ")));
                       setBackDay("");
                       setBackTried(false);
                     }}

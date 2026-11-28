@@ -47,7 +47,9 @@ export type AddOutcome = { ok: true; row: Row; invite: InviteResult } | { ok: fa
 export async function addPerson(door: DeskDoor, p: NewPerson, org: Org, today: string, rehireOf?: string): Promise<AddOutcome> {
   const hr = hrOf(door);
   const tree = treeOf(p, org, today);
-  const made = await hr.create("employees", tree.values, tree.children);
+  // A rehire's address moves with them from the row they left, inside the rehire itself (S27 b): the new row is made without it.
+  const values = rehireOf === undefined ? tree.values : Object.fromEntries(Object.entries(tree.values).filter(([key]) => key !== "work_email"));
+  const made = await hr.create("employees", values, tree.children);
   if (!made.ok) return { ok: false, stage: "create", code: made.refusal.code, fields: Object.keys((made.refusal.details["fields"] as Record<string, unknown> | undefined) ?? {}) };
   const row = made.value;
   const [invite] = await hr.invite([{ row: String(row.id), ...(p.noMailbox ? { signInName: p.signInName.trim(), deliver: "slip" as const } : { deliver: "mail" as const }), ...(rehireOf === undefined ? {} : { rehireOf }) }]);

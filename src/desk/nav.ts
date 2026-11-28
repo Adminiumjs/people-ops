@@ -51,6 +51,8 @@ export const DESK_NAV = [
   { id: "handbook", path: "people/documents", view: "handbook", side: "staff", icon: "folder-open", labelKey: "docs.title", opens: ["hr"] },
   { id: "confidential", path: "people/documents/confidential", view: "confidential", side: "staff", icon: "lock", labelKey: "docs.conf.title", opens: ["hr", "confidential"], lights: "handbook" },
   { id: "running", path: "people/checklists/running", view: "running", side: "staff", icon: "list-checks", labelKey: "checklists.running", opens: ["hr"], lights: "checklists" },
+  { id: "leaving", path: "people/leaving", view: "leaving", side: "staff", icon: "door-open", labelKey: "leaving.title", opens: ["hr"], lights: "people" },
+  { id: "statement", path: "people/leaving/statement", view: "statement", side: "staff", icon: "file-text", labelKey: "leaving.st.title", opens: ["hr"], lights: "people" },
   { id: "slips", path: "people/slips", view: "slips", side: "staff", icon: "printer", labelKey: "hr.nav.slips", opens: ["hr"], lights: "addperson" },
 ] as const satisfies readonly DeskNavEntry[];
 

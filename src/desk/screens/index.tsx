@@ -21,6 +21,7 @@ import { CompanyDocuments, ConfidentialArea, ConfidentialSub, DocumentsSub } fro
 import { Handbook } from "./Handbook.tsx";
 import { PeopleScreen, PeopleSub } from "./hr/People.tsx";
 import { Import } from "./hr/Import.tsx";
+import { Leaving, LeavingStatement, LeavingSub } from "./hr/Leaving.tsx";
 import { Patterns, PatternsSub } from "./hr/Patterns.tsx";
 import { Recount, RecountSub } from "./hr/Recount.tsx";
 import { Reports } from "./hr/Reports.tsx";
@@ -114,6 +115,8 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   confidential: { render: () => <ConfidentialArea />, sub: () => <ConfidentialSub />, back: "handbook" },
   running: { render: () => <Running />, titleKey: "checklists.nav", sub: ({ t }) => t("checklists.running"), back: "checklists" },
   slips: { render: () => <Slips />, sub: () => <SlipsSub />, back: "addperson" },
+  leaving: { render: () => <Leaving />, sub: () => <LeavingSub />, back: "people" },
+  statement: { render: () => <LeavingStatement />, sub: () => <LeavingSub />, back: "leaving" },
 };
 
 function SlipsSub() {

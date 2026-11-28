@@ -212,8 +212,17 @@ export interface Lists {
 
 /** Lists with a task still to do, joining first, the latest date first (comp D28: Noa, then Owen). */
 export function listsOf(lists: readonly Row[], tasks: readonly Row[], employees: readonly Row[]): Lists {
+  const all = listViews(lists, tasks, employees);
+  const running = all
+    .filter((one) => one.total === 0 || one.done < one.total)
+    .sort((a, b) => (a.kind === b.kind ? (b.anchor ?? "").localeCompare(a.anchor ?? "") : a.kind === "joining" ? -1 : 1));
+  return { running, finished: all.length - running.length };
+}
+
+/** Every list as the screens read it, finished ones too, in the order given. */
+export function listViews(lists: readonly Row[], tasks: readonly Row[], employees: readonly Row[]): RunningList[] {
   const person = (id: unknown) => employees.find((e) => same(e.id, id));
-  const all = lists.map((list): RunningList => {
+  return lists.map((list): RunningList => {
     const mine = tasks
       .filter((one) => same(one["checklist_id"], list.id))
       .map((one) => ({ row: one, position: num(one["position"]) ?? 0, id: one.id }))
@@ -248,10 +257,6 @@ export function listsOf(lists: readonly Row[], tasks: readonly Row[], employees:
       total: mine.length,
     };
   });
-  const running = all
-    .filter((one) => one.total === 0 || one.done < one.total)
-    .sort((a, b) => (a.kind === b.kind ? (b.anchor ?? "").localeCompare(a.anchor ?? "") : a.kind === "joining" ? -1 : 1));
-  return { running, finished: all.length - running.length };
 }
 
 /** Days from the list's date to a day HR picks: the one number a task's date is changed by. */

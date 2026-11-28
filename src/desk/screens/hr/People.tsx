@@ -286,6 +286,13 @@ function SignInSheet({ person, onClose, onChanged }: { person: HrPerson; onClose
             </Btns>
           </>
         )}
+        {!confirming && person.status !== "left" && (
+          <Btns layout="end">
+            <Btn icon="door-open" onClick={() => (useHr.setState({ leaving: person.id }), onClose(), go("leaving"))}>
+              {t("leaving.title")}
+            </Btn>
+          </Btns>
+        )}
       </Card>
     </Sheet>
   );
