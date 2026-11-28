@@ -47,6 +47,25 @@ export const DESK_NAV = [
 
 export type NavView = (typeof DESK_NAV)[number]["view"];
 
+// ── one request's own address (S31) ─────────────────────────────────────────
+
+/**
+ * `time-off/<id>`: one request, opened by whoever it concerns (the person, a
+ * decider, a cover, HR), so a mail can link to it. It is on no menu: the
+ * screen reads the request's card and shows the person their own request, or
+ * a decider the decision. An id is the server's, never guessed.
+ */
+export function itemIdOf(path: string): string | null {
+  const found = /^time-off\/([A-Za-z0-9_-]{1,64})$/.exec(path);
+  if (found === null || DESK_NAV.some((entry) => entry.path === path)) return null;
+  return found[1]!;
+}
+
+export const itemPath = (id: string): string => `time-off/${id}`;
+
+/** The address of the one request this page was opened on, as a menu entry nobody sees: the URL keeps it on a reload. */
+export const itemEntry = (id: string): SurfaceNavEntry<string> => ({ id: "item", path: itemPath(id), view: "item", side: "staff" });
+
 /** Which menu a person gets. */
 export type NavKind = "joiner" | "employee" | "manager" | "hr";
 

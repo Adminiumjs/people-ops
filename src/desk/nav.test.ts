@@ -1,7 +1,7 @@
 /** The menu each person gets, from the roles they hold (plan §4.1). */
 import { describe, expect, it } from "vitest";
 
-import { barFor, canOpen, DESK_NAV, firstViewFor, navKind, sidebarFor } from "./nav.ts";
+import { barFor, canOpen, DESK_NAV, firstViewFor, itemEntry, itemIdOf, itemPath, navKind, sidebarFor } from "./nav.ts";
 
 const labels = (roles: Parameters<typeof barFor>[0]) => barFor(roles).map((v) => DESK_NAV.find((e) => e.view === v)!.id);
 
@@ -53,5 +53,18 @@ describe("the menu by role", () => {
 
   it("opens no screen it does not know", () => {
     expect(canOpen("nowhere", ["hr"])).toBe(false);
+  });
+
+  it("reads one request's own address, and no other screen's (S31)", () => {
+    expect(itemIdOf("time-off/42")).toBe("42");
+    expect(itemIdOf("time-off/LR-1446")).toBe("LR-1446");
+    expect(itemIdOf("time-off/request")).toBeNull();
+    expect(itemIdOf("time-off/sent")).toBeNull();
+    expect(itemIdOf("time-off")).toBeNull();
+    expect(itemIdOf("time-off/42/x")).toBeNull();
+    expect(itemIdOf("time-off/%2e%2e")).toBeNull();
+    expect(itemIdOf("approvals/42")).toBeNull();
+    expect(itemPath("42")).toBe("time-off/42");
+    expect(itemEntry("42")).toEqual({ id: "item", path: "time-off/42", view: "item", side: "staff" });
   });
 });

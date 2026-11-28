@@ -15,7 +15,7 @@ import { useFmt, useZone } from "./format.ts";
 import { useDeskT } from "./i18n/index.ts";
 import { barFor, canOpen, COUNTED, DESK_NAV, firstViewFor, labelKeyOf, litViewOf, navKind, sidebarFor, type NavView } from "./nav.ts";
 import { badgeOf } from "./screens/manager/model.ts";
-import { JOINER_LANDING, SCREENS } from "./screens/index.tsx";
+import { itemScreen, JOINER_LANDING, SCREENS } from "./screens/index.tsx";
 import { useIdleSignOut } from "./screens/me/shared.ts";
 import { OverlayHost } from "./screens/Overlays.tsx";
 import { Welcome } from "./screens/Welcome.tsx";
@@ -65,8 +65,11 @@ function Shell() {
   }, [decides, stamp, door]);
   const signOut = useSignOut();
   useIdleSignOut(useCallback(() => void signOut("idle"), [signOut]));
-  const barred = shown !== "notfound" && !canOpen(shown, roles);
-  const screen = landing ? JOINER_LANDING : shown === "notfound" || barred ? null : SCREENS[shown];
+  // One request's own address opens for anyone signed in: its card says whether it is theirs to see (S31).
+  const opening = useDesk((s) => s.opening);
+  const barred = shown !== "notfound" && shown !== "item" && !canOpen(shown, roles);
+  const screen = landing ? JOINER_LANDING : shown === "notfound" || barred ? null : shown === "item" ? itemScreen(opening?.lights ?? null) : SCREENS[shown];
+  const lit = shown === "item" ? (opening?.lights ?? null) : litViewOf(shown);
 
   const name = text(me.employee["name"]) ?? door.who().name;
   const tint = text(me.employee["tint"]);
@@ -74,7 +77,7 @@ function Shell() {
   const brand = me.company !== null ? t("shell.brand", { company: me.company }) : (door.facts().appName ?? t("shell.product"));
   const letter = [...(me.company ?? door.facts().appName ?? t("shell.product"))][0] ?? "";
 
-  const titleKey = screen === null || landing ? null : (screen.titleOf?.() ?? screen.titleKey ?? labelKeyOf(shown));
+  const titleKey = screen === null || landing ? null : (screen.titleOf?.() ?? screen.titleKey ?? (shown === "item" ? null : labelKeyOf(shown)));
   const today = dayIn(door.now(), zone);
   const sub = screen?.sub?.({ t, fmt, me, today }) ?? null;
   const framed = isEmbedded();
@@ -88,7 +91,7 @@ function Shell() {
     const count = COUNTED.includes(item) ? badge : null;
     const label = t(entry.labelKey);
     return (
-      <button key={item} type="button" className={className} aria-current={!landing && litViewOf(shown) === item ? "page" : undefined} aria-label={count === null ? undefined : t("mgr.badge", { label, n: count })} onClick={() => go(item)}>
+      <button key={item} type="button" className={className} aria-current={!landing && lit === item ? "page" : undefined} aria-label={count === null ? undefined : t("mgr.badge", { label, n: count })} onClick={() => go(item)}>
         <span className="pd-nav-icon">
           <Icon name={entry.icon} size={iconSize} />
           {count !== null && className === "pd-bar-item" && (

@@ -21,9 +21,9 @@ import { resolveLocale } from "../i18n/locales.ts";
 import { AdminiumDesk, APP_KEY } from "./adminiumDesk.ts";
 import { DeskApp } from "./DeskApp.tsx";
 import { DeskProvider, startSession, type DeskEnv } from "./env.tsx";
-import { DESK_NAV } from "./nav.ts";
+import { DESK_NAV, itemEntry, itemIdOf, itemPath } from "./nav.ts";
 import { OfflineScreen } from "./screens/Status.tsx";
-import { currentView, go, useDesk, type View } from "./store.ts";
+import { currentView, go, openRequest, useDesk, type View } from "./store.ts";
 import { createSessionTransport } from "./transport/sessionSource.ts";
 import { loadStaffConfig } from "./transport/staffConnection.ts";
 
@@ -82,7 +82,7 @@ export async function bootDesk(mount: HTMLElement): Promise<void> {
   const said = cfg.now === undefined || cfg.now === null ? Number.NaN : Date.parse(cfg.now);
   const door = new AdminiumDesk(transport, cfg, { skew: Number.isNaN(said) ? 0 : said - Date.now() });
 
-  const { attachUrlSync, entryForPath, surfaceBase } = await import("../urlSync.ts");
+  const { attachUrlSync, entryForPath, pathUnderBase, surfaceBase } = await import("../urlSync.ts");
   const env: DeskEnv = {
     door,
     // Signed out, the next person signs in to the desk's own address, never to the screen this person was on.
@@ -90,10 +90,19 @@ export async function bootDesk(mount: HTMLElement): Promise<void> {
     signedOut: (why) => window.location.assign(`/login?next=${encodeURIComponent(surfaceBase(window.location.pathname, import.meta.env.BASE_URL))}${why === "idle" ? "&why=idle" : ""}`),
   };
   let bridge: { navigated: (path: string) => void } | null = null;
-  const sync = attachUrlSync({ nav: DESK_NAV, side: "staff", go: (view) => go(view as View), current: currentView, onPath: (path) => bridge?.navigated(path) });
+  // One request's own address (a mail's link, S31) is kept as an entry of its own, so the sync neither drops the id nor rewrites it.
+  const base = surfaceBase(window.location.pathname, import.meta.env.BASE_URL);
+  const deep = itemIdOf(pathUnderBase(window.location.pathname, base));
+  const nav = deep === null ? DESK_NAV : [...DESK_NAV, itemEntry(deep)];
+  const sync = attachUrlSync({ nav, side: "staff", go: (view) => (view === "item" && deep !== null ? openRequest(deep) : go(view as View)), current: () => (useDesk.getState().view === "item" && useDesk.getState().opening?.id !== deep ? "" : currentView()), onPath: (path) => bridge?.navigated(path) });
   /** An address no screen answers is E08, not a silent stay on the last screen. */
   const applyPath = (path: string): void => {
-    if (path !== "" && entryForPath(DESK_NAV, path) === null) go("notfound");
+    const item = itemIdOf(path);
+    if (item !== null && item !== deep) {
+      // Another request, asked for by the host: open it and keep its address.
+      openRequest(item);
+      window.history.replaceState(window.history.state, "", `${base}${itemPath(item)}${window.location.search}`);
+    } else if (path !== "" && entryForPath(DESK_NAV, path) === null && item === null) go("notfound");
     else sync.applyPath(path);
   };
   applyPath(sync.path());

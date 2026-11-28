@@ -23,6 +23,7 @@ import { People } from "./People.tsx";
 import { Documents, FirstWeeks, Records } from "./Documents.tsx";
 import { MeScreen } from "./Me.tsx";
 import { TimeOff } from "./TimeOff.tsx";
+import { OneRequest } from "./OneRequest.tsx";
 import { Approvals, ApprovalsSub } from "./manager/Approvals.tsx";
 import { Contested } from "./manager/Contested.tsx";
 import { Cover } from "./manager/Cover.tsx";
@@ -71,6 +72,9 @@ function dateAndPlace({ fmt, me, today }: TopLineFacts): ReactNode {
  * lights no item for it), so it is the desk's first screen and no address.
  */
 export const JOINER_LANDING: ScreenDef = { render: () => <JoinerHome />, sub: dateAndPlace };
+
+/** One request's own address (S31): titled as a request, and back to the list it belongs to once its card says which. */
+export const itemScreen = (lights: NavView | null): ScreenDef => ({ render: () => <OneRequest />, titleKey: "timeoff.item.title", ...(lights === null ? {} : { back: lights }) });
 
 export const SCREENS: Record<NavView, ScreenDef> = {
   home: { render: () => <Home />, sub: dateAndPlace },

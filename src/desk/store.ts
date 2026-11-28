@@ -10,8 +10,8 @@ import type { NavView } from "./nav.ts";
 import type { SentRecord } from "./screens/request/model.ts";
 import type { Id } from "./wire.ts";
 
-/** A screen, or `notfound` for an address no screen answers (E08). */
-export type View = NavView | "notfound";
+/** A screen, `item` for one request's own address (S31), or `notfound` for an address no screen answers (E08). */
+export type View = NavView | "item" | "notfound";
 
 export type Session =
   | { kind: "loading" }
@@ -55,6 +55,8 @@ export interface DeskState {
   deciding: string | null;
   /** The limit Contested days opens on. */
   contested: string | null;
+  /** The request `time-off/<id>` names, and the menu item it lights once its card says whose it is. */
+  opening: { id: string; lights: NavView | null } | null;
   /** What waits for this person, as the queue's first page counted it: the menu's badge. */
   badge: string | null;
 }
@@ -73,8 +75,14 @@ export const useDesk = create<DeskState>(() => ({
   welcomed: false,
   deciding: null,
   contested: null,
+  opening: null,
   badge: null,
 }));
+
+/** Opens one request at its own address (`time-off/<id>`). */
+export function openRequest(id: string): void {
+  useDesk.setState({ opening: { id, lights: null }, view: "item" });
+}
 
 /** Opens one request on the Decide screen. */
 export function openDecide(id: string): void {

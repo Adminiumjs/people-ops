@@ -26,6 +26,7 @@ import { seenOf } from "../desk/screens/home/model.ts";
 import { badgeOf, cardView, cellOf, chipOf, outcomeOf, overfills, queueGroups, teamWindow } from "../desk/screens/manager/model.ts";
 import { applyContested, coverName, decideCard, moveKindOf, readCard, readContested, readCovers, readLimits, readQueue, readTeam, setCover, withdrawCard } from "../desk/screens/manager/reads.ts";
 import { mintKey } from "../desk/screens/request/model.ts";
+import { lightsOf, readOneRequest } from "../desk/screens/item/reads.ts";
 import { movesOf, pillOf, storyOf, wroteOf } from "../desk/screens/timeoff/model.ts";
 import { askGiveUp, readMyTimeOff } from "../desk/screens/timeoff/reads.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
@@ -116,6 +117,25 @@ describe.skipIf(why !== null)(`the manager's side as its people${why === null ? 
         const alices = await readQueue(alice.desk);
         expect([alices.lines.length, badgeOf(alices.badge)]).toEqual([0, null]);
         expect((await readQueue(carl.desk)).lines.some((l) => [a1, b1, a2].includes(l.id))).toBe(false);
+      }, 180_000);
+
+      it("one request's own address (S31): the person's own, the manager's and HR's decision, nothing for anyone else", async () => {
+        const id = await ask(bob, "2027-05-10", "2027-05-11");
+        const as = async (who: Seat) => {
+          const read = await readOneRequest(who.desk, who.me, id);
+          return [read.kind, read.kind === "decide" ? read.card.as : read.kind === "own" ? String(read.row.id) : null, lightsOf(read)];
+        };
+        expect(await as(bob)).toEqual(["own", id, "timeoff"]);
+        expect(await as(mia)).toEqual(["decide", "manager", "approvals"]);
+        expect(await as(hana)).toEqual(["decide", "hr", "approvals"]);
+        // A colleague, and a manager who isn't Bob's: the same page as a request that isn't there.
+        expect(await as(alice)).toEqual(["none", null, null]);
+        expect(await as(carl)).toEqual(["none", null, null]);
+        expect((await readOneRequest(alice.desk, alice.me, "999999")).kind).toBe("none");
+        ok(await door(stand).decide(co.mia.caller, id, "declined", "Not this week."));
+        // Decided, it is still the person's to read, and still the manager's card.
+        expect(await as(bob)).toEqual(["own", id, "timeoff"]);
+        expect((await as(mia))[0]).toBe("decide");
       }, 180_000);
 
       it("deciding from the card (D03, D09): approve, a stale card, decline with a reason, one's own request", async () => {
@@ -288,7 +308,9 @@ describe.skipIf(why !== null)(`the manager's side as its people${why === null ? 
         await stand.patch("absence_limits", limitId, { places: busiest + 1 });
         // Found for lane D: the manager role reads no `absence_limits`, so Approvals lists no limit for Mia.
         const limits = await readLimits(mia.desk, await today());
-        expect(limits.limits.map((l) => String(l.id))).toEqual(HAS.has("D-limits") ? [limitId] : []);
+        // Lane D's S31 grant: the manager reads the company's limits, the sample's among them.
+        if (HAS.has("D-limits")) expect(limits.limits.map((l) => String(l.id))).toContain(limitId);
+        else expect(limits.limits).toEqual([]);
         const read = await readContested(mia.desk, limitId);
         // Without a read of the limit, the screen can't ask: it says there's nothing here for this person.
         expect(read.limit === null).toBe(!HAS.has("D-limits"));
@@ -367,6 +389,9 @@ describe.skipIf(why !== null)(`the manager's side as its people${why === null ? 
         const off = await decideCard(carl.desk, await cardOf(carl, away), "approved", null, from);
         expect(off.ok && off.value.status).toBe("approved");
         const id = await ask(alice, "2026-12-02", "2026-12-03");
+        // The request's own address opens for the cover as the decision (S31).
+        const viaAddress = await readOneRequest(carl.desk, carl.me, id);
+        expect([viaAddress.kind, viaAddress.kind === "decide" ? viaAddress.card.as : null]).toEqual(["decide", "cover"]);
         const line = (await readQueue(carl.desk)).lines.find((l) => l.id === id)!;
         expect([line.as, line.type, line.label, queueGroups([line])[0]?.group]).toEqual(["cover", undefined, "Time off", "cover"]);
         const card = await cardOf(carl, id);

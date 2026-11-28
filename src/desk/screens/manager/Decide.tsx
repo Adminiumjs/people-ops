@@ -70,7 +70,8 @@ export function Decide() {
 type Sheet = { kind: "decline" | "note" | "why" | "withdraw" | "changeNote"; to: Decision } | null;
 type Done = { outcome: Outcome; name: string } | null;
 
-function DecideCard({ id }: { id: string }) {
+/** One card, decided here; also what a request's own address shows a decider (S31). */
+export function DecideCard({ id }: { id: string }) {
   const { door } = useEnv();
   const t = useDeskT();
   const zone = useZone();
