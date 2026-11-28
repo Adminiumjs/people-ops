@@ -1,33 +1,144 @@
 /**
- * One plain template per outbox kind, so a notice's mail goes from the first
- * install. T08 replaces these with the designed mails in eight languages.
- * A mail says that something changed and where to look: never a leave type.
+ * The app's e-mails (T08), one template per outbox kind, in the eight
+ * languages. A language is only its words (`Words`): the layout is written once
+ * below, so no language can lose a block the others have.
+ *
+ * Who reads which: a notice the leave engine writes goes to the people it
+ * tells (`whoIsTold`). The person hears of their own request (`decided`,
+ * `withdrawn`, `recorded`, `returned`, `adjusted`, the expiry notice); whoever
+ * decides it hears the rest. Either way:
+ *
+ *  - every mail about one request links to that request's own desk address
+ *    (`time-off/<id>`, S31), which opens it as the reader stands to it: their
+ *    own, or the decision. The link only opens; nothing decides by following it;
+ *  - no template reads a leave type or says "sick" (BN-14), and none prints a
+ *    balance or a figure of days: what changed and where to look;
+ *  - the expiry notice is sent in the words stored when it was written (D27):
+ *    the engine puts them in place of these blocks.
  */
+import { EMAIL_EN, type Words } from "./email-en.ts";
+import { EMAIL_AR, EMAIL_CS, EMAIL_DA, EMAIL_DE, EMAIL_FR, EMAIL_ZH_CN, EMAIL_ZH_TW } from "./email-words.ts";
+import { LOCALES, type Tag } from "./labels.ts";
 import { KINDS, templateKey, type Kind } from "./outbox.ts";
 
-const WORDS: Record<Kind, { name: string; subject: string; body: string }> = {
-  "leave-asked": { name: "Time off to decide", subject: "A time off request is waiting for you", body: "Someone has asked for time off and you can decide it. Open People to see it." },
-  "leave-step": { name: "Time off, next step", subject: "A time off request has reached you", body: "A time off request has moved to the next step and you can decide it. Open People to see it." },
-  "leave-change-asked": { name: "Change to decide", subject: "A change to time off is waiting for you", body: "Someone has asked to change approved time off. Open People to see it." },
-  "leave-decided": { name: "Time off decided", subject: "Your time off request has an answer", body: "There is an answer to your time off request. Open People to see it." },
-  "leave-cancelled": { name: "Time off cancelled", subject: "A time off request was cancelled", body: "A time off request you were told about has been cancelled. Open People to see it." },
-  "leave-withdrawn": { name: "Time off withdrawn", subject: "Approved time off was withdrawn", body: "Approved time off has been withdrawn. Open People to see why." },
-  "leave-sick-reported": { name: "Someone is away", subject: "Someone on your team is away today", body: "Someone on your team is away. Open People to see who." },
-  "leave-sick-ended": { name: "Absence ended", subject: "An absence on your team has an end date", body: "An absence on your team now has its last day. Open People to see who and when." },
-  "leave-recorded": { name: "Absence recorded", subject: "An absence was recorded", body: "An absence has been recorded. Open People to see it." },
-  "leave-returned": { name: "Days returned", subject: "Your days have been given back", body: "Days have been given back to your balance. Open People to see them." },
-  "leave-expiry": { name: "Days you have left", subject: "About the days you have left", body: "There is a notice about the days you have left. Open People to read it." },
-  "leave-adjusted": { name: "Your time off changed", subject: "Your time off has been updated", body: "HR has updated your time off after a change to your working days or terms. Open People to see it." },
-};
+export { EMAIL_EN, type Words };
 
+const MARKS: Record<string, string> = {
+  "{N}": "{{recipient.first_name}}",
+  // The person's account name (a `staff` column): their row's own name is personal, so no mail can print it.
+  "{P}": "{{request.person_user_id.name}}",
+  "{FROM}": "{{request.first_day}}",
+  "{TO}": "{{request.last_day}}",
+  "{NFROM}": "{{request.proposal_first_day}}",
+  "{NTO}": "{{request.proposal_last_day}}",
+  "{STATE}": "{{request.status.label}}",
+  "{APP}": "{{appName}}",
+};
+const fill = (text: string) => text.replace(/\{[A-Z]+\}/g, (mark) => MARKS[mark] ?? mark);
+
+/** One request's own desk address: it opens as the reader stands to the request (S31). */
+export const REQUEST_LINK = "{{staff_url}}time-off/{{request.id}}";
+/** The person's own time off, for a mail about their days rather than one request. */
+export const MINE_LINK = "{{staff_url}}time-off";
+
+type Block = { block: string; id: string; data: Record<string, unknown>; showWhen?: { var: string }; otherwise?: string };
+
+const para = (id: string, ...paras: string[]): Block => ({ block: "email.text", id, data: { paras: paras.map(fill) } });
+const when = (variable: string, block: Block, otherwise?: string): Block => ({ ...block, showWhen: { var: variable }, ...(otherwise === undefined ? {} : { otherwise: fill(otherwise) }) });
+const heading = (text: string): Block => ({ block: "email.heading", id: "heading", data: { text: fill(text) } });
+const button = (label: string, url: string): Block => ({ block: "email.button", id: "open", data: { label: fill(label), url } });
+const lines = (id: string, ...rows: { label: string; amount: string }[]): Block => ({ block: "email.tax-breakdown", id, data: { lines: rows.map((row) => ({ label: fill(row.label), amount: fill(row.amount) })) } });
+
+/** Who and when: the request's own days. */
+const days = (w: Words, withWho: boolean): Block =>
+  lines("request", ...(withWho ? [{ label: w.who, amount: "{P}" }] : []), { label: w.firstDay, amount: "{FROM}" }, { label: w.lastDay, amount: "{TO}" });
+
+/** The kinds told to the person the request is about; every other kind goes to whoever decides it. */
+export const TO_THE_PERSON: ReadonlySet<Kind> = new Set(["leave-decided", "leave-withdrawn", "leave-recorded", "leave-returned", "leave-expiry", "leave-adjusted"]);
+/** The kinds about no one request: they link to the person's own time off. */
+export const NOT_ONE_REQUEST: ReadonlySet<Kind> = new Set(["leave-returned", "leave-expiry", "leave-adjusted"]);
+
+function blocks(kind: Kind, w: Words): Block[] {
+  const k = w.kinds[kind];
+  // An install with no public address has no link to give: the button is left out, never sent dead.
+  const open = when("staff_url", NOT_ONE_REQUEST.has(kind) ? button(w.openMine, MINE_LINK) : button(w.open, REQUEST_LINK));
+  const why = para("why", TO_THE_PERSON.has(kind) ? w.whyYours : w.whyDecide);
+  const deciding = [when("staff_url", para("link-only", w.linkOnly))];
+  switch (kind) {
+    case "leave-asked":
+    case "leave-step":
+      return [heading(k.heading), para("intro", k.intro), days(w, true), open, ...deciding, para("no-detail", w.noDetail), why];
+    case "leave-change-asked":
+      return [
+        heading(k.heading),
+        para("intro", k.intro),
+        // A first day and no last is a proposal to give it up (S23).
+        when("request.proposal_last_day", para("asked", w.changeLine), w.cancelLine),
+        days(w, true),
+        when("request.proposal_last_day", lines("instead", { label: w.askedFor, amount: "{NFROM} – {NTO}" })),
+        para("stays", w.stays),
+        open,
+        ...deciding,
+        why,
+      ];
+    case "leave-decided":
+      return [heading(k.heading), para("intro", k.intro), days(w, false), lines("state", { label: w.now, amount: "{STATE}" }), para("read", w.readWhy), open, why];
+    case "leave-cancelled":
+      return [heading(k.heading), para("intro", k.intro, w.nothingToDo), days(w, true), open, why];
+    case "leave-withdrawn":
+      return [heading(k.heading), para("intro", k.intro), days(w, false), para("read", w.readWhy), open, why];
+    case "leave-sick-reported":
+    case "leave-sick-ended":
+      // Who and from when: never why, never what kind.
+      return [heading(k.heading), para("intro", k.intro), days(w, true), open, para("no-detail", w.noDetail), why];
+    case "leave-recorded":
+      return [heading(k.heading), para("intro", k.intro), days(w, false), open, why];
+    case "leave-returned":
+    case "leave-adjusted":
+    case "leave-expiry":
+      return [heading(k.heading), para("intro", k.intro), open, why];
+  }
+}
+
+function layout(kind: Kind, w: Words) {
+  const k = w.kinds[kind];
+  return { subject: fill(k.subject), preheader: fill(k.preheader), blocks: blocks(kind, w), footer: fill(w.footer) };
+}
+
+export function emailWords(): Record<Tag, Words> {
+  return {
+    "en-US": EMAIL_EN,
+    "de-DE": EMAIL_DE,
+    "fr-FR": EMAIL_FR,
+    "da-DK": EMAIL_DA,
+    "cs-CZ": EMAIL_CS,
+    "ar-EG": EMAIL_AR,
+    "zh-CN": EMAIL_ZH_CN,
+    "zh-TW": EMAIL_ZH_TW,
+  };
+}
+
+/** Every `{{name}}` a template reads. */
+export function varsOf(content: unknown): string[] {
+  const found = new Set<string>();
+  for (const [, name] of JSON.stringify(content).matchAll(/\{\{([A-Za-z_][A-Za-z0-9_.]*)\}\}/g)) found.add(name!);
+  return [...found].filter((name) => /^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$/.test(name) || name === "appName").sort();
+}
+
+/** The product's teal, which passes contrast on the button and on links. The sender and the name stay the workspace's. */
 const BRAND = { name: "", mark: "logo", accent: "#0e7490", fromName: "", fromEmail: "" };
 
 export function emailTemplates(): unknown[] {
+  const words = emailWords();
+  const of = <T>(pick: (w: Words) => T) => Object.fromEntries(LOCALES.map((tag) => [tag, pick(words[tag])]));
   return KINDS.map((kind) => ({
     key: templateKey(kind),
     brand: BRAND,
-    name: { "en-US": WORDS[kind].name },
-    vars: [],
-    locales: { "en-US": { subject: WORDS[kind].subject, blocks: [{ block: "email.text", id: "body", data: { paras: [WORDS[kind].body] } }] } },
+    name: of((w) => w.kinds[kind].name),
+    vars: varsOf(layout(kind, EMAIL_EN)),
+    locales: of((w) => layout(kind, w)),
   }));
 }
+
+/** One template's layout in one language, for tests and previews. */
+export const layoutOf = (kind: Kind, tag: Tag) => layout(kind, emailWords()[tag]);
