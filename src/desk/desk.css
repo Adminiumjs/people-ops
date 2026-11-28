@@ -8,11 +8,11 @@
  * desk's root and on any portal root (a sheet, a toast): `.pd-root`.
  */
 :root {
-  --accent-soft: rgba(14, 116, 144, 0.1);
+  --accent-soft: rgba(12, 106, 132, 0.1);
   --inverse: #22222a;
   --on-inverse: #f7f7f9;
-  --lt-annual: #0e7490;
-  --lt-annual-soft: rgba(14, 116, 144, 0.11);
+  --lt-annual: #0c6a84;
+  --lt-annual-soft: rgba(12, 106, 132, 0.11);
   --lt-sick: #b3323f;
   --lt-sick-soft: rgba(179, 50, 63, 0.1);
   --lt-personal: #6d4fc4;
@@ -273,6 +273,10 @@
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;
+}
+/* A screen of text gives <main> a tab stop to scroll by: its ring sits inside, where nothing clips it. */
+.pd-main:focus-visible {
+  outline-offset: -2px;
 }
 .pd-main-inner {
   max-inline-size: 1040px;
@@ -2594,7 +2598,7 @@
   font-size: 9px;
   font-weight: 800;
   background: color-mix(in srgb, var(--pd-tint) 22%, var(--surface));
-  color: color-mix(in srgb, var(--pd-tint) 80%, var(--fg));
+  color: color-mix(in srgb, var(--pd-tint) 45%, var(--fg));
 }
 .pd-cal-more,
 .pd-cal-count {
@@ -4228,6 +4232,28 @@
   gap: 8px;
 }
 .pd-tm-item {
+/* A type is told by its pattern as well as its colour (WCAG 1.4.1): annual solid, sick striped, parental dotted, time in lieu banded. */
+.pd-tm-bar[data-code="sick"] {
+  background: repeating-linear-gradient(135deg, var(--pd-bar) 0 3px, color-mix(in srgb, var(--pd-bar) 40%, var(--surface)) 3px 6px);
+}
+.pd-tm-bar[data-code="parental"] {
+  background:
+    radial-gradient(circle, var(--surface) 1.3px, transparent 1.7px) 0 0 / 6px 6px,
+    var(--pd-bar);
+}
+.pd-tm-bar[data-code="toil"] {
+  background: repeating-linear-gradient(0deg, var(--pd-bar) 0 3px, color-mix(in srgb, var(--pd-bar) 40%, var(--surface)) 3px 6px);
+}
+.pd-tm-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pd-tm-swatch {
+  inline-size: 22px;
+  block-size: 12px;
+  border-radius: 4px;
+}
   display: flex;
   gap: 12px;
   align-items: flex-start;

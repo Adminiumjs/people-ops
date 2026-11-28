@@ -263,7 +263,9 @@ export function KV({ items, min = 150 }: { items: readonly (readonly [ReactNode,
 
 export type BtnKind = "pri" | "sec" | "danger" | "dangerPri" | "ghost";
 
-export function Btn({ kind = "sec", icon, onClick, disabled = false, busy = false, full = false, describedBy, children, type = "button" }: {
+export function Btn({ kind = "sec", icon, onClick, disabled = false, busy = false, full = false, describedBy, children, type = "button", id }: {
+  /** For a screen that moves focus onto this button once the layout around it has changed. */
+  id?: string;
   kind?: BtnKind;
   icon?: string;
   onClick?: () => void;
@@ -275,7 +277,8 @@ export function Btn({ kind = "sec", icon, onClick, disabled = false, busy = fals
   type?: "button" | "submit";
 }) {
   return (
-    <button type={type} className={`pd-x-btn pd-x-btn--${kind}${full ? " pd-x-btn--full" : ""}`} onClick={onClick} disabled={disabled || busy} aria-busy={busy || undefined} aria-describedby={describedBy}>
+    // Busy, it stays focusable (aria-disabled, the click ignored): a disabled button drops the keyboard's focus to the page.
+    <button id={id} type={type} className={`pd-x-btn pd-x-btn--${kind}${full ? " pd-x-btn--full" : ""}`} onClick={busy ? undefined : onClick} disabled={disabled} aria-disabled={busy || undefined} aria-busy={busy || undefined} aria-describedby={describedBy}>
       {icon !== undefined && <Icon name={icon} size={16} />}
       <span>{children}</span>
     </button>
@@ -390,11 +393,16 @@ export function Table({ cols, rows, minWidth = 560, caption }: { cols: readonly 
         {caption !== undefined && <caption className="pd-sr-only">{caption}</caption>}
         <thead>
           <tr>
-            {cols.map((col, index) => (
-              <th key={index} scope="col">
-                {col}
-              </th>
-            ))}
+            {/* A column with no name (a row's button) is an empty cell, not a header with nothing to say. */}
+            {cols.map((col, index) =>
+              col === "" || col === null || col === undefined ? (
+                <td key={index} />
+              ) : (
+                <th key={index} scope="col">
+                  {col}
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>

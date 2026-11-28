@@ -292,6 +292,10 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+.pd-x-btn[aria-busy="true"] {
+  opacity: 0.45;
+  cursor: progress;
+}
 .pd-x-btn--full { inline-size: 100%; }
 .pd-x-btn--pri { border: none; background: var(--accent); color: var(--accent-fg); }
 .pd-x-btn--sec { border: 1px solid var(--border-strong); background: var(--surface); color: var(--fg); }

@@ -140,15 +140,15 @@
  * ------------------------------------------------------------------------- */
 
 :root {
-  --accent-light: #0e7490;
+  --accent-light: #0c6a84;
   --accent-dark: #67c8dd;
   --accent-fg: #ffffff;
   --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
 
   /* Leave-type tints. One hue per type, used on balance cards, the calendar
    * grid and the request timeline so a colour always means the same thing. */
-  --lt-annual: #0e7490;
-  --lt-annual-soft: color-mix(in srgb, #0e7490 12%, transparent);
+  --lt-annual: #0c6a84;
+  --lt-annual-soft: color-mix(in srgb, #0c6a84 12%, transparent);
   --lt-sick: #cf273c;
   --lt-sick-soft: color-mix(in srgb, #cf273c 12%, transparent);
   --lt-personal: #7c3aed;

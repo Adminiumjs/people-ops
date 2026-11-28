@@ -86,7 +86,7 @@ function Grid({ lines, days, today, types, people }: { lines: LeaveTeamLine[]; d
   return (
     <div className="pd-tm-grid" role="table" aria-label={t("mgr.t.title")} style={cols}>
       <div role="row" className="pd-tm-band">
-        <span role="columnheader" className="pd-tm-corner" />
+        <span role="cell" className="pd-tm-corner" />
         {monthBand(days).map((band) => (
           <span key={band.month} role="columnheader" className="pd-tm-month" style={{ gridColumn: `${String(band.start + 2)} / span ${String(band.span)}` }}>
             {monthF.format(new Date(`${band.month}-15T12:00:00Z`))}
@@ -94,13 +94,13 @@ function Grid({ lines, days, today, types, people }: { lines: LeaveTeamLine[]; d
         ))}
       </div>
       <div role="row" className="pd-tm-heads">
-        <span role="columnheader" className="pd-tm-corner" />
+        <span role="cell" className="pd-tm-corner" />
         {days.map((day) => {
           const weekend = [0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay());
           return (
             <span key={day} role="columnheader" aria-label={fmt.dayNear(day)} className={`pd-tm-head${weekend ? " pd-tm-head--wk" : ""}${day === today ? " pd-tm-head--today" : ""}`}>
-              <span aria-hidden="true">{wdF.format(new Date(`${day}T12:00:00Z`))}</span>
-              <bdi aria-hidden="true" className="pd-fig">
+              <span>{wdF.format(new Date(`${day}T12:00:00Z`))}</span>
+              <bdi className="pd-fig">
                 {Number(day.slice(8, 10))}
               </bdi>
             </span>
@@ -133,7 +133,7 @@ function Cell({ cell, day, name, weekend }: { cell: TeamCell; day: Day; name: st
   const style = cell.kind === "type" ? ({ "--pd-bar": tintOf(cell.code) } as React.CSSProperties) : undefined;
   return (
     <span role="cell" aria-label={`${fmt.dayNear(day)}: ${label}${half}`} className={`pd-tm-cell${weekend ? " pd-tm-cell--wk" : ""}`}>
-      <span aria-hidden="true" className={`pd-tm-bar${cell.kind === "away" ? " pd-tm-bar--away" : ""}${cell.kind === "type" && cell.waiting ? " pd-tm-bar--wait" : ""}${cell.half ? " pd-tm-bar--half" : ""}`} style={style} />
+      <span aria-hidden="true" className={`pd-tm-bar${cell.kind === "away" ? " pd-tm-bar--away" : ""}${cell.kind === "type" && cell.waiting ? " pd-tm-bar--wait" : ""}${cell.half ? " pd-tm-bar--half" : ""}`} data-code={cell.kind === "type" && !cell.waiting ? cell.code : undefined} style={style} />
     </span>
   );
 }
@@ -194,8 +194,12 @@ function Legend({ lines, types }: { lines: LeaveTeamLine[]; types: readonly Row[
     }
   return (
     <div className="pd-tm-legend">
+      {/* Each type's bar has its own pattern as well as its colour, and the key shows both (WCAG 1.4.1). */}
       {[...seen.values()].map((type) => (
-        <TypeChip key={type.id} type={type} types={types} />
+        <span key={type.id} className="pd-tm-key">
+          <span aria-hidden="true" className="pd-tm-bar pd-tm-swatch" data-code={type.code} style={{ "--pd-bar": tintOf(type.code) } as React.CSSProperties} />
+          <TypeChip type={type} types={types} />
+        </span>
       ))}
       {away && <span className="pd-ap-chip">{t("mgr.t.away")}</span>}
       {waiting && <span className="pd-ap-chip pd-ap-chip--waiting">{t("mgr.t.waiting")}</span>}

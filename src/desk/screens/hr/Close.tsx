@@ -15,7 +15,7 @@
  * many sample people the preview left out is said when the engine says it
  * (S27 d), so a demo install is never silently empty.
  */
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import type { DeskDoor } from "../../door.ts";
 import { useEnv, useRead, useRun } from "../../env.tsx";
@@ -55,6 +55,14 @@ export function CloseYear() {
   const [state, setState] = useState<"ready" | "running" | "stopped" | "finished">("ready");
   const [refused, setRefused] = useState<string | null>(null);
   const [notUndone, setNotUndone] = useState<{ name: string; why: string }[]>([]);
+  // After a preview the screen draws a new layout: focus goes on to its "Preview again", never back to the page.
+  const againId = useId();
+  const [refocus, setRefocus] = useState(false);
+  useEffect(() => {
+    if (!refocus) return;
+    setRefocus(false);
+    document.getElementById(againId)?.focus();
+  }, [refocus, againId]);
   const stop = useRef(false);
   const { busy, run } = useRun();
 
@@ -72,6 +80,7 @@ export function CloseYear() {
       setFresh(out.value);
       setProgress(null);
       setState("ready");
+      setRefocus(true);
       say(t("close.previewed", { year }));
     });
 
@@ -233,7 +242,7 @@ export function CloseYear() {
               <Btn icon="mail" onClick={() => go("notices")}>
                 {t("close.log")}
               </Btn>
-              <Btn icon="eye" busy={busy && state !== "running"} disabled={state === "running"} onClick={preview}>
+              <Btn id={againId} icon="eye" busy={busy && state !== "running"} disabled={state === "running"} onClick={preview}>
                 {t("close.again")}
               </Btn>
               {state !== "running" && posted.length > 0 && (

@@ -7,7 +7,7 @@
  * Adminium's to judge. Inside the dashboard its sidebar and header name the
  * section, so the desk draws neither twice.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isEmbedded } from "../embed.ts";
 import { retrySession, useEnv, useMe, useSignOut } from "./env.tsx";
@@ -22,7 +22,7 @@ import { Welcome } from "./screens/Welcome.tsx";
 import { LoadingScreen, NoAccessScreen, NotFoundScreen, OfflineScreen, UnlinkedScreen } from "./screens/Status.tsx";
 import { go, useDesk, type View } from "./store.ts";
 import { dayIn } from "./time.ts";
-import { Icon, Latin, PersonTile } from "./ui.tsx";
+import { FOCUSABLE, Icon, Latin, PersonTile } from "./ui.tsx";
 import { text } from "./wire.ts";
 
 const entryOf = (view: NavView) => DESK_NAV.find((entry) => entry.view === view)!;
@@ -65,6 +65,22 @@ function Shell() {
       live = false;
     };
   }, [decides, stamp, door]);
+  // The screen scrolls inside <main>. With nothing to focus in it (a screen of text), a keyboard could not
+  // scroll it, so it takes a tab stop of its own then, and only then (WCAG 2.1.1).
+  const scroller = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const main = scroller.current;
+    if (main === null || typeof MutationObserver === "undefined") return;
+    const check = () => {
+      const empty = main.querySelector(FOCUSABLE) === null;
+      if (empty) main.setAttribute("tabindex", "0");
+      else main.removeAttribute("tabindex");
+    };
+    check();
+    const watch = new MutationObserver(check);
+    watch.observe(main, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
   const signOut = useSignOut();
   useIdleSignOut(useCallback(() => void signOut("idle"), [signOut]));
   // One request's own address opens for anyone signed in: its card says whether it is theirs to see (S31).
@@ -162,7 +178,7 @@ function Shell() {
             </span>
           )}
         </header>
-        <main className="pd-main" id="main">
+        <main ref={scroller} className="pd-main" id="main">
           <div className="pd-main-inner">
             {welcoming ? <Welcome onDone={() => useDesk.setState({ welcomed: true })} /> : landing ? screen!.render() : shown === "notfound" ? <NotFoundScreen joiner={joiner} onHome={home} /> : barred ? <NoAccessScreen joiner={joiner} startDay={startDay} onHome={home} /> : screen!.render()}
           </div>
@@ -182,6 +198,7 @@ export function DeskApp() {
   const { door } = useEnv();
   const session = useDesk((s) => s.session);
   const said = useDesk((s) => s.said);
+  const saidN = useDesk((s) => s.saidN);
   const toasts = useDesk((s) => s.toasts);
   const theme = useDesk((s) => s.theme);
   useEffect(() => {
@@ -192,7 +209,7 @@ export function DeskApp() {
   return (
     <div className="pd-root pd-app">
       <div aria-live="polite" className="pd-sr-only">
-        {said}
+        <span key={saidN}>{said}</span>
       </div>
       {session.kind === "loading" && <LoadingScreen />}
       {session.kind === "unlinked" && <UnlinkedScreen />}

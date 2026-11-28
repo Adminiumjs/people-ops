@@ -195,7 +195,8 @@ export function FieldError({ id, children }: { id: string; children: ReactNode }
   );
 }
 
-const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+/** What a keyboard can reach, as the sheet's trap and the screen's scroller count it. */
+export const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 /**
  * A sheet's frame: `alertdialog` for a step that cannot be undone. Focus starts
@@ -206,9 +207,39 @@ export function Sheet({ labelledBy, describedBy, alert = false, onClose, childre
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
+    // The page behind is inert while the sheet is up (P2a-F40): every sibling on the way up to <body>,
+    // except the live region and the toasts, which must still be heard.
+    const stilled: HTMLElement[] = [];
+    for (let node = box.current?.parentElement ?? null; node !== null && node !== document.body; node = node.parentElement) {
+      for (const other of Array.from(node.parentElement?.children ?? [])) {
+        if (other === node || !(other instanceof HTMLElement) || other.hasAttribute("inert") || other.matches("[aria-live], .pd-toasts, script, style")) continue;
+        other.setAttribute("inert", "");
+        stilled.push(other);
+      }
+    }
     // A sheet names the control it starts on with `data-autofocus`; otherwise its first field or button.
-    (box.current?.querySelector<HTMLElement>("[data-autofocus]") ?? box.current?.querySelector<HTMLElement>("input:not([type=hidden]), textarea, select, button"))?.focus();
-    return () => before?.focus?.();
+    const named = box.current?.querySelector<HTMLElement>("[data-autofocus]") ?? null;
+    const first = named ?? box.current?.querySelector<HTMLElement>("input:not([type=hidden]), textarea, select, button") ?? null;
+    first?.focus();
+    // A sheet that reads before it draws (I'm off sick) names its control only once it has: focus moves there then,
+    // unless the person has already moved it themselves (P1b-F33).
+    let waiting: MutationObserver | null = null;
+    if (named === null && box.current !== null && typeof MutationObserver !== "undefined") {
+      const sheet = box.current;
+      waiting = new MutationObserver(() => {
+        const late = sheet.querySelector<HTMLElement>("[data-autofocus]");
+        if (late === null) return;
+        waiting?.disconnect();
+        const now = document.activeElement;
+        if (now === first || now === null || now === document.body || !sheet.contains(now)) late.focus();
+      });
+      waiting.observe(sheet, { childList: true, subtree: true });
+    }
+    return () => {
+      waiting?.disconnect();
+      for (const other of stilled) other.removeAttribute("inert");
+      before?.focus?.();
+    };
   }, []);
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {

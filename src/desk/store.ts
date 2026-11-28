@@ -39,6 +39,8 @@ export interface DeskState {
   toasts: Toast[];
   /** What the one polite live region last said. */
   said: string;
+  /** Counts each saying, so the same words said twice are announced twice (the region's node is new). */
+  saidN: number;
   theme: "light" | "dark" | null;
   overlay: DeskOverlay | null;
   /** Unsent reminders put away on this page. Never sent anywhere: a sent notice is not affected. */
@@ -66,6 +68,7 @@ export const useDesk = create<DeskState>(() => ({
   session: { kind: "loading" },
   toasts: [],
   said: "",
+  saidN: 0,
   theme: null,
   overlay: null,
   dismissed: [],
@@ -118,7 +121,7 @@ export function dismissReminder(id: string): void {
 export const currentView = (): string => useDesk.getState().view ?? "";
 
 export function say(text: string): void {
-  useDesk.setState({ said: text });
+  useDesk.setState((s) => ({ said: text, saidN: s.saidN + 1 }));
 }
 
 let toastId = 0;
@@ -127,6 +130,6 @@ let toastId = 0;
 export function toast(text: string, tone: Toast["tone"] = "pos"): void {
   toastId += 1;
   const id = toastId;
-  useDesk.setState((s) => ({ toasts: [...s.toasts, { id, tone, text }], said: text }));
+  useDesk.setState((s) => ({ toasts: [...s.toasts, { id, tone, text }], said: text, saidN: s.saidN + 1 }));
   setTimeout(() => useDesk.setState((s) => ({ toasts: s.toasts.filter((one) => one.id !== id) })), 4_500);
 }
