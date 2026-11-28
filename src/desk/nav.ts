@@ -43,6 +43,8 @@ export const DESK_NAV = [
   { id: "close", path: "setup/close-year", view: "close", side: "staff", icon: "calendar-check", labelKey: "hr.nav.close", opens: ["hr"] },
   { id: "notices", path: "setup/close-year/notices", view: "notices", side: "staff", icon: "mail", labelKey: "hr.nav.notices", opens: ["hr"], lights: "close" },
   { id: "settings", path: "setup/settings", view: "settings", side: "staff", icon: "settings", labelKey: "hr.nav.settings", opens: ["hr"] },
+  { id: "checklists", path: "people/checklists", view: "checklists", side: "staff", icon: "list-checks", labelKey: "checklists.nav", opens: ["hr"] },
+  { id: "running", path: "people/checklists/running", view: "running", side: "staff", icon: "list-checks", labelKey: "checklists.running", opens: ["hr"], lights: "checklists" },
   { id: "slips", path: "people/slips", view: "slips", side: "staff", icon: "printer", labelKey: "hr.nav.slips", opens: ["hr"], lights: "addperson" },
 ] as const satisfies readonly DeskNavEntry[];
 
@@ -84,7 +86,7 @@ const SIDEBARS: Record<NavKind, readonly NavGroup[]> = {
   hr: [
     { labelKey: "shell.group.me", views: MINE },
     { labelKey: "shell.group.team", views: ["approvals"] },
-    { labelKey: "shell.group.ops", views: ["addperson"] },
+    { labelKey: "shell.group.ops", views: ["addperson", "checklists"] },
     { labelKey: "shell.group.setup", views: ["rules", "close", "settings"] },
   ],
 };

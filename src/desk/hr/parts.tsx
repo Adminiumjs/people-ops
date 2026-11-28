@@ -7,7 +7,7 @@
  * Setup screens are for a computer (comp 812): under the desk's phone width
  * they say "Open this on a computer" and draw nothing else.
  */
-import { ArchiveRestore, CalendarCheck, CircleAlert, CircleStop, Contact, FileUp, KeyRound, MapPin, Monitor, Play, Printer, Rocket, Scale, Settings, ShieldX, TriangleAlert, Undo, UserPlus, UserX, type LucideIcon } from "lucide-react";
+import { ArchiveRestore, CalendarCheck, CircleAlert, CircleStop, Contact, FileUp, KeyRound, ListTodo, MapPin, Monitor, Play, Plus, Printer, Rocket, Scale, Settings, ShieldX, Trash2, TriangleAlert, Undo, UserPlus, UserX, type LucideIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { useDeskT } from "../i18n/index.ts";
@@ -23,14 +23,17 @@ const HR_ICONS: Record<string, LucideIcon> = {
   contact: Contact,
   "file-up": FileUp,
   "key-round": KeyRound,
+  "list-todo": ListTodo,
   "map-pin": MapPin,
   monitor: Monitor,
   play: Play,
+  plus: Plus,
   printer: Printer,
   rocket: Rocket,
   scale: Scale,
   settings: Settings,
   "shield-x": ShieldX,
+  "trash-2": Trash2,
   "triangle-alert": TriangleAlert,
   undo: Undo,
   "user-plus": UserPlus,
@@ -439,4 +442,61 @@ export function Empty({ icon, title, children, tone = "pos" }: { icon: string; t
 /** A section heading inside a card (comp `H`). */
 export function H({ children }: { children: ReactNode }) {
   return <h3 className="pd-x-h">{children}</h3>;
+}
+
+/** Done of a total as a ring, with a title and a line beside it (comp `Ring`, 316-322). */
+export function Ring({ done, total, title, sub, label }: { done: number; total: number; title: ReactNode; sub?: ReactNode; label: string }) {
+  const round = 2 * Math.PI * 26;
+  const dash = `${(total === 0 ? 0 : (round * done) / total).toFixed(2)} ${round.toFixed(2)}`;
+  return (
+    <div className="pd-x-ring-row">
+      <span className="pd-x-ring" role="img" aria-label={label}>
+        <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="26" className="pd-x-ring-track" />
+          <circle cx="32" cy="32" r="26" className="pd-x-ring-fill" strokeDasharray={dash} />
+        </svg>
+        <bdi className="pd-x-ring-figure" dir="ltr" aria-hidden="true">
+          {done}/{total}
+        </bdi>
+      </span>
+      <span className="pd-x-ring-text">
+        <span className="pd-x-ring-title">{title}</span>
+        {sub !== undefined && <span className="pd-x-ring-sub">{sub}</span>}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * A checkbox as the comp draws one (`Checks`, 423-436): the whole box is the
+ * label, its line under it. `act` is a button beside the box, outside the
+ * label, so tapping it never ticks the task.
+ */
+export function Check({ id, label, sub, subTone, on, onChange, disabled = false, act, onAct }: {
+  id: string;
+  label: ReactNode;
+  sub?: ReactNode;
+  subTone?: Tone;
+  on: boolean;
+  onChange: () => void;
+  disabled?: boolean;
+  act?: string;
+  onAct?: () => void;
+}) {
+  return (
+    <div className={`pd-x-check${on ? " pd-x-check--on" : ""}`}>
+      <label htmlFor={id} className="pd-x-check-label">
+        <input id={id} type="checkbox" checked={on} onChange={onChange} disabled={disabled} className="pd-x-check-box" />
+        <span className="pd-x-check-text">
+          <span className="pd-x-check-title">{label}</span>
+          {sub !== undefined && sub !== null && <span className={`pd-x-check-sub${subTone === undefined ? "" : ` pd-x-tone--${subTone}`}`}>{sub}</span>}
+        </span>
+      </label>
+      {act !== undefined && (
+        <button type="button" className="pd-x-row-btn pd-x-check-act" onClick={onAct}>
+          {act}
+        </button>
+      )}
+    </div>
+  );
 }

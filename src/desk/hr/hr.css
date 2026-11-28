@@ -652,3 +652,117 @@
   line-height: 1.55;
   white-space: pre-wrap;
 }
+
+/* Checklists (comp D27, D28): the ring (316-322) and the checkboxes (423-436). */
+.pd-x-ring-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.pd-x-ring {
+  position: relative;
+  inline-size: 64px;
+  block-size: 64px;
+  flex-shrink: 0;
+}
+.pd-x-ring svg {
+  transform: rotate(-90deg);
+}
+.pd-x-ring-track,
+.pd-x-ring-fill {
+  fill: none;
+  stroke-width: 7;
+}
+.pd-x-ring-track {
+  stroke: var(--surface-3);
+}
+.pd-x-ring-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.5s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.pd-x-ring-figure {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pd-x-ring-text {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pd-x-ring-title {
+  font-size: 15px;
+  font-weight: 800;
+}
+.pd-x-ring-sub {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.pd-x-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pd-x-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.pd-x-check--on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pd-x-check-label {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  min-block-size: 48px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.pd-x-check-box {
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 1px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+.pd-x-check-text {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pd-x-check-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.pd-x-check-sub {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--fg-subtle);
+}
+.pd-x-check-sub.pd-x-tone--warn {
+  font-weight: 700;
+}
+.pd-x-check-act {
+  margin-inline-end: 8px;
+  flex-shrink: 0;
+}

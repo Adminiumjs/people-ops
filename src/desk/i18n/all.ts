@@ -4,6 +4,7 @@
  * refuses a key two groups share.
  */
 import { add } from "./groups/add.ts";
+import { checklists } from "./groups/checklists.ts";
 import { close } from "./groups/close.ts";
 import { home } from "./groups/home.ts";
 import { hr } from "./groups/hr.ts";
@@ -29,4 +30,5 @@ export const GROUPS = {
   rules,
   close,
   settings,
+  checklists,
 } as const;
