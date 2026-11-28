@@ -448,6 +448,26 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         const decided = (await eventsOf(short["id"])).filter((e) => e.kind !== "asked");
         expect(decided.map((e) => [e.kind, e.as, e.data?.["note"]])).toEqual([["approved", "hr", why]]);
       }, 180_000);
+
+      it("makes the accountant's report for HR, and refuses it to a manager and an employee (S6)", async () => {
+        const report = leave("accountant-report");
+        for (const who of [co.mia, co.alice]) {
+          const refused = await who.caller.post(report, { from: "2026-11-01", to: "2026-11-30" });
+          expect([refused.status, refused.code, refused.details["reason"]]).toEqual([403, "FORBIDDEN", "NO_LEAVE_REPORT_ACCESS"]);
+        }
+        const asked = await co.hana.caller.post<{ data: { id: string; status: string } }>(report, { from: "2026-11-01", to: "2026-11-30" });
+        expect(asked.status, JSON.stringify(asked.body)).toBe(202);
+        const id = asked.body.data.id;
+        const done = await until(async () => {
+          const state = ok(await co.hana.caller.get<{ data: { status: string } }>(`${report}/${id}`)).data;
+          return ["ready", "failed", "expired"].includes(state.status) ? state : undefined;
+        }, "the report", 120_000);
+        expect(done.status).toBe("ready");
+        const file = await co.hana.caller.get<string>(`${report}/${id}/download`);
+        expect(file.status).toBe(200);
+        expect(String(file.body)).toMatch(/sample people were left out/);
+        for (const who of [co.mia, co.alice]) expect(FORBIDDEN).toContain((await who.caller.get(`${report}/${id}/download`)).status);
+      }, 180_000);
     });
   });
 });

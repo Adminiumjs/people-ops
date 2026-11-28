@@ -5972,6 +5972,7 @@
       "permissions": [
         "app:@:staff",
         "people:@:manage",
+        "leave:@:report",
         "table:@leave_days:read",
         "table:@leave_day_lots:read",
         "table:@leave_lots:read",
