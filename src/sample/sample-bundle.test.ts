@@ -143,6 +143,27 @@ describe("Foundry, as the generator wrote it", () => {
     expect(rowsOf("checklists").filter((c) => c["announced"] === "yes").map((c) => c["kind"])).toEqual(["leaving"]);
   });
 
+  it("gives Callum, and only Callum, his last day as left_on, as an applied leaving leaves it (S41, Found 43)", () => {
+    const left = rowsOf("employees").filter((p) => p["left_on"] !== null).map((p) => [p["@label"], p["left_on"]]);
+    const cases = rowsOf("leaving_cases").map((c) => [labelOf(c["employee_id"]), c["last_day"]]);
+    expect(left).toEqual([["person:callum", "2026-11-27"]]);
+    expect(left).toEqual(cases);
+  });
+
+  it("leans no lapse on an unseen notice, and gives Maya's due one the year end's due-by (S42, Found 46)", () => {
+    const year = WORLD.notices.filter((n) => n["year"] === 2026 && n["kind"] === "yearly");
+    const unseen = year.filter((n) => n["seenAt"] === null).map((n) => String(n["person"]));
+    // 9 sent and never seen, Gethin's bounce and Maya's due one.
+    expect(unseen).toHaveLength(11);
+    expect(year.filter((n) => n["state"] === "seen")).toHaveLength(34);
+    const maya = year.find((n) => n["person"] === "maya")!;
+    expect([maya["expires"], maya["dueBy"], maya["carryUnits"]]).toEqual(["2026-12-31", "2026-10-02", 0]);
+    expect(year.filter((n) => n["state"] === "failed").map((n) => n["person"])).toEqual(["gethin"]);
+    expect(year.filter((n) => n["state"] === "due").map((n) => n["person"])).toEqual(["maya"]);
+    // Every one who would lapse (figures.md, the year close, Lotte and Sibel until HR records their reasons) saw theirs.
+    for (const who of ["jules", "marcus", "bea", "grace", "greta", "lotte", "tobias", "sibel", "luca", "ines"]) expect(unseen, who).not.toContain(who);
+  });
+
   it("makes a receipt for everyone a policy version reaches", () => {
     const version = (slug: string, v: number) => rowsOf("read_receipts").filter((r) => labelOf(r["version_id"]) === `version:${slug}:${String(v)}`);
     const latest = WORLD.handbook.find((h) => h["id"] === "time-off")!["versions"][1];

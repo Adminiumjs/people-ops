@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { LEAVE_COLUMNS, LEAVE_KEPT_KEYS, LEAVE_MIN } from "../leave-core/leave-shape.ts";
+import { ADD_ONS_RANGE, HOLIDAY_CALENDARS } from "./add-ons.ts";
 import { AUTOMATIONS, JOINING_RULE } from "./automations.ts";
 import { buildManifest, manifestText, MIN_ADMINIUM, UPDATES_FROM, VERSION } from "./build.ts";
 import { untranslated } from "./labels.ts";
@@ -246,5 +247,49 @@ describe("a joiner's checklist from the template (S25, S28)", () => {
       values: { employee_id: "{{record.employee_id}}", kind: "joining", anchor_date: { daysAfter: { column: "start_date", days: 0 } }, template_id: { setting: { table: "settings", column: "joining_template_id" } } },
     });
     expect(columnOf("settings", "joining_template_id")).toMatchObject({ type: "fk", references: "checklist_templates", nullable: true });
+  });
+});
+
+describe("Holiday Calendars (T10, CR-HOL-2)", () => {
+  const manifest = buildManifest() as {
+    addOns: { requires?: unknown[]; suggests: { key: string; range: string; reason: { "en-US": string } }[] };
+    roles: { key: string; tables?: { addOn: string; table: string; actions: string[] }[] }[];
+  };
+
+  it("is suggested, never required, from the release that attaches to People 0.2.0", () => {
+    expect(manifest.addOns.requires).toBeUndefined();
+    expect(manifest.addOns.suggests.map((s) => [s.key, s.range])).toEqual([[HOLIDAY_CALENDARS, ADD_ONS_RANGE]]);
+    expect(ADD_ONS_RANGE).toBe("^1.0.38");
+    expect(manifest.addOns.suggests[0]!.reason["en-US"]).not.toBe("");
+  });
+
+  it("is read by HR alone, read and nothing else, on its holidays table", () => {
+    const holding = manifest.roles.filter((r) => r.tables !== undefined);
+    expect(holding.map((r) => r.key)).toEqual(["hr"]);
+    expect(holding[0]!.tables).toEqual([{ addOn: HOLIDAY_CALENDARS, table: "holidays", actions: ["read"] }]);
+  });
+
+  it("is what a company day links to, a link the day stands without", () => {
+    const column = TABLES.find((t) => t.ref === "days")!.columns.find((c) => c.ref === "holiday_id")!;
+    expect(column).toMatchObject({ type: "int", nullable: true, rules: { addOnLink: { addOn: HOLIDAY_CALENDARS, table: "holidays" } } });
+    expect(column.references).toBeUndefined();
+    const links = TABLES.flatMap((t) => t.columns.filter((c) => c.rules?.["addOnLink"] !== undefined).map((c) => `${t.ref}.${c.ref}`));
+    expect(links).toEqual(["days.holiday_id"]);
+  });
+});
+
+describe("the go-live day (lane F's Found 27)", () => {
+  it("is a date Settings keeps, empty until HR sets it, which only HR reads and writes", () => {
+    const settings = TABLES.find((t) => t.ref === "settings")!;
+    expect(settings.columns.find((c) => c.ref === "go_live")).toMatchObject({ type: "date", nullable: true });
+    expect(settings.columns.find((c) => c.ref === "go_live")?.default).toBeUndefined();
+    const roles = (buildManifest() as { roles: { key: string; permissions?: string[]; limits?: Record<string, { readable?: string[]; writable?: string[] }> }[] }).roles;
+    const writers = roles.filter((r) => r.permissions?.includes("table:@settings:update")).map((r) => r.key);
+    expect(writers).toEqual(["hr"]);
+    expect(roles.find((r) => r.key === "hr")!.limits?.["settings"]).toBeUndefined();
+    for (const role of roles.filter((r) => r.key !== "hr" && r.permissions?.includes("table:@settings:read"))) {
+      expect(role.limits?.["settings"]?.readable, role.key).toBeDefined();
+      expect(role.limits?.["settings"]?.readable, role.key).not.toContain("go_live");
+    }
   });
 });
