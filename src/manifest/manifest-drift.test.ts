@@ -113,6 +113,16 @@ describe("the outbox", () => {
     expect(template?.locales["en-US"]?.subject).toBe("Your time off has been updated");
   });
 
+  it("tells of a report's end as of the report: in plain words that name no sickness (S22 b)", () => {
+    expect(manifest.outbox.kinds["leave-sick-ended"]).toBe("hr-leave-sick-ended");
+    expect(manifest.outbox.classes["leave-sick-ended"]).toBe("service");
+    for (const kind of ["leave-sick-reported", "leave-sick-ended"]) {
+      const template = manifest.emailTemplates.find((t) => t.key === `hr-${kind}`) as unknown as { name: Record<string, string>; locales: Record<string, { subject: string; blocks: { data: { paras: string[] } }[] }> };
+      const words = [template.name["en-US"], template.locales["en-US"]!.subject, ...template.locales["en-US"]!.blocks.flatMap((b) => b.data.paras)].join(" ");
+      expect(words, kind).not.toMatch(/\b(sick|ill|illness|unwell|doctor|certificate|medical)\b/i);
+    }
+  });
+
   it("has a template for every kind, and a kind for every template", () => {
     expect(manifest.emailTemplates.map((t) => t.key).sort()).toEqual(Object.values(manifest.outbox.kinds).sort());
   });
@@ -126,11 +136,11 @@ describe("the expiry notice", () => {
     expect(column("text")?.["maxLength"]).toBe(1000);
   });
 
-  // The engine reads the relay's stamp through `outbox_id` (S17), but its fixed shape still names this column, and the
-  // validator refuses the table without it. It goes when the shape drops it.
-  it("keeps `relay_accepted_at` only because the leave shape still names it", () => {
-    expect(Object.keys(LEAVE_COLUMNS.expiry)).toContain("relay_accepted_at");
-    expect(column("relay_accepted_at")).toBeDefined();
+  // S29: the engine reads the relay's stamp through `outbox_id`, and its shape no longer names a stamp of its own here.
+  it("has no relay stamp of its own: the stamp is the outbox row's", () => {
+    expect(Object.keys(LEAVE_COLUMNS.expiry)).not.toContain("relay_accepted_at");
+    expect(column("relay_accepted_at")).toBeUndefined();
+    expect(column("outbox_id")).toBeDefined();
   });
 });
 

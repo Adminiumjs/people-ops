@@ -3425,14 +3425,6 @@
             "nullable": true
           },
           {
-            "ref": "relay_accepted_at",
-            "type": "timestamptz",
-            "label": {
-              "en-US": "Accepted by the mail relay"
-            },
-            "nullable": true
-          },
-          {
             "ref": "seen_at",
             "type": "timestamptz",
             "label": {
@@ -4985,6 +4977,7 @@
               "leave-cancelled",
               "leave-withdrawn",
               "leave-sick-reported",
+              "leave-sick-ended",
               "leave-recorded",
               "leave-returned",
               "leave-expiry",
@@ -5016,6 +5009,9 @@
                   },
                   "leave-sick-reported": {
                     "en-US": "leave-sick-reported"
+                  },
+                  "leave-sick-ended": {
+                    "en-US": "leave-sick-ended"
                   },
                   "leave-recorded": {
                     "en-US": "leave-recorded"
@@ -5944,7 +5940,9 @@
         "app:@:staff",
         "table:@employment:read",
         "table:@employment:read_pii",
-        "table:@employment_terms:read"
+        "table:@employment_terms:read",
+        "table:@absence_limits:read",
+        "table:@blocked_days:read"
       ],
       "limits": {
         "employment": {
@@ -6534,6 +6532,7 @@
       "leave-cancelled": "hr-leave-cancelled",
       "leave-withdrawn": "hr-leave-withdrawn",
       "leave-sick-reported": "hr-leave-sick-reported",
+      "leave-sick-ended": "hr-leave-sick-ended",
       "leave-recorded": "hr-leave-recorded",
       "leave-returned": "hr-leave-returned",
       "leave-expiry": "hr-leave-expiry",
@@ -6547,6 +6546,7 @@
       "leave-cancelled": "service",
       "leave-withdrawn": "service",
       "leave-sick-reported": "service",
+      "leave-sick-ended": "service",
       "leave-recorded": "service",
       "leave-returned": "service",
       "leave-expiry": "service",
@@ -6757,6 +6757,36 @@
               "data": {
                 "paras": [
                   "Someone on your team is away. Open People to see who."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-leave-sick-ended",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Absence ended"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "An absence on your team has an end date",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "An absence on your team now has its last day. Open People to see who and when."
                 ]
               }
             }

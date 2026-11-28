@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { sampleText } from "../../scripts/write-sample.ts";
 import { buildManifest } from "../manifest/build.ts";
 import { TABLES } from "../manifest/tables/index.ts";
-import { londonToUtc, sampleBundle, storedStatus, WORLD } from "./foundry.ts";
+import { londonToUtc, sampleBundle, storedStatus, TO_STATE, WORLD } from "./foundry.ts";
 
 const bundle = sampleBundle();
 const rowsOf = (ref: string) => bundle.tables.find((t) => t.ref === ref)!.rows;
@@ -74,6 +74,12 @@ describe("Foundry, as the generator wrote it", () => {
     const displaced = rowsOf("leave_days").filter((d) => d["state"] === "displaced");
     expect(displaced).toHaveLength(4);
     for (const d of displaced) expect([d["live"], d["returned_at"]]).toEqual([null, "2026-07-13T08:30:00.000Z"]);
+  });
+
+  it("gives each request event the state the engine leaves the request in, a give-up's three included (S23)", () => {
+    expect(TO_STATE).toMatchObject({ "change-asked": "approved", "cancel-asked": "approved", "cancel-approved": "cancelled", "cancel-declined": "approved" });
+    const events = (sampleBundle().tables.find((t) => t.ref === "request_events")?.rows ?? []) as Record<string, unknown>[];
+    expect(events.filter((e) => e["to_state"] === null || e["to_state"] === undefined).map((e) => e["kind"])).toEqual([]);
   });
 
   it("keeps the HR step as a step, and a change as a proposal on an approved row", () => {
