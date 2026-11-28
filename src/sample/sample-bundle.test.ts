@@ -150,6 +150,19 @@ describe("Foundry, as the generator wrote it", () => {
     expect(left).toEqual(cases);
   });
 
+  it("names one of Holiday Calendars' day sets at every place: England and Wales, and Germany's national one (Found 34)", () => {
+    const places = rowsOf("locations").map((l) => [l["name"], l["country"], l["region"]]);
+    expect(places).toEqual([
+      ["Sheffield", "GB", "england-and-wales"],
+      ["Hamburg", "DE", null],
+      ["Remote (England)", "GB", "england-and-wales"],
+    ]);
+    const seeds = join(process.env["ADD_ONS_REPO"] ?? "", "packages/holiday-calendars/seeds/holidays.json");
+    if (!existsSync(seeds)) return;
+    const sets = new Set((JSON.parse(readFileSync(seeds, "utf8")) as { country: string; region: string | null }[]).map((h) => `${h.country}/${h.region ?? ""}`));
+    for (const [name, country, region] of places) expect(sets.has(`${String(country)}/${String(region ?? "")}`), String(name)).toBe(true);
+  });
+
   it("leans no lapse on an unseen notice, and gives Maya's due one the year end's due-by (S42, Found 46)", () => {
     const year = WORLD.notices.filter((n) => n["year"] === 2026 && n["kind"] === "yearly");
     const unseen = year.filter((n) => n["seenAt"] === null).map((n) => String(n["person"]));
