@@ -126,7 +126,8 @@ describe.skipIf(why !== null)(`a joiner's checklist from the template, through e
 
       // FOUND (for the lead, lane A): a tree's rows below its root are told to no rule. The data route's tree create
       // tells the rules of the root alone (`afterMutation`); a row below it goes only to the live stream and mentions.
-      // Tia's employment is made and nothing makes her list. Turns plain when the engine tells the rules of every row.
+      // Tia's employment is made and nothing makes her list. Still so at ff25a932e, after S40 (whose people-file half
+      // now holds, below): HR's one save of a person with `children` makes no list within 45 s on any engine.
       it.fails("gives a joiner HR makes in one save, their employment below them, their joining list", async () => {
         const schema = ok(await stand.staff.get<{ model: { relations: { id: string; through: unknown; from: { tableId: string }; to: { tableId: string } }[] } }>(`/api/v1/connections/${stand.connectionId}/schema`));
         const relation = schema.model.relations.find((r) => r.through === null && r.from.tableId === co.tableIds["employment"] && r.to.tableId === co.tableIds["employees"])!;
@@ -143,9 +144,8 @@ describe.skipIf(why !== null)(`a joiner's checklist from the template, through e
         await expectFromTemplate(list!, tia["id"], "2026-12-14", template);
       }, 180_000);
 
-      // FOUND (for the lead, lanes A/B): the people file's run tells no rule of the rows it makes (its `announce` only
-      // notes the table). Ivy and her `joining` employment come in and nothing makes her list. Turns plain with the fix.
-      it.fails("gives a joiner brought in from HR's people file their joining list", async () => {
+      // S40: the people file's run tells the rules of every row it makes.
+      it("gives a joiner brought in from HR's people file their joining list", async () => {
         const install = ok(await co.hana.caller.get<{ installId: string }>("/apps/hr/staff/surface-config.json")).installId;
         const position = (await stand.rows("positions"))[0]!;
         const team = (await stand.rows("departments")).find((d) => key(d.id) === key(position["department_id"]))!;
