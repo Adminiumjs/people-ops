@@ -92,6 +92,8 @@ describe.skipIf(why !== null)(`HR's work patterns, recount and change of terms o
 
         const seen = await preview(hana, "recount", 2026, "");
         if (!seen.ok) throw new Error(JSON.stringify(seen.refusal));
+        // S27 d: the sample's people are left out, and the preview says how many.
+        expect(seen.value.sampleSkipped).toBe(48);
         const alice = moving(seen.value.lines).find((l) => l.name === "Alice Real")!;
         expect(alice).toMatchObject({ outcome: "previewed", before: 1000, after: 0 });
         expect(alice.changes.map((c) => [c.day, c.part, c.to])).toEqual([["2026-12-02", "am", 0], ["2026-12-02", "pm", 0]]);

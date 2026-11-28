@@ -213,7 +213,7 @@ describe.skipIf(why !== null)(`HR's close the year on the real routes${why === n
         expect(Number((out.value.refused[0]!.details as { shortBy?: unknown }).shortBy)).toBeGreaterThan(0);
       });
 
-      it.fails("says how many sample people a preview left out (S27 d, lane A: not on the stand)", async () => {
+      it("says how many sample people a preview left out (S27 d)", async () => {
         const out = await hrOf(hana).runs.preview({ kind: "close", year: 2026 });
         if (!out.ok) throw new Error(JSON.stringify(out.refusal));
         expect(skippedOf(out.value)).toBe(48);
