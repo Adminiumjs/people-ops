@@ -398,9 +398,11 @@ describe.skipIf(why !== null)(`the manager's side as its people${why === null ? 
         expect([card.as, card.type, card.balance, card.events, card.label]).toEqual(["cover", undefined, undefined, undefined, "Time off"]);
         const done = await decideCard(carl.desk, card, "approved", null, from);
         expect(done.ok && done.value.status).toBe("approved");
-        // S20: approved, Carl's card offers nothing, so his withdraw is refused as a stranger's would be.
-        const late = await withdrawCard(carl.desk, { ...card, status: "approved", updated_at: done.ok ? done.value.updated_at : null }, "No.");
-        expect(late.ok).toBe(!HAS.has("S20"));
+        // Approved, Carl still holds the card as the next person up from Mia, so it offers him withdraw, and it is his to use.
+        const after = await cardOf(carl, id);
+        expect(cardView(after)).toBe("withdraw");
+        const late = await withdrawCard(carl.desk, after, "Plans changed.");
+        expect(late.ok, late.ok ? "" : `${late.refusal.wireCode} ${late.refusal.message}`).toBe(true);
 
         const ended = await mia.desk.leave.coverRemove(coverId);
         expect(ended.ok).toBe(true);

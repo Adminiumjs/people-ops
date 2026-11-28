@@ -105,7 +105,9 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           expect(sue.desk.who().roles).toEqual(["starter"]);
           // E40, while her session is fresh: only what has been shown to her, and she ticks her own.
           // HR sets up her list: one task shown now (as the timed move leaves it) and hers, one that opens on her first day.
-          const list = await stand.create("checklists", { employee_id: co.sue.employeeId, kind: "joining", anchor_date: "2026-12-07" });
+          // S40: her joining employment already made her a list by the joining rule (no template set, so no tasks); HR fills that one.
+          const made = (await stand.rows("checklists")).find((c) => String(c["employee_id"]) === co.sue.employeeId && c["kind"] === "joining");
+          const list = made ?? (await stand.create("checklists", { employee_id: co.sue.employeeId, kind: "joining", anchor_date: "2026-12-07" }));
           const shownNow = await stand.create("checklist_tasks", { checklist_id: list["id"], group_name: "Before day 1", title: "Send your bank form", position: 1, assignee_id: co.sue.employeeId, offset_days: -7, visible_offset_days: -30 });
           await stand.patch("checklist_tasks", shownNow["id"], { visibility: "visible" });
           await stand.create("checklist_tasks", { checklist_id: list["id"], group_name: "Day 1", title: "Collect your keys", position: 2, assignee_id: co.sue.employeeId, offset_days: 0, visible_offset_days: 0 });
@@ -333,7 +335,13 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           expect(dir.people.length).toBeGreaterThan(3);
           for (const person of dir.people) for (const column of Object.keys(person)) expect(DIRECTORY, column).toContain(column);
           expect(awayToday(away).has(co.alice.employeeId)).toBe(true);
-          if (away.refused !== true) for (const line of away.rows) expect(Object.keys(line).sort()).toEqual(["days", "label", "name", "person"]);
+          // A line says who and "Away", and whether the person is the sample's: never a type or a reason.
+          if (away.refused !== true) {
+            for (const line of away.rows) {
+              expect(Object.keys(line).filter((key) => key !== "sample").sort()).toEqual(["days", "label", "name", "person"]);
+              expect([undefined, true, false]).toContain((line as Record<string, unknown>)["sample"]);
+            }
+          }
           expect(filterPeople(dir, "alice", "all").map((p) => String(p.id))).toEqual([co.alice.employeeId]);
         }, 120_000);
 
