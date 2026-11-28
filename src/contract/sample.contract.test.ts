@@ -102,7 +102,7 @@ describe.skipIf(why !== null)(`Foundry's sample on a built Adminium${why === nul
         expect((await stand.rows("expiry_notices")).filter((x) => x["sent_at"] === null).map((x) => x["outbox_id"])).toEqual([null]);
       }, 120_000);
 
-      it("reads Callum as leaving on his last day, and holds him out of the year close with 2 left without a notice (S41, Found 43 and 46)", async () => {
+      it("reads Callum as leaving on his last day, and holds him out of the year close, which the engine counts as figures.md does (S41, S42)", async () => {
         const callum = people.find((p) => p["name"] === "Callum Priestley")!;
         expect(String(callum["left_on"]).slice(0, 10)).toBe("2026-11-27");
         expect(people.filter((p) => p["left_on"] !== null && p["left_on"] !== undefined)).toHaveLength(1);
@@ -112,12 +112,12 @@ describe.skipIf(why !== null)(`Foundry's sample on a built Adminium${why === nul
         expect([tiles["leaving"], tiles["active"]]).toEqual([1, 46]);
         const closing = await figure({ figure: "closing" }, "categorical");
         const groups = Object.fromEntries((closing["items"] as { key: string; value: number }[]).map((i) => [i.key, i.value]));
-        // The comp's 45 and its 2 (Maya due, Gethin bounced), and its 3 away. Its 32 carrying and 8 lapsing count HR's two
-        // carry reasons (Lotte, Sibel), which are the run's input and not the figure's: here 30 and 10.
-        expect([closing["total"], groups["noNotice"], groups["away"]]).toEqual([45, 2, 3]);
+        // figures.md's year close (S42): Lotte and Sibel lapse until HR records their reasons in the close run.
+        expect([closing["total"], groups["carries"], groups["wouldLapse"], groups["noNotice"], groups["away"]]).toEqual([45, 30, 10, 2, 3]);
         const needs = (await figure({ figure: "needs-you" }, "record-list"))["rows"] as Record<string, unknown>[];
         expect(needs.find((r) => r["kind"] === "last-day")).toMatchObject({ name: "Callum", day: "2026-11-27" });
-        expect(needs.find((r) => r["kind"] === "notices")?.["due"]).toBe(1);
+        // Maya's, due by 31 Dec less 90 days. Gethin's bounce reads as one from lane A's C46 (not on this stand).
+        expect(needs.find((r) => r["kind"] === "notices")).toMatchObject({ due: 1, due_by: "2026-10-02" });
       }, 120_000);
 
       it("shows a task only once its day has come and, on a leaving list, once it is announced", async () => {
