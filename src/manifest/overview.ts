@@ -125,7 +125,7 @@ export const OVERVIEW_LAYOUT = {
     }, { subtitle: "Weekly, counts only" }),
 
     // ── the year so far ──────────────────────────────────────────────────────
-    card("months", "chart-bar", [0, 13, 4, 6], "Annual leave by month", {
+    card("months", "chart-bar", [0, 13, 4, 6], "Leave by month", {
       highlight: "current",
       binding: figures("months", "timeseries"),
     }, { subtitle: "Days taken this year" }),

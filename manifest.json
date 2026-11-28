@@ -9912,24 +9912,24 @@
               "w": 4,
               "h": 6,
               "config": {
-                "title": "Annual leave by month",
+                "title": "Leave by month",
                 "titles": {
-                  "en-US": "Annual leave by month",
-                  "de-DE": "Jahresurlaub nach Monat",
-                  "fr-FR": "Congés annuels par mois",
+                  "en-US": "Leave by month",
+                  "de-DE": "Jahresurlaub",
+                  "fr-FR": "Congés",
                   "da-DK": "Ferie pr. måned",
-                  "cs-CZ": "Dovolená podle měsíců",
-                  "ar-EG": "الإجازة السنوية حسب الشهر",
-                  "zh-CN": "年假（按月）",
-                  "zh-TW": "特休（按月）"
+                  "cs-CZ": "Dovolená",
+                  "ar-EG": "الإجازة شهريًا",
+                  "zh-CN": "每月年假",
+                  "zh-TW": "每月特休"
                 },
                 "subtitle": "Days taken this year",
                 "subtitles": {
-                  "de-DE": "Genommene Tage",
-                  "fr-FR": "Jours pris cette année",
+                  "de-DE": "Tage genommen",
+                  "fr-FR": "Jours pris",
                   "da-DK": "Afholdte dage i år",
-                  "cs-CZ": "Vyčerpané dny letos",
-                  "ar-EG": "الأيام المستخدمة هذه السنة",
+                  "cs-CZ": "Vyčerpané dny",
+                  "ar-EG": "الأيام المستخدمة",
                   "zh-CN": "今年已休天数",
                   "zh-TW": "今年已休天數"
                 },
