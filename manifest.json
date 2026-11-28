@@ -17854,7 +17854,7 @@
         },
         "de-DE": {
           "subject": "Tage Ihrer Abwesenheit wurden Ihrem Saldo wieder gutgeschrieben",
-          "preheader": "Öffnen Sie Ihre Abwesenheiten, um zu sehen, welche.",
+          "preheader": "Öffnen Sie „Freie Tage“, um zu sehen, welche.",
           "blocks": [
             {
               "block": "email.heading",
@@ -17876,7 +17876,7 @@
               "block": "email.button",
               "id": "open",
               "data": {
-                "label": "Meine Abwesenheiten öffnen",
+                "label": "Meine freien Tage öffnen",
                 "url": "{{staff_url}}time-off"
               },
               "showWhen": {
@@ -18239,7 +18239,7 @@
               "id": "intro",
               "data": {
                 "paras": [
-                  "Hallo {{recipient.first_name}}, es gibt einen Hinweis zu Ihren verbleibenden Tagen. Öffnen Sie Ihre Abwesenheiten, um ihn zu lesen."
+                  "Hallo {{recipient.first_name}}, es gibt einen Hinweis zu Ihren verbleibenden Tagen. Öffnen Sie „Freie Tage“, um ihn zu lesen."
                 ]
               }
             },
@@ -18247,7 +18247,7 @@
               "block": "email.button",
               "id": "open",
               "data": {
-                "label": "Meine Abwesenheiten öffnen",
+                "label": "Meine freien Tage öffnen",
                 "url": "{{staff_url}}time-off"
               },
               "showWhen": {
@@ -18618,7 +18618,7 @@
               "block": "email.button",
               "id": "open",
               "data": {
-                "label": "Meine Abwesenheiten öffnen",
+                "label": "Meine freien Tage öffnen",
                 "url": "{{staff_url}}time-off"
               },
               "showWhen": {
@@ -20486,7 +20486,7 @@
         },
         "de-DE": {
           "subject": "Tage beim Austritt",
-          "preheader": "Öffnen Sie Ihre Abwesenheiten, um sie zu sehen.",
+          "preheader": "Öffnen Sie „Freie Tage“, um sie zu sehen.",
           "blocks": [
             {
               "block": "email.heading",
@@ -20500,7 +20500,7 @@
               "id": "intro",
               "data": {
                 "paras": [
-                  "Hallo {{recipient.first_name}}, heute ist Ihr letzter Tag, und die Tage, die Ihnen beim Austritt zustehen, wurden ermittelt. Öffnen Sie Ihre Abwesenheiten, um sie zu sehen."
+                  "Hallo {{recipient.first_name}}, heute ist Ihr letzter Tag, und die Tage, die Ihnen beim Austritt zustehen, wurden ermittelt. Öffnen Sie „Freie Tage“, um sie zu sehen."
                 ]
               }
             },
@@ -20508,7 +20508,7 @@
               "block": "email.button",
               "id": "open",
               "data": {
-                "label": "Meine Abwesenheiten öffnen",
+                "label": "Meine freien Tage öffnen",
                 "url": "{{staff_url}}time-off"
               },
               "showWhen": {

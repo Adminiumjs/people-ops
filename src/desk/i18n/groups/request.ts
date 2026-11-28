@@ -9,6 +9,7 @@ export const request = group({
   "request.type.parental": ["Parental leave", "Elternzeit", "Congé parental", "Rodičovská dovolená", "Forældreorlov", "育儿假", "育嬰假", "إجازة الوالدين"],
   "request.type.unpaid": ["Unpaid leave", "Unbezahlter Urlaub", "Congé sans solde", "Neplacené volno", "Orlov uden løn", "无薪假", "無薪假", "إجازة غير مدفوعة الأجر"],
   "request.type.toil": ["Time in lieu", "Freizeitausgleich", "Repos compensateur", "Náhradní volno", "Afspadsering", "调休", "補休", "إجازة تعويضية"],
+  "request.type.sick": ["Sick leave", "Krankheit", "Arrêt maladie", "Nemoc", "Sygdom", "病假", "病假", "إجازة مرضية"],
   "request.type.leftIn": ["{n} left in {year}", "{n} übrig für {year}", "Il reste {n} pour {year}", "Na rok {year} zbývá: {n}", "{n} tilbage for {year}", "{year} 年剩余 {n}", "{year} 年剩餘 {n}", "المتبقي لعام {year}: {n}"],
   "request.type.noBalance": ["Not taken from a balance", "Wird nicht vom Saldo abgezogen", "Non déduit d’un solde", "Neodečítá se ze zůstatku", "Trækkes ikke fra en saldo", "不从余额中扣除", "不從餘額中扣除", "لا يُخصم من الرصيد"],
 

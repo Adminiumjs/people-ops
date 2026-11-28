@@ -29,6 +29,7 @@ import { agreedFrom, applied, balancesFrom, guessColumns, parseCsv, refused, toA
 import { applyOpening, previewOpening, undoOpening, type OpeningRead } from "./importing/reads.ts";
 import { readGoLive, saveGoLive } from "./start/reads.ts";
 import { useHr } from "./store.ts";
+import { typeWord } from "../../typeWord.ts";
 
 const BALANCE_TARGETS = ["person", "left"] as const satisfies readonly BalanceTarget[];
 const AGREED_TARGETS = ["person", "type", "first", "last", "firstPart", "lastPart"] as const satisfies readonly AgreedTarget[];
@@ -268,7 +269,7 @@ export function OpeningSteps({ steps, step, onStep }: { steps: ReactNode; step: 
     );
 
   const requests = shownLines.flatMap((l) => l.agreed.map((a, i) => ({ key: `${l.id}-${String(i)}`, name: l.name, ...a })));
-  const typeName = (code: string) => String(types.find((one) => one["code"] === code)?.["name"] ?? code);
+  const typeName = (code: string) => typeWord(t, code, types.find((one) => one["code"] === code)?.["name"]) ?? code;
   return (
     <Page
       wide

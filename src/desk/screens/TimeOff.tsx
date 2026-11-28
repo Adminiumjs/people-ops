@@ -17,7 +17,7 @@ import type { LeaveQuote } from "../leave.ts";
 import { go, openOverlay, say, toast, useDesk, wrote } from "../store.ts";
 import { dayIn, addDays, type Day } from "../time.ts";
 import { Icon, Skeleton } from "../ui.tsx";
-import { dayOf, text, type Row } from "../wire.ts";
+import { dayOf, type Row } from "../wire.ts";
 import { requestCode } from "./home/model.ts";
 import { SectionFailed } from "./home/parts.tsx";
 import { RangeCount, RangePicker, useLiveQuote } from "./RangePicker.tsx";
@@ -25,6 +25,7 @@ import { NO_PICK, NO_MARKS, summaryOf, type DayPick } from "./request/model.ts";
 import { readDayMarks } from "./request/reads.ts";
 import { groupsOf, movesOf, pillOf, storyOf, tintOf, waitingOf, wroteOf, type Pill, type StoryItem, type Who } from "./timeoff/model.ts";
 import { askBackEarly, askChange, askGiveUp, cancelRequest, overlapsItself, quoteChange, readMyTimeOff, typeCodeOf, type MyTimeOff } from "./timeoff/reads.ts";
+import { typeWord } from "../typeWord.ts";
 
 const PILL: Record<Pill, DeskKey> = {
   pending: "timeoff.s.pending",
@@ -145,7 +146,8 @@ export function RequestRow({ row, mine, today, onMoved, open: startOpen = false 
   const { busy, run } = useRun();
 
   const code = typeCodeOf(row, mine.types);
-  const typeName = text(mine.types.find((ty) => String(ty.id) === String(row["leave_type_id"]))?.["name"]) ?? "";
+  const typeRow = mine.types.find((ty) => String(ty.id) === String(row["leave_type_id"]));
+  const typeName = typeRow === undefined ? "" : (typeWord(t, typeRow["code"], typeRow["name"]) ?? "");
   const pill = pillOf(row, today);
   const first = dayOf(row["first_day"]) ?? "";
   const last = dayOf(row["last_day"]) ?? "";

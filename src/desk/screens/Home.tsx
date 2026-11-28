@@ -23,6 +23,7 @@ import { openReport, toldBy } from "./sick/model.ts";
 import { YearNotClosed } from "./hr/close/YearBanner.tsx";
 import { QueueRow } from "./manager/parts.tsx";
 import { readQueue, type QueueRead } from "./manager/reads.ts";
+import { typeWord } from "../typeWord.ts";
 
 /** How many of a decider's waiting requests Home lists before "Open Approvals" (comp D01). */
 const HOME_QUEUE = 4;
@@ -91,7 +92,10 @@ export function Home() {
   };
 
   const figures = standing.state === "ready" ? standing.value : null;
-  const typeName = (typeId: string): string | null => (types.state === "ready" ? text(types.value.find((row) => String(row.id) === typeId)?.["name"]) : null);
+  const typeName = (typeId: string): string | null => {
+    const row = types.state === "ready" ? types.value.find((one) => String(one.id) === typeId) : undefined;
+    return row === undefined ? null : typeWord(t, row["code"], row["name"]);
+  };
   const patternNow = pattern.state === "ready" ? pattern.value : null;
 
   return (

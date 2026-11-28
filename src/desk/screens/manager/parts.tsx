@@ -25,7 +25,7 @@ export function useRange(): (from: string | null, to: string | null) => string {
 /** The type's name in its colour, or "Time off" where this person may not read the type (S15q). */
 export function TypeChip({ type, types }: { type: { id: string; code: string } | undefined; types: readonly Row[] }) {
   const t = useDeskT();
-  const name = typeName(types, type);
+  const name = typeName(types, type, t);
   return (
     <span className="pd-ap-chip pd-ap-chip--type" style={{ "--pd-chip": type === undefined ? "var(--fg-subtle)" : tintOf(type.code) } as React.CSSProperties}>
       <span aria-hidden="true" className="pd-ap-chip-dot" />

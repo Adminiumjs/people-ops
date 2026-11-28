@@ -17,11 +17,11 @@ import { toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { Latin, Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Field, H, KV, P, Page, Pill, Rows, Row, Table } from "../../hr/parts.tsx";
-import { text } from "../../wire.ts";
 import { CantReach } from "../Status.tsx";
 import { changeFrom, changeMissing, daysFigure, DEFAULT_DAYS, floorDays, PRESET_KEY, PRESETS, TYPE_KIND_KEY, unconfirmed, VISIBILITY_KEY, type PolicyChange, type PolicyField, type PresetKey, type RuleGroup } from "./rules/model.ts";
 import { addGroup, changePolicy, confirmDays, readRules } from "./rules/reads.ts";
 import { useHr } from "./store.ts";
+import { typeWord } from "../../typeWord.ts";
 
 const FIELD_ERR: Record<PolicyField, DeskKey> = {
   validFrom: "rules.change.fromErr",
@@ -60,7 +60,7 @@ export function Rules() {
               rows={types.map((type) => ({
                 key: String(type.id),
                 cells: [
-                  { text: <Latin>{text(type["name"]) ?? ""}</Latin>, bold: true },
+                  { text: <Latin>{typeWord(t, type["code"], type["name"]) ?? ""}</Latin>, bold: true },
                   { text: t(TYPE_KIND_KEY[String(type["kind"])] ?? "rules.kind.tracked") },
                   { text: t(VISIBILITY_KEY[String(type["visibility"])] ?? "rules.visibility.asBooked") },
                   { text: type["needs_approval"] === true || type["needs_approval"] === 1 ? t("rules.approval.yes") : t("rules.approval.no"), tone: "neutral" },

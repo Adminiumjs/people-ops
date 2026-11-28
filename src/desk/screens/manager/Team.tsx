@@ -12,7 +12,7 @@ import { useId, useState } from "react";
 import { useI18n } from "../../../i18n/index.tsx";
 import { useEnv, useRead } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
-import { useDeskT } from "../../i18n/index.ts";
+import { useDeskT, type DeskT } from "../../i18n/index.ts";
 import type { LeaveTeamLine } from "../../leave.ts";
 import { addDays, dayIn, type Day } from "../../time.ts";
 import { Icon, Latin, PersonTile, Skeleton } from "../../ui.tsx";
@@ -114,7 +114,7 @@ function Grid({ lines, days, today, types, people }: { lines: LeaveTeamLine[]; d
             <Latin>{line.name}</Latin>
           </span>
           {days.map((day) => (
-            <Cell key={day} cell={cellOf(line, day)} day={day} name={typeNameOf(types, cellOf(line, day))} weekend={[0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay())} />
+            <Cell key={day} cell={cellOf(line, day)} day={day} name={typeNameOf(types, cellOf(line, day), t)} weekend={[0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay())} />
           ))}
         </div>
       ))}
@@ -122,7 +122,7 @@ function Grid({ lines, days, today, types, people }: { lines: LeaveTeamLine[]; d
   );
 }
 
-const typeNameOf = (types: readonly Row[], cell: TeamCell): string | null => (cell.kind === "type" ? typeName(types, { id: cell.id, code: cell.code }) : null);
+const typeNameOf = (types: readonly Row[], cell: TeamCell, t: DeskT): string | null => (cell.kind === "type" ? typeName(types, { id: cell.id, code: cell.code }, t) : null);
 
 function Cell({ cell, day, name, weekend }: { cell: TeamCell; day: Day; name: string | null; weekend: boolean }) {
   const t = useDeskT();

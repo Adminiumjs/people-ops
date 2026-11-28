@@ -12,6 +12,8 @@ import type { ContestedApplied, ContestedPreview, Decision, LeaveCard, LeaveDoor
 import type { Day } from "../../time.ts";
 import { same, text, type Id, type Row } from "../../wire.ts";
 import { contestedPlan, limitDays, proposalKind, seenOfCard } from "./model.ts";
+import { typeWord } from "../../typeWord.ts";
+import type { DeskT } from "../../i18n/index.ts";
 
 /** How many pages of the queue the Approvals screen reads before it offers "Show more". */
 const FIRST_PAGES = 2;
@@ -45,7 +47,11 @@ export async function readTypes(door: DeskDoor): Promise<Row[]> {
   return door.rows("leave_types").catch(() => [] as Row[]);
 }
 
-export const typeName = (types: readonly Row[], type: { id: string; code: string } | undefined): string | null => (type === undefined ? null : (text(types.find((row) => same(row.id, type.id))?.["name"]) ?? type.code));
+export const typeName = (types: readonly Row[], type: { id: string; code: string } | undefined, t: DeskT): string | null => {
+  if (type === undefined) return null;
+  const row = types.find((one) => same(one.id, type.id));
+  return typeWord(t, row?.["code"] ?? type.code, row?.["name"]);
+};
 
 /** A card, with the limits and blocked days its person's dates touch, where this person's role reads them. */
 export interface CardRead {
