@@ -2,9 +2,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { FakeDoor, type FakeWorld } from "./fakeDoor.ts";
+import { FakeDoor, type FakeWorld } from "./sampleDoor.ts";
 
-const world = JSON.parse(readFileSync(new URL("../../sample/foundry-sample.json", import.meta.url), "utf8")) as FakeWorld;
+const world = JSON.parse(readFileSync(new URL("../sample/foundry-sample.json", import.meta.url), "utf8")) as FakeWorld;
 const door = (viewer: string, state?: "ready" | "unlinked" | "offline") => new FakeDoor({ world, viewer, ...(state === undefined ? {} : { state }) });
 
 describe("the preview door", () => {

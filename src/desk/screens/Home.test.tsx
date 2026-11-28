@@ -12,7 +12,7 @@ import type { DeskDoor } from "../door.ts";
 import { DeskProvider } from "../env.tsx";
 import type { LeaveStanding } from "../leave.ts";
 import { useDesk } from "../store.ts";
-import { FakeDoor, type FakeWorld } from "../testing/fakeDoor.ts";
+import { FakeDoor, type FakeWorld } from "../../demo/sampleDoor.ts";
 import type { Row } from "../wire.ts";
 import { backTodayDay, balanceCards, balanceLine, joinerCount, nextStatus, nextTimeOff, noticesToShow, openSickToday, partTimeTermOn, patternLine, policiesToRead, requestCode, toldOf, weekdayName, type NoticeView } from "./home/model.ts";
 import { AwayBody, BalanceCard, NextBody, NoticeCard, patternWords, SickCard } from "./home/parts.tsx";

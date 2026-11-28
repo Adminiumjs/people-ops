@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { FakeDoor, type FakeWorld } from "../testing/fakeDoor.ts";
+import { FakeDoor, type FakeWorld } from "../../demo/sampleDoor.ts";
 import { lightsOf, readOneRequest } from "./item/reads.ts";
 
 const world = JSON.parse(readFileSync(new URL("../../sample/foundry-sample.json", import.meta.url), "utf8")) as FakeWorld;

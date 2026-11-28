@@ -13,7 +13,7 @@ import { I18nProvider } from "../../i18n/index.tsx";
 import type { DeskDoor } from "../door.ts";
 import { DeskProvider } from "../env.tsx";
 import type { ContestedApplied, ContestedDecisions, ContestedPreview, LeaveCard, LeaveDoorCard, LeaveQueueLine, LeaveTeamLine } from "../leave.ts";
-import { FakeDoor, type FakeWorld } from "../testing/fakeDoor.ts";
+import { FakeDoor, type FakeWorld } from "../../demo/sampleDoor.ts";
 import { badgeOf, cardView, cellOf, chipOf, contestedPlan, daysUntil, limitDays, monthBand, outcomeOf, overfills, placesLeft, proposalKind, queueGroups, runsOf, teamWindow } from "./manager/model.ts";
 import { QueueRow } from "./manager/parts.tsx";
 import { applyContested, coverName, decideCard, moveKindOf, readCovers, readQueue } from "./manager/reads.ts";

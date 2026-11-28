@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { I18nProvider } from "../../i18n/index.tsx";
 import { DeskProvider } from "../env.tsx";
-import { FakeDoor, type FakeWorld } from "../testing/fakeDoor.ts";
+import { FakeDoor, type FakeWorld } from "../../demo/sampleDoor.ts";
 import type { Row } from "../wire.ts";
 import { DocumentsView, FirstView, RecordsView } from "./Documents.tsx";
 import { changedDetails, fileUrl, isMine, policyCards, readDocs, readFirst, taskGroups } from "./me/reads.ts";

@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../../i18n/index.tsx";
 import type { Me } from "../door.ts";
 import { DeskProvider } from "../env.tsx";
-import { FakeDoor, type FakeWorld } from "../testing/fakeDoor.ts";
+import { FakeDoor, type FakeWorld } from "../../demo/sampleDoor.ts";
 import type { Row } from "../wire.ts";
 import { CalendarView } from "./Calendar.tsx";
 import { PeopleView, PersonBody } from "./People.tsx";

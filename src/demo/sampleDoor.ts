@@ -1,7 +1,9 @@
 /**
- * A typed door over Foundry's sample, for the preview and tests. It is never
- * imported by shipped code: `testing/` is reachable from no entry point, and the
- * bundle check in `preview.html`'s note proves it.
+ * A typed door over Foundry's sample, for the website's demo (T08), the
+ * preview and tests. Only the demo build reaches it: the staff build's entry
+ * never imports `demo/`, and `shipped.test.ts` holds the staff bundle free of
+ * it. It writes nothing: every write is refused, so the demo shows the sample
+ * and saves nothing.
  *
  * It answers as the real door would for a SAMPLE person: every leave verb is
  * refused with `LEAVE_SAMPLE_PERSON`, which is what Adminium does. A later
@@ -11,12 +13,12 @@
  * assigns `starter` by start date (D30). Here a `joining` person is `starter`,
  * in this file only. No shipped code assigns or fakes a role.
  */
-import { addDays, weekdayOf } from "../../leave-core/civil.ts";
-import { awayFor, type AwayFacts, type AwayPerson } from "../../leave-core/away.ts";
-import type { DeskDoor, DeskFacts, DeskRole, Me, OwnTable, OwnWrite, Person, RowQuery, Standing, Table } from "../door.ts";
-import type { LeaveDoor, LeaveDoorCard, LeaveQueueLine, LeaveQuote, LeaveRefusal, LeaveResult, LeaveStanding, LeaveTeamLine } from "../leave.ts";
-import type { ListCondition } from "../transport/snapshotPort.ts";
-import type { Id, Row } from "../wire.ts";
+import { addDays, weekdayOf } from "../leave-core/civil.ts";
+import { awayFor, type AwayFacts, type AwayPerson } from "../leave-core/away.ts";
+import type { DeskDoor, DeskFacts, DeskRole, Me, OwnTable, OwnWrite, Person, RowQuery, Standing, Table } from "../desk/door.ts";
+import type { LeaveDoor, LeaveDoorCard, LeaveQueueLine, LeaveQuote, LeaveRefusal, LeaveResult, LeaveStanding, LeaveTeamLine } from "../desk/leave.ts";
+import type { ListCondition } from "../desk/transport/snapshotPort.ts";
+import { ApiError, type Id, type Row } from "../desk/wire.ts";
 
 type Doc = Record<string, unknown>;
 
@@ -54,6 +56,8 @@ export interface FakeDoorOptions {
   quote?: (ask: Parameters<LeaveDoor["quote"]>[0]) => LeaveQuote;
   /** Overrides for a verb, by name. */
   verbs?: Partial<LeaveDoor>;
+  /** The website's demo: a person's own saves are refused too, so nothing looks saved that isn't. */
+  readOnly?: boolean;
 }
 
 const refusal = <C extends string>(code: C, message: string): { ok: false; refusal: LeaveRefusal<C> } => ({ ok: false, refusal: { code, wireCode: code, status: 409, message, details: {} } });
@@ -100,6 +104,7 @@ export class FakeDoor implements DeskDoor {
   private readonly world: FakeWorld;
   private readonly viewer: FakeWorld["people"][number];
   private readonly state: FakeState;
+  private readonly readOnly: boolean;
 
   constructor(options: FakeDoorOptions) {
     this.world = options.world;
@@ -107,6 +112,7 @@ export class FakeDoor implements DeskDoor {
     if (viewer === undefined) throw new Error(`No sample person "${options.viewer}"`);
     this.viewer = viewer;
     this.state = options.state ?? "ready";
+    this.readOnly = options.readOnly === true;
     this.leave = { ...this.leaveDoor(options.quote), ...options.verbs };
   }
 
@@ -190,10 +196,12 @@ export class FakeDoor implements DeskDoor {
   }
 
   createOwn(_table: OwnTable, values: Record<string, unknown>): Promise<Row> {
+    if (this.readOnly) return Promise.reject(new ApiError(403, "DEMO_READ_ONLY", "This demo shows the sample and saves nothing."));
     return Promise.resolve({ id: `new-${String(Date.now())}`, ...values });
   }
 
   saveOwn(_table: OwnTable, id: Id, values: Record<string, unknown>, _write?: OwnWrite): Promise<Row> {
+    if (this.readOnly) return Promise.reject(new ApiError(403, "DEMO_READ_ONLY", "This demo shows the sample and saves nothing."));
     return Promise.resolve({ id, ...values });
   }
 

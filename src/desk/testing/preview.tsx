@@ -21,8 +21,8 @@ import { stepsOf, type DeciderName, type TypeCode } from "../screens/request/mod
 import { go, useDesk, type View } from "../store.ts";
 import type { LeaveAsk } from "../leave.ts";
 import type { Row } from "../wire.ts";
-import { FakeDoor, type FakeState, type FakeWorld } from "./fakeDoor.ts";
-import { fakeQuote } from "./fakeQuote.ts";
+import { FakeDoor, type FakeState, type FakeWorld } from "../../demo/sampleDoor.ts";
+import { fakeQuote } from "../../demo/sampleQuote.ts";
 
 const VIEWERS = ["maya", "noa", "felix", "adaeze", "jonas", "priya"];
 const STATES: FakeState[] = ["ready", "unlinked", "offline"];

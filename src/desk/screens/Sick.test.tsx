@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../../i18n/index.tsx";
 import type { DeskDoor } from "../door.ts";
 import { DeskProvider } from "../env.tsx";
-import { FakeDoor, type FakeWorld } from "../testing/fakeDoor.ts";
+import { FakeDoor, type FakeWorld } from "../../demo/sampleDoor.ts";
 import type { Row } from "../wire.ts";
 import { backTodayDay } from "./home/model.ts";
 import { SickBody, sickTitle, type SickHandlers, type SickView } from "./sick/SickSheet.tsx";

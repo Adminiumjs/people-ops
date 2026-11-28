@@ -4,10 +4,10 @@
  * blocked, short, then who decides), and the same reply shape, one year's
  * balance included. Shipped code never imports anything under `testing/`.
  */
-import { countDays, type CountFacts } from "../../leave-core/count.ts";
-import { yearOf } from "../../leave-core/civil.ts";
-import type { LeaveAsk, LeaveDecider, LeaveQuote } from "../leave.ts";
-import type { FakeWorld } from "./fakeDoor.ts";
+import { countDays, type CountFacts } from "../leave-core/count.ts";
+import { yearOf } from "../leave-core/civil.ts";
+import type { LeaveAsk, LeaveDecider, LeaveQuote } from "../desk/leave.ts";
+import type { FakeWorld } from "./sampleDoor.ts";
 
 const LIMITED = new Set(["annual", "toil", "unpaid"]);
 const NO_DECISION = new Set(["parental", "sick"]);
