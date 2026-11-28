@@ -3200,6 +3200,53 @@
 .pd-me-asks {
   margin-block-start: 14px;
 }
+/* Me's calendar link (A7): the link in a read-only field, its two buttons, and "renew?" asked in place. */
+.pd-me-feed-label {
+  display: block;
+  margin-block-start: 14px;
+  margin-block-end: 6px;
+}
+.pd-root .pd-me-feed-link {
+  inline-size: 100%;
+  font-family: var(--pd-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.pd-me-feed-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.pd-root .pd-me-feed-btns .pd-me-save,
+.pd-root .pd-me-feed-btns .pd-me-ask {
+  margin-block-start: 10px;
+}
+.pd-me-feed-ask {
+  margin-block-start: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.pd-me-feed-none {
+  margin: 14px 0 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.pd-me-feed-none svg {
+  flex: none;
+  margin-block-start: 2px;
+}
 .pd-me-ask-list {
   list-style: none;
   margin: 8px 0 0;

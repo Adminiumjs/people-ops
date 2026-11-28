@@ -55,6 +55,7 @@ const VERBS: VerbCase[] = [
   { name: "withdraw", method: "POST", path: `${TABLE}/12/withdraw`, body: { reason: "The audit moved.", seen }, reply: { data: card }, value: card, run: (l) => l.withdraw(12, "The audit moved.", seen) },
   { name: "contested", method: "POST", path: `${TABLE}/contested/preview`, body: { limitId: "4", days: ["2026-12-28"] }, reply: { data: { limitId: "4", days: [], rows: [], others: 0 } }, value: { limitId: "4", days: [], rows: [], others: 0 }, run: (l) => l.contested(4, ["2026-12-28"]) },
   { name: "contestedApply", method: "POST", path: `${TABLE}/contested/apply`, body: { approve: ["1"], decline: ["2"], note: "Both places are taken.", seen: { "1": { status: "pending", updated_at: "a" }, "2": { status: "pending", updated_at: "b" } } }, reply: { data: applied }, value: applied, run: (l) => l.contestedApply({ approve: ["1"], decline: ["2"], note: "Both places are taken.", seen: { "1": { status: "pending", updated_at: "a" }, "2": { status: "pending", updated_at: "b" } } }) },
+  { name: "renewFeed", method: "POST", path: `${LEAVE}/feed/renew`, body: {}, reply: { data: { link: "https://hr.example/feed/new.ics" } }, value: { link: "https://hr.example/feed/new.ics" }, run: (l) => l.renewFeed() },
 ];
 
 describe.each(VERBS)("$name", (verb) => {
@@ -232,6 +233,20 @@ describe("covers", () => {
     const line = { id: "3", for_employee_id: "7", for_name: "Mia", cover_employee_id: "9", cover_name: "Carl", from_day: "2026-11-17", to_day: "2026-11-27" };
     wire.answer("GET", `${LEAVE}/covers`, { data: { data: [line] } });
     await expect(leave.covers()).resolves.toEqual([line]);
+  });
+});
+
+describe("the calendar link (A7, S48)", () => {
+  it("reads the person's own link, null where they have no feed, and a null link where the server has no public address", async () => {
+    const { wire, leave } = setup();
+    wire.answer("GET", `${LEAVE}/feed`, { data: { data: { link: "https://hr.example/feed/a.ics" } } });
+    await expect(leave.feed()).resolves.toEqual({ link: "https://hr.example/feed/a.ics" });
+    wire.answer("GET", `${LEAVE}/feed`, { data: { data: { link: null } } });
+    await expect(leave.feed()).resolves.toEqual({ link: null });
+    wire.answer("GET", `${LEAVE}/feed`, { refuse: { status: 404, code: "NOT_FOUND" } });
+    await expect(leave.feed()).resolves.toBeNull();
+    wire.answer("GET", `${LEAVE}/feed`, { refuse: { status: 500, code: "INTERNAL" } });
+    await expect(leave.feed()).rejects.toThrow();
   });
 });
 

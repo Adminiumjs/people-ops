@@ -299,6 +299,9 @@ export class FakeDoor implements DeskDoor {
       noticeRead: () => refused(),
       expirySeen: () => refused(),
       away: (from, to) => Promise.resolve(awayFor(this.viewer.id, from, to, this.awayFacts())),
+      // The demo has no server to fetch a calendar from: Me draws no calendar card, as for somebody with no feed.
+      feed: () => Promise.resolve(null),
+      renewFeed: () => Promise.resolve(refusal("NOT_FOUND", "Record not found.")),
       covers: () => Promise.resolve([]),
       coverSet: () => refused(),
       coverRemove: () => Promise.resolve(refusal("FORBIDDEN", "The preview writes nothing.")),

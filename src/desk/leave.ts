@@ -195,6 +195,11 @@ export interface LeaveDoorCard {
   events?: { kind: string; at: string | null; as_role: string | null; from_state: string | null; to_state: string | null; data: Record<string, unknown> | null }[];
 }
 
+/** `GET …/feed` and `POST …/feed/renew` (A7): the calendar link, or null where the server has no public address. */
+export interface LeaveFeedLink {
+  link: string | null;
+}
+
 /** A manager's report, or anyone for HR, with their days in the window (`GET …/team`). A day before `manager_since` of a discreet type reads `label: "Away"`. */
 export interface LeaveTeamLine {
   person: string;
@@ -326,6 +331,8 @@ export const REFUSALS = {
   /** `NOT_FOUND` is also somebody who decides none of these requests: they learn nothing of them. */
   contested: ["NOT_FOUND", "FORBIDDEN", "VALIDATION_FAILED"],
   contestedApply: ["NOT_FOUND", "FORBIDDEN", "VALIDATION_FAILED"],
+  /** A new calendar link (A7): somebody who is no person of this company has no feed to renew. */
+  renewFeed: ["NOT_FOUND", "FORBIDDEN"],
 } as const;
 
 type CodesOf<V extends keyof typeof REFUSALS> = (typeof REFUSALS)[V][number];
@@ -448,6 +455,14 @@ export interface LeaveDoor {
   expirySeen(id: Id): Promise<LeaveResult<LeaveExpirySeen, ExpirySeenRefusalCode>>;
   /** Who is away in a window, as this viewer may be told. */
   away(from: string, to: string): Promise<AwayAnswer>;
+  /**
+   * The person's own calendar link (A7, S48): their own days, each "Away",
+   * for a calendar app to fetch. `link` is null on a server with no public
+   * address. Null when the person is nobody in this app (the engine's 404).
+   */
+  feed(): Promise<LeaveFeedLink | null>;
+  /** A new calendar link: the old one stops at once. */
+  renewFeed(): Promise<LeaveResult<LeaveFeedLink, CodesOf<"renewFeed">>>;
   /** The covers from today on that name this person, or every one for HR (S24 c). */
   covers(): Promise<LeaveCoverLine[]>;
   coverSet(cover: CoverInput): Promise<LeaveResult<LeaveCover, CoverSetRefusalCode>>;
@@ -553,6 +568,17 @@ export function makeLeave(wire: LeaveWire): LeaveDoor {
     async away(from, to) {
       return (await wire.get<{ data: AwayAnswer }>(await onTable(`/away?from=${seg(from)}&to=${seg(to)}`))).data;
     },
+
+    async feed() {
+      try {
+        return (await wire.get<{ data: LeaveFeedLink }>(`${await base()}/feed`)).data;
+      } catch (error) {
+        if (isApiError(error) && error.status === 404) return null;
+        throw error;
+      }
+    },
+
+    renewFeed: () => refusable("renewFeed", async () => (await wire.send<{ data: LeaveFeedLink }>("POST", `${await base()}/feed/renew`, {})).data),
 
     async covers() {
       return (await wire.get<{ data: LeaveCoverLine[] }>(`${await base()}/covers`)).data;

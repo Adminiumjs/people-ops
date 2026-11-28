@@ -21,6 +21,7 @@ import { patternWords } from "./home/parts.tsx";
 import { askHr, changedDetails, readMeFacts, saveDetails, MY_DETAILS, type MeFacts, type MyDetail } from "./me/reads.ts";
 import { navKind } from "../nav.ts";
 import { isShared, setShared } from "./me/shared.ts";
+import { FeedCard } from "./me/FeedCard.tsx";
 
 const LABEL: Record<MyDetail, DeskKey> = {
   phone: "me.phone",
@@ -261,6 +262,8 @@ export function MeView({ facts, onSaved }: { facts: MeFacts; onSaved: () => void
           </button>
         </div>
       </section>
+
+      <FeedCard />
 
       <section className="pd-me-links">
         {!off.includes("docs") && (
