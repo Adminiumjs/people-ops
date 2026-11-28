@@ -24,8 +24,9 @@ describe("the shipped desk", () => {
     expect(shipped.length).toBeGreaterThan(15);
   });
 
-  it("imports nothing from testing/ and no sample", () => {
-    const wrong = shipped.flatMap((path) => importsOf(path).filter((name) => /testing\/|\/sample\/|foundry/.test(name)).map((name) => `${relative(SRC, path)}: ${name}`));
+  // `main.tsx` starts the demo behind a flag the staff build folds away (`surface.ts`); nothing else may reach it.
+  it("imports nothing from testing/ or demo/, and no sample", () => {
+    const wrong = shipped.flatMap((path) => importsOf(path).filter((name) => /testing\/|\/sample\/|foundry|seeds\//.test(name) || (!path.endsWith("main.tsx") && /(^|\/)demo\//.test(name))).map((name) => `${relative(SRC, path)}: ${name}`));
     expect(wrong).toEqual([]);
   });
 

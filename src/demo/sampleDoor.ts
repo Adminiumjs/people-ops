@@ -16,9 +16,12 @@
 import { addDays, weekdayOf } from "../leave-core/civil.ts";
 import { awayFor, type AwayFacts, type AwayPerson } from "../leave-core/away.ts";
 import type { DeskDoor, DeskFacts, DeskRole, Me, OwnTable, OwnWrite, Person, RowQuery, Standing, Table } from "../desk/door.ts";
+import type { HrDoor } from "../desk/hr/door.ts";
 import type { LeaveDoor, LeaveDoorCard, LeaveQueueLine, LeaveQuote, LeaveRefusal, LeaveResult, LeaveStanding, LeaveTeamLine } from "../desk/leave.ts";
 import type { ListCondition } from "../desk/transport/snapshotPort.ts";
-import { ApiError, type Id, type Row } from "../desk/wire.ts";
+import { type Id, type Row } from "../desk/wire.ts";
+import type { Installed } from "./installed.ts";
+import { demoRefusal, sampleHr } from "./sampleHr.ts";
 
 type Doc = Record<string, unknown>;
 
@@ -58,6 +61,12 @@ export interface FakeDoorOptions {
   verbs?: Partial<LeaveDoor>;
   /** The website's demo: a person's own saves are refused too, so nothing looks saved that isn't. */
   readOnly?: boolean;
+  /**
+   * The sample's rows as the install writes them (`installed.ts`): the tables
+   * the world above does not map are read from here, and the ones it does gain
+   * the columns it leaves out. HR's screens read them.
+   */
+  installed?: Installed;
 }
 
 const refusal = <C extends string>(code: C, message: string): { ok: false; refusal: LeaveRefusal<C> } => ({ ok: false, refusal: { code, wireCode: code, status: 409, message, details: {} } });
@@ -101,7 +110,10 @@ const moment = (at: string | null): string | null => (at === null ? null : `${at
 
 export class FakeDoor implements DeskDoor {
   readonly leave: LeaveDoor;
+  /** HR's door over the same rows: its reads answer from the sample, and every write is the demo's refusal. */
+  readonly hr: HrDoor;
   private readonly world: FakeWorld;
+  private readonly installed: Installed;
   private readonly viewer: FakeWorld["people"][number];
   private readonly state: FakeState;
   private readonly readOnly: boolean;
@@ -113,7 +125,9 @@ export class FakeDoor implements DeskDoor {
     this.viewer = viewer;
     this.state = options.state ?? "ready";
     this.readOnly = options.readOnly === true;
+    this.installed = options.installed ?? {};
     this.leave = { ...this.leaveDoor(options.quote), ...options.verbs };
+    this.hr = sampleHr((table) => this.rows(table), () => options.world.now.iso);
   }
 
   private get roles(): DeskRole[] {
@@ -168,7 +182,10 @@ export class FakeDoor implements DeskDoor {
       positions: () => w.positions.map((p) => ({ id: p.id, name: p.name, department_id: p["department"] })),
       leave_types: () => w.types.map((t) => ({ id: t.id, code: t.id, name: t.name, short_name: t["short"], icon: t["icon"], color: t["color"], kind: t["kind"], visibility: t.visibility, asks_reason: t["reasonField"], needs_approval: t.id !== "sick" && t.id !== "parental" })),
       days: () => Object.entries(w.days).flatMap(([location, rows]) => rows.map((d) => ({ id: `${location}:${d.day}`, location_id: location, day: d.day, name: d.name, kind: d.kind }))),
-      settings: () => [{ id: 1, company_name: w.company.name, away_scope: "team" }],
+      // The one row the install writes, as a company that set nothing else: every switch at its default (S45).
+      settings: () => [
+        { id: 1, company_name: w.company.name, reply_to: null, help_line: null, default_language: null, away_scope: "team", joining_template_id: null, go_live: null, time_in_lieu_on: true, checklists_on: true, company_documents_on: true, confidential_area_on: true, absence_by_team_on: false },
+      ],
       leave_requests: () =>
         w.requests.map((r) => ({ id: r.code, number: Number(r.code.slice(3)), employee_id: r.person, leave_type_id: r.type, first_day: r.from, last_day: r.to, first_part: r.firstPart, last_part: r.lastPart, status: STORED_STATE[r.state] ?? r.state, step: r.step, units: r.units, proposal_first_day: r.state === "change" ? r.from : null, proposal_last_day: r.state === "change" ? r.to : null, asked_at: moment(r.asked), updated_at: moment(r.asked) })),
       // As the engine writes it at `3bedb26c7`: `sick-reported` holds `{ units }` and no `told` (progress-e, Found 5).
@@ -186,9 +203,18 @@ export class FakeDoor implements DeskDoor {
       checklists: () => w.checklists.map((c) => ({ id: c.id, employee_id: c.person, kind: c.kind, anchor_date: c.starts, buddy_id: c.buddy })),
       checklist_tasks: () => w.checklists.flatMap((c) => c.tasks.map((task) => ({ id: task.id, checklist_id: c.id, employee_id: c.person, group_name: task.group, title: task.label, due_on: task.due, visible_from: task.visibleFrom, done: task.done, shown: task.visibleFrom <= w.now.iso ? 1 : 0 }))),
     };
-    const all = mapped[table]?.() ?? [];
+    const all = this.withInstalled(table, mapped[table]?.());
     const rows = query.where === undefined ? all : all.filter((row) => matches(row, query.where!));
     return Promise.resolve(query.limit === undefined ? rows : rows.slice(0, query.limit));
+  }
+
+  /** The world's rows with the installed row of the same id under each, or the installed rows alone. */
+  private withInstalled(table: Table, mapped: Row[] | undefined): Row[] {
+    const installed = this.installed[table];
+    if (mapped === undefined) return installed ?? [];
+    if (installed === undefined) return mapped;
+    const byId = new Map(installed.map((row) => [String(row.id), row]));
+    return mapped.map((row) => ({ ...byId.get(String(row.id)), ...row }));
   }
 
   async row(table: Table, id: Id): Promise<Row | null> {
@@ -196,12 +222,12 @@ export class FakeDoor implements DeskDoor {
   }
 
   createOwn(_table: OwnTable, values: Record<string, unknown>): Promise<Row> {
-    if (this.readOnly) return Promise.reject(new ApiError(403, "DEMO_READ_ONLY", "This demo shows the sample and saves nothing."));
+    if (this.readOnly) return Promise.reject(demoRefusal());
     return Promise.resolve({ id: `new-${String(Date.now())}`, ...values });
   }
 
   saveOwn(_table: OwnTable, id: Id, values: Record<string, unknown>, _write?: OwnWrite): Promise<Row> {
-    if (this.readOnly) return Promise.reject(new ApiError(403, "DEMO_READ_ONLY", "This demo shows the sample and saves nothing."));
+    if (this.readOnly) return Promise.reject(demoRefusal());
     return Promise.resolve({ id, ...values });
   }
 

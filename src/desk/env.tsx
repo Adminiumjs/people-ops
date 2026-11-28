@@ -10,6 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { DeskDoor, Me } from "./door.ts";
 import { useDeskT } from "./i18n/index.ts";
 import { toast, useDesk } from "./store.ts";
+import { isApiError } from "./wire.ts";
 
 export interface DeskEnv {
   door: DeskDoor;
@@ -121,8 +122,10 @@ export function useRun(): { busy: boolean; run: <T>(work: (door: DeskDoor) => Pr
       setBusy(true);
       try {
         return await work(door);
-      } catch {
-        toast(t("shell.failed"), "danger");
+      } catch (error) {
+        // The website's demo answers every save so: nothing is saved, and it says so (T08).
+        if (isApiError(error) && error.code === "DEMO_READ_ONLY") toast(t("shell.demo"), "warn");
+        else toast(t("shell.failed"), "danger");
         return undefined;
       } finally {
         setBusy(false);
