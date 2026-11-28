@@ -48,6 +48,8 @@ export function CloseYear() {
   const [year, setYear, today] = useCloseYear();
   const read = useRead((d) => readLatestClose(d, year), [year]);
   const [fresh, setFresh] = useState<CloseRead | null>(null);
+  /** The fresh notices sent from this page, by line: the last day each person can take the days. */
+  const [sentTo, setSentTo] = useState<Readonly<Record<string, string>>>({});
   const [progress, setProgress] = useState<ApplyProgress | null>(null);
   const [state, setState] = useState<"ready" | "running" | "stopped" | "finished">("ready");
   const [refused, setRefused] = useState<string | null>(null);
@@ -125,6 +127,7 @@ export function CloseYear() {
       if (!out.ok) return setRefused(out.refusal.code === "LEAVE_SAMPLE_PERSON" ? t("close.notice.sample") : out.refusal.code === "LEAVE_NOT_HELD" ? t("close.fresh.notHeld", { name: line.name }) : out.refusal.message);
       const last = out.value.map((n) => n.take_by).sort().at(-1);
       toast(t("close.fresh.sent", { name: line.name, date: last === undefined ? "" : fmt.day(last) }));
+      if (last !== undefined) setSentTo((was) => ({ ...was, [line.id]: last }));
       await reread(d);
     });
 
@@ -272,7 +275,20 @@ export function CloseYear() {
             <Card title={t("close.fresh.title")} sub={t("close.fresh.sub")} icon="mail" iconTone="info">
               <Rows>
                 {held.map((l) => (
-                  <Row key={l.id} compact person={{ name: l.name }} title={<Latin>{l.name}</Latin>} chips={<Pill tone="info">{t("close.stayUsable", { days: fmt.units(l.held) })}</Pill>} btn={t("close.fresh.send")} onBtn={() => sendFresh(l)} />
+                  <Row
+                    key={l.id}
+                    compact
+                    person={{ name: l.name }}
+                    title={<Latin>{l.name}</Latin>}
+                    chips={
+                      <>
+                        <Pill tone="info">{t("close.stayUsable", { days: fmt.units(l.held) })}</Pill>
+                        {sentTo[l.id] !== undefined && <Pill tone="pos">{t("close.fresh.sentPill", { date: fmt.day(sentTo[l.id]) })}</Pill>}
+                      </>
+                    }
+                    btn={sentTo[l.id] === undefined ? t("close.fresh.send") : undefined}
+                    onBtn={() => sendFresh(l)}
+                  />
                 ))}
               </Rows>
             </Card>
