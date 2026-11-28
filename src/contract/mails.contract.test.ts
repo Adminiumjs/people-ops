@@ -286,7 +286,8 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
         expect(await alice.desk.row("handbook_versions", version["id"] as string)).not.toBeNull();
         const german = await mailTo(bob, "Bitte lesen: Time off policy, Version 4");
         clean(german);
-        expect(german.text).toContain("Wenn du sie gelesen hast");
+        // T09: German says Sie (5a4fd75).
+        expect(german.text).toContain("Wenn Sie sie gelesen haben");
         // Mia has no receipt for it: nobody asked her, so nothing reaches her.
         expect((await inbox()).filter((m) => m.to.some((t) => t.toLowerCase().includes(mia.email)) && m.subject.includes("version 4"))).toEqual([]);
       }, 300_000);
@@ -313,7 +314,7 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
         expect(welcome.text).not.toContain("2026-11-20");
         expect(rowLinked(welcome, "first-weeks")).toBe(String(list["id"]));
 
-        const task = await mailTo(bob, "Eine Aufgabe für dich: Laptop, desk and building access");
+        const task = await mailTo(bob, "Eine Aufgabe für Sie: Laptop, desk and building access");
         clean(task);
         expect(task.text).toContain("Day 1");
         expect(rowLinked(task, "first-weeks")).toBe(String(shown["id"]));
