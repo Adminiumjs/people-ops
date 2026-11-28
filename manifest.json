@@ -730,7 +730,10 @@
             "unique": true,
             "rules": {
               "personal": true,
-              "history": "audit"
+              "history": "audit",
+              "validation": {
+                "format": "email"
+              }
             }
           },
           {
@@ -1189,7 +1192,10 @@
             },
             "nullable": true,
             "rules": {
-              "personal": true
+              "personal": true,
+              "validation": {
+                "format": "email"
+              }
             }
           },
           {
@@ -4880,7 +4886,8 @@
               "leave-sick-reported",
               "leave-recorded",
               "leave-returned",
-              "leave-expiry"
+              "leave-expiry",
+              "leave-adjusted"
             ],
             "label": {
               "en-US": "Kind"
@@ -4917,6 +4924,9 @@
                   },
                   "leave-expiry": {
                     "en-US": "leave-expiry"
+                  },
+                  "leave-adjusted": {
+                    "en-US": "leave-adjusted"
                   }
                 }
               }
@@ -4968,7 +4978,12 @@
               "en-US": "Sent to"
             },
             "nullable": true,
-            "semantic": "email"
+            "semantic": "email",
+            "rules": {
+              "validation": {
+                "format": "email"
+              }
+            }
           },
           {
             "ref": "language",
@@ -5127,7 +5142,12 @@
               "en-US": "Reply-to address"
             },
             "nullable": true,
-            "semantic": "email"
+            "semantic": "email",
+            "rules": {
+              "validation": {
+                "format": "email"
+              }
+            }
           },
           {
             "ref": "help_line",
@@ -5270,7 +5290,9 @@
         "table:@checklist_tasks:read_pii",
         "table:@checklist_tasks:update",
         "table:@documents:read",
-        "table:@documents:read_pii"
+        "table:@documents:read_pii",
+        "table:@handbook:read",
+        "table:@handbook_versions:read"
       ],
       "limits": {
         "settings": {
@@ -5383,6 +5405,19 @@
             }
           }
         },
+        "handbook_versions": {
+          "rows": {
+            "read": {
+              "reach": "all",
+              "while": {
+                "column": "state",
+                "in": [
+                  "published"
+                ]
+              }
+            }
+          }
+        },
         "departments": {
           "readable": [
             "id",
@@ -5442,9 +5477,9 @@
         "table:@leave_policies:read",
         "table:@days:read",
         "table:@calendar_years:read",
+        "table:@covers:read",
         "table:@handbook:read",
         "table:@handbook_versions:read",
-        "table:@covers:read",
         "table:@leave_requests:read",
         "table:@request_notes:read",
         "table:@request_events:read",
@@ -6400,7 +6435,8 @@
       "leave-sick-reported": "hr-leave-sick-reported",
       "leave-recorded": "hr-leave-recorded",
       "leave-returned": "hr-leave-returned",
-      "leave-expiry": "hr-leave-expiry"
+      "leave-expiry": "hr-leave-expiry",
+      "leave-adjusted": "hr-leave-adjusted"
     },
     "classes": {
       "leave-asked": "service",
@@ -6412,7 +6448,8 @@
       "leave-sick-reported": "service",
       "leave-recorded": "service",
       "leave-returned": "service",
-      "leave-expiry": "service"
+      "leave-expiry": "service",
+      "leave-adjusted": "service"
     }
   },
   "emailTemplates": [
@@ -6709,6 +6746,36 @@
               "data": {
                 "paras": [
                   "There is a notice about the days you have left. Open People to read it."
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "hr-leave-adjusted",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Your time off changed"
+      },
+      "vars": [],
+      "locales": {
+        "en-US": {
+          "subject": "Your time off has been updated",
+          "blocks": [
+            {
+              "block": "email.text",
+              "id": "body",
+              "data": {
+                "paras": [
+                  "HR has updated your time off after a change to your working days or terms. Open People to see it."
                 ]
               }
             }

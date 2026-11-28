@@ -5,7 +5,7 @@
  * is only the person's, or HR's, sits in its own one-to-one table, so a role's
  * reach is a table and never a list of columns to remember.
  */
-import { MINE, at, audited, bool, choice, date, fk, id, int, mine, named, opt, personOf, staff, text, type Table } from "../columns.ts";
+import { MINE, address, at, audited, bool, choice, date, fk, id, int, mine, named, opt, personOf, staff, text, type Table } from "../columns.ts";
 
 const DAYS = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
 
@@ -69,7 +69,7 @@ export const ORG_TABLES: Table[] = [
       id,
       audited(mine(text("name", 120, "Name", { semantic: "name" }))),
       audited(mine(text("preferred_name", 80, "Preferred name", opt))),
-      audited(mine(text("work_email", 191, "Work e-mail", { ...opt, semantic: "email", unique: true }))),
+      address(audited(mine(text("work_email", 191, "Work e-mail", { ...opt, semantic: "email", unique: true })))),
       audited(fk("position_id", "positions", "Position", opt)),
       audited(fk("location_id", "locations", "Location", opt)),
       // Nobody changes their own manager, and no edit makes a loop (DC-6).
@@ -126,7 +126,7 @@ export const ORG_TABLES: Table[] = [
       personOf(),
       mine(date("birth_date", "Birth date", opt)),
       mine(text("phone", 40, "Phone", opt)),
-      mine(text("personal_email", 191, "Personal e-mail", opt)),
+      address(mine(text("personal_email", 191, "Personal e-mail", opt))),
       mine(text("home_address", 300, "Home address", opt)),
       mine(text("emergency_relation", 40, "Emergency contact", opt)),
       mine(text("emergency_phone", 40, "Emergency phone", opt)),

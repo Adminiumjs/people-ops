@@ -93,6 +93,10 @@ export function choice(ref: string, label: string, values: Record<string, string
 export function mine(column: Column): Column {
   return { ...column, rules: { ...column.rules, personal: true } };
 }
+/** The same column, held to an e-mail address on every write (the engine's `validation.format`). Empty stays allowed. */
+export function address(column: Column): Column {
+  return { ...column, rules: { ...column.rules, validation: { format: "email" } } };
+}
 /** The same column, its earlier values kept for the audit log only. */
 export function audited(column: Column): Column {
   return { ...column, rules: { ...column.rules, history: "audit" } };

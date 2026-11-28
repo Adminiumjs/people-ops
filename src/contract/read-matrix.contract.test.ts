@@ -142,8 +142,38 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
       it("shows a starter their own record and nothing about a colleague", async () => {
         const { rows } = await list(co.sue.caller, "employees");
         expect(rows.map((r) => String(r["id"]))).toEqual([co.sue.employeeId]);
-        for (const ref of ["leave_requests", "leave_days", "leave_balances", "notices", "covers", "handbook"]) expect(REFUSED, ref).toContain((await list(co.sue.caller, ref)).status);
+        for (const ref of ["leave_requests", "leave_days", "leave_balances", "notices", "covers"]) expect(REFUSED, ref).toContain((await list(co.sue.caller, ref)).status);
       }, 120_000);
+
+      it("gives a starter the company handbook as published, and no colleague's document (S25)", async () => {
+        const policy = ok(await co.hana.caller.post<{ data: Row }>(stand.data("handbook"), { values: { slug: `joining-${engine}`, title: "Joining the company" } }), 201).data;
+        const version = async (n: number) => ok(await co.hana.caller.post<{ data: Row }>(stand.data("handbook_versions"), { values: { handbook_id: policy["id"], version: n, summary: `Version ${String(n)}` } }), 201).data;
+        const published = await version(1);
+        const draft = await version(2);
+        const publishedFile = await attach(co.hana.caller, "handbook_versions", published, "joining-v1.pdf");
+        const draftFile = await attach(co.hana.caller, "handbook_versions", draft, "joining-v2.pdf");
+        ok(await co.hana.caller.patch(`${stand.data("handbook_versions")}/${String(published["id"])}`, { values: { state: "published" } }));
+
+        const policies = await list(co.sue.caller, "handbook");
+        expect(policies.status).toBe(200);
+        expect(policies.rows.map((r) => String(r["id"]))).toContain(String(policy["id"]));
+        const versions = await list(co.sue.caller, "handbook_versions");
+        expect(versions.status).toBe(200);
+        expect(versions.rows.length).toBeGreaterThan(0);
+        expect(versions.rows.every((r) => r["state"] === "published")).toBe(true);
+        expect(versions.rows.filter((r) => String(r["handbook_id"]) === String(policy["id"])).map((r) => String(r["id"]))).toEqual([String(published["id"])]);
+        expect(REFUSED).toContain((await co.sue.caller.get(`${stand.data("handbook_versions")}/${String(draft["id"])}`)).status);
+        expect((await co.sue.caller.get(`/api/v1/files/${publishedFile}/content`)).status).toBe(200);
+        expect(REFUSED).toContain((await co.sue.caller.get(`/api/v1/files/${draftFile}/content`)).status);
+        // The handbook, never a person's own papers: hers only, and Alice's contract stays Alice's.
+        const papers = await list(co.sue.caller, "documents");
+        expect(papers.status).toBe(200);
+        expect(onlyOwn(papers.rows, "employee_id", co.sue)).toEqual([]);
+        expect(REFUSED).toContain((await co.sue.caller.get(`/api/v1/files/${plainFile}/content`)).status);
+        // She reads; she never writes the handbook.
+        expect(REFUSED.concat(400, 422)).toContain((await co.sue.caller.patch(`${stand.data("handbook_versions")}/${String(published["id"])}`, { values: { summary: "Mine" } })).status);
+        expect(REFUSED.concat(400, 422)).toContain((await co.sue.caller.post(stand.data("handbook"), { values: { slug: `sue-${engine}`, title: "Sue's rules" } })).status);
+      }, 180_000);
 
       it("gives everyone the directory, and no colleague's keys", async () => {
         for (const key of ["alice", "mia", "cora"]) {

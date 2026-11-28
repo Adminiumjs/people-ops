@@ -19,6 +19,8 @@ export const KINDS = [
   "leave-recorded",
   "leave-returned",
   "leave-expiry",
+  // HR's recount or change of terms moved the person's days (lane A's B10); told to the person.
+  "leave-adjusted",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
