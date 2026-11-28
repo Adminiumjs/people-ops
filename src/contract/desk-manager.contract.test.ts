@@ -12,18 +12,22 @@
  *
  * `CONTRACT_HAS` names what the engine under test has beyond `59846637a`:
  * `S19` (a cover by their employee row), `S20` (every verb answers to the
- * card's `may`). Without them, the screens' honest fallbacks are what's proved.
+ * card's `may`), `S23` (giving up approved leave), `S24a` (its reason),
+ * `S24c` (covers named). Without them, the screens' honest fallbacks are
+ * what's proved.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
 import type { Me } from "../desk/door.ts";
+import type { LeaveStanding } from "../desk/leave.ts";
 import { navKind } from "../desk/nav.ts";
 import { seenOf } from "../desk/screens/home/model.ts";
 import { badgeOf, cardView, cellOf, chipOf, outcomeOf, overfills, queueGroups, teamWindow } from "../desk/screens/manager/model.ts";
 import { applyContested, coverName, decideCard, moveKindOf, readCard, readContested, readCovers, readLimits, readQueue, readTeam, setCover, withdrawCard } from "../desk/screens/manager/reads.ts";
 import { mintKey } from "../desk/screens/request/model.ts";
-import { readMyTimeOff } from "../desk/screens/timeoff/reads.ts";
+import { movesOf, pillOf, storyOf, wroteOf } from "../desk/screens/timeoff/model.ts";
+import { askGiveUp, readMyTimeOff } from "../desk/screens/timeoff/reads.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
 import { door } from "./door.ts";
@@ -36,6 +40,8 @@ if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new 
 const DB = "lane_e_manager";
 const HAS = new Set((process.env["CONTRACT_HAS"] ?? "").split(",").map((one) => one.trim()));
 const at = (day: string, time = "09:40") => Date.parse(`${day}T${time}:00Z`);
+/** What is left of annual leave in 2027, from the person's own figures. */
+const leftIn2027 = (state: LeaveStanding | null): number | null => state?.types.find((t) => t.code === "annual")?.years.find((y) => y.year === 2027)?.left ?? null;
 
 interface Seat {
   person: Person;
@@ -193,6 +199,52 @@ describe.skipIf(why !== null)(`the manager's side as its people${why === null ? 
         if (!done.ok) throw new Error(`refused: ${done.refusal.wireCode} ${done.refusal.message}`);
         expect([done.value.last_day, done.value.units, done.value.proposal_last_day, outcomeOf("back", "approved", done.value)]).toEqual(["2026-11-19", 2000, null, "back"]);
       }, 180_000);
+
+      it.runIf(HAS.has("S23"))("giving up approved leave (S23): asked with a reason, kept once, then cancelled and the days back", async () => {
+        const id = await ask(alice, "2027-04-05", "2027-04-06");
+        ok(await door(stand).decide(co.mia.caller, id, "approved"));
+        const booked = await own(alice, id);
+        expect(movesOf(booked, await today(), "annual")).toEqual(["change", "giveUp"]);
+        expect((await cardOf(alice, id)).may).toEqual(["change", "back-early", "ask-cancel"]);
+        const before = leftIn2027(await alice.desk.leave.state());
+
+        const asked = await askGiveUp(alice.desk, booked, "  Plans fell through.  ");
+        if (!asked.ok) throw new Error(`refused: ${asked.refusal.wireCode} ${asked.refusal.message}`);
+        // Nothing moves until it is decided: still approved, the days still booked.
+        expect([asked.value.status, asked.value.proposal_first_day, asked.value.proposal_last_day]).toEqual(["approved", "2027-04-05", null]);
+        const waiting = await own(alice, id);
+        expect([pillOf(waiting, await today()), movesOf(waiting, await today(), "annual")]).toEqual(["giveUp", []]);
+        expect((await cardOf(alice, id)).may).toEqual([]);
+
+        // Mia sees a give-up, with Alice's reason (S24 a), and keeps the leave once.
+        const line = (await readQueue(mia.desk)).lines.find((l) => l.id === id)!;
+        expect([line.status, chipOf(line, await today())]).toEqual(["approved", "cancel"]);
+        const card = await cardOf(mia, id);
+        expect([cardView(card), moveKindOf(card, await today()), card.proposal?.reason ?? null]).toEqual(["change", "cancel", HAS.has("S24a") ? "Plans fell through." : null]);
+        const kept = await decideCard(mia.desk, card, "declined", "We need you for the stocktake.", await today());
+        if (!kept.ok) throw new Error(`refused: ${kept.refusal.wireCode} ${kept.refusal.message}`);
+        expect([kept.value.status, kept.value.proposal_first_day, outcomeOf("cancel", "declined", kept.value)]).toEqual(["approved", null, "kept"]);
+        const after = await readMyTimeOff(alice.desk, alice.me);
+        const row = after.requests.find((r) => String(r.id) === id)!;
+        expect(storyOf(row, after.events, await today()).map((s) => s.key)).toEqual(expect.arrayContaining(["timeoff.ev.cancelAsked", "timeoff.ev.cancelDeclined"]));
+        expect(wroteOf(row, after.events)).toEqual({ who: "decider", words: "We need you for the stocktake." });
+
+        // Asked again, approved: cancelled, and the days come back.
+        const again = await askGiveUp(alice.desk, row, "");
+        if (!again.ok) throw new Error(`refused: ${again.refusal.wireCode} ${again.refusal.message}`);
+        const done = await decideCard(mia.desk, await cardOf(mia, id), "approved", null, await today());
+        if (!done.ok) throw new Error(`refused: ${done.refusal.wireCode} ${done.refusal.message}`);
+        expect([done.value.status, outcomeOf("cancel", "approved", done.value)]).toEqual(["cancelled", "cancelApproved"]);
+        expect((await own(alice, id))["status"]).toBe("cancelled");
+        const left = leftIn2027(await alice.desk.leave.state());
+        if (before !== null && left !== null) expect(left - before).toBe(2000);
+        // The person never withdraws approved leave: the verb refuses them (S20).
+        const id2 = await ask(alice, "2027-04-12", "2027-04-12");
+        ok(await door(stand).decide(co.mia.caller, id2, "approved"));
+        const mine = await own(alice, id2);
+        const refused = await alice.desk.leave.withdraw(id2, "No longer needed.", seenOf(mine));
+        expect(!refused.ok && ["LEAVE_NOT_DECIDER", "NOT_FOUND", "FORBIDDEN"].includes(refused.refusal.code)).toBe(true);
+      }, 240_000);
 
       it("withdrawing approval (D13) needs a reason, and the days go back", async () => {
         const card = await cardOf(mia, a1);

@@ -23,8 +23,8 @@ import { SectionFailed } from "./home/parts.tsx";
 import { RangeCount, RangePicker, useLiveQuote } from "./RangePicker.tsx";
 import { NO_PICK, NO_MARKS, summaryOf, type DayPick } from "./request/model.ts";
 import { readDayMarks } from "./request/reads.ts";
-import { groupsOf, movesOf, pillOf, storyOf, tintOf, wroteOf, type Pill, type StoryItem, type Who } from "./timeoff/model.ts";
-import { askBackEarly, askChange, cancelRequest, overlapsItself, quoteChange, readMyTimeOff, typeCodeOf, type MyTimeOff } from "./timeoff/reads.ts";
+import { groupsOf, movesOf, pillOf, storyOf, tintOf, waitingOf, wroteOf, type Pill, type StoryItem, type Who } from "./timeoff/model.ts";
+import { askBackEarly, askChange, askGiveUp, cancelRequest, overlapsItself, quoteChange, readMyTimeOff, typeCodeOf, type MyTimeOff } from "./timeoff/reads.ts";
 
 const PILL: Record<Pill, DeskKey> = {
   pending: "timeoff.s.pending",
@@ -34,13 +34,15 @@ const PILL: Record<Pill, DeskKey> = {
   declined: "timeoff.s.declined",
   withdrawn: "timeoff.s.withdrawn",
   change: "timeoff.s.change",
+  giveUp: "timeoff.s.giveUp",
   reported: "timeoff.s.reported",
   recorded: "timeoff.s.recorded",
 };
 const WHO: Record<Who, DeskKey> = { manager: "timeoff.who.manager", hr: "timeoff.who.hr", cover: "timeoff.who.cover", next: "timeoff.who.next", decider: "timeoff.who.decider" };
 const WROTE: Record<Who, DeskKey> = { manager: "timeoff.wrote.manager", hr: "timeoff.wrote.hr", cover: "timeoff.wrote.other", next: "timeoff.wrote.other", decider: "timeoff.wrote.other" };
 
-const looksAgain = (code: string): boolean => code === "LEAVE_MOVED" || code === "WRITE_CONFLICT";
+/** The request moved on since it was read: a stale `seen`, or a move its card no longer offers (S20). */
+const looksAgain = (code: string): boolean => code === "LEAVE_MOVED" || code === "WRITE_CONFLICT" || code === "LEAVE_NOT_DECIDER";
 
 export function TimeOff() {
   const { door } = useEnv();
@@ -137,7 +139,7 @@ export function RequestRow({ row, mine, today, onMoved, open: startOpen = false 
   const fmt = useFmt();
   const panelId = useId();
   const [open, setOpen] = useState(startOpen);
-  const [form, setForm] = useState<"cancel" | "change" | "back" | null>(null);
+  const [form, setForm] = useState<"cancel" | "change" | "back" | "giveUp" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const { busy, run } = useRun();
 
@@ -149,7 +151,7 @@ export function RequestRow({ row, mine, today, onMoved, open: startOpen = false 
   const story = storyOf(row, mine.events, today);
   const wroteBy = wroteOf(row, mine.events);
   const moves = movesOf(row, today, code);
-  const waiting = text(row["proposal_first_day"]) !== null && row["status"] === "approved";
+  const waiting = waitingOf(row);
 
   const refused = (code: string, message: string) => {
     if (code === "LEAVE_SAMPLE_PERSON") setProblem(t("home.refused.sample"));
@@ -197,10 +199,10 @@ export function RequestRow({ row, mine, today, onMoved, open: startOpen = false 
               </blockquote>
             </figure>
           )}
-          {waiting && (
+          {waiting !== null && (
             <p role="status" className="pd-to-waiting">
               <Icon name="clock-4" size={15} />
-              {t(text(row["proposal_first_day"]) === first ? "timeoff.back.waiting" : "timeoff.change.waiting")}
+              {t(waiting === "giveUp" ? "timeoff.giveUp.waiting" : waiting === "back" ? "timeoff.back.waiting" : "timeoff.change.waiting")}
             </p>
           )}
           {moves.length > 0 && form === null && (
@@ -213,6 +215,11 @@ export function RequestRow({ row, mine, today, onMoved, open: startOpen = false 
               {moves.includes("change") && (
                 <button type="button" className="pd-to-btn" aria-expanded={false} onClick={() => setForm("change")}>
                   {t("timeoff.change")}
+                </button>
+              )}
+              {moves.includes("giveUp") && (
+                <button type="button" className="pd-to-btn" aria-expanded={false} onClick={() => setForm("giveUp")}>
+                  {t("timeoff.giveUp")}
                 </button>
               )}
               {moves.includes("back") && (
@@ -236,6 +243,7 @@ export function RequestRow({ row, mine, today, onMoved, open: startOpen = false 
               </div>
             </div>
           )}
+          {form === "giveUp" && <GiveUpForm row={row} onClose={() => setForm(null)} onRefused={refused} />}
           {form === "change" && <ChangeForm row={row} today={today} onClose={() => setForm(null)} onRefused={refused} />}
           {form === "back" && <BackForm row={row} today={today} onClose={() => setForm(null)} onRefused={refused} />}
           {problem !== null && (
@@ -245,6 +253,46 @@ export function RequestRow({ row, mine, today, onMoved, open: startOpen = false 
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * "Ask to cancel" on approved leave that hasn't started (S23): a proposal the
+ * person who decides it answers. The days stay booked until then, and the
+ * reason is optional (S24 a, at most 500 characters).
+ */
+function GiveUpForm({ row, onClose, onRefused }: { row: Row; onClose: () => void; onRefused: (code: string, message: string) => void }) {
+  const t = useDeskT();
+  const [reason, setReason] = useState("");
+  const reasonId = useId();
+  const { busy, run } = useRun();
+
+  const send = async () => {
+    const result = await run((d) => askGiveUp(d, row, reason));
+    if (result === undefined) return;
+    if (!result.ok) return onRefused(result.refusal.code, result.refusal.message);
+    say(t("timeoff.giveUp.done"));
+    toast(t("timeoff.giveUp.done"));
+    onClose();
+    wrote();
+  };
+
+  return (
+    <div className="pd-to-form" role="group" aria-label={t("timeoff.giveUp")}>
+      <p className="pd-to-ask">{t("timeoff.giveUp.ask")}</p>
+      <label className="pd-to-label" htmlFor={reasonId}>
+        {t("timeoff.giveUp.reason")}
+      </label>
+      <textarea id={reasonId} className="pd-to-reason" rows={2} maxLength={500} dir="auto" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <div className="pd-to-actions">
+        <button type="button" className="pd-to-btn pd-to-btn--primary" disabled={busy} onClick={() => void send()}>
+          {t("timeoff.giveUp.send")}
+        </button>
+        <button type="button" className="pd-to-btn" onClick={onClose}>
+          {t("timeoff.cancel.no")}
+        </button>
+      </div>
     </div>
   );
 }

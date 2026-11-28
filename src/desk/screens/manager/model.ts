@@ -25,15 +25,18 @@ export function queueGroups(lines: readonly LeaveQueueLine[]): { group: QueueGro
 export type ProposalKind = "change" | "back" | "cancel";
 
 /**
- * A proposal to give it up (S23) says so. Back early keeps the first day and
- * ends sooner on leave that has begun; it is confirmed through its own verb.
- * Anything else is a change of dates.
+ * A proposal to give it up (S23): the server's `kind` once S31 b is there,
+ * else lane A's stored shape, a first day and no last day. Back early keeps
+ * the first day and ends sooner on leave that has begun; it is confirmed
+ * through its own verb. Anything else is a change of dates.
  */
 export function proposalKind(proposal: LeaveProposal, request: { first_day: string | null; last_day: string | null }, today: Day): ProposalKind {
-  if (proposal.cancel === true) return "cancel";
+  if (proposal.kind === "cancel" || proposal.cancel === true) return "cancel";
+  if (proposal.kind === undefined && (proposal.last_day === undefined || proposal.last_day === null)) return "cancel";
   const { first_day: first, last_day: last } = request;
   const started = first !== null && first <= today;
-  return started && last !== null && proposal.first_day === first && proposal.last_day < last ? "back" : "change";
+  const to = proposal.last_day ?? null;
+  return started && last !== null && to !== null && proposal.first_day === first && to < last ? "back" : "change";
 }
 
 /** The chip a queue line carries besides its dates. */

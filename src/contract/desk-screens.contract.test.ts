@@ -38,6 +38,8 @@ if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new 
 
 /** This file's own databases, apart from lane D's and the verbs proof's. */
 const DB = "lane_e_screens";
+/** What the engine under test has beyond `59846637a` (`S22`: lane A's quote and sick asks; `S23`: giving up approved leave). */
+const HAS = new Set((process.env["CONTRACT_HAS"] ?? "").split(",").map((one) => one.trim()));
 const at = (day: string, time = "09:40") => Date.parse(`${day}T${time}:00Z`);
 
 interface Seat {
@@ -116,8 +118,9 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           if (!sent.ok) throw new Error(`refused: ${sent.refusal.wireCode} ${sent.refusal.message}`);
           expect([sent.value.card.status, sent.value.card.first_day, sent.value.card.last_day]).toEqual(["reported", "2026-11-17", "2026-11-17"]);
           expect(sent.value.displaced).toBeNull();
-          // S22 a is not on this engine: the event holds no `told`, so the sheet names nobody. Either answer is drawn.
-          expect([null, "manager", "hr", "other"]).toContain(sent.value.told);
+          // S22 a: the event's `told` names Alice's manager. Before it the sheet names nobody.
+          if (HAS.has("S22")) expect(sent.value.told).toBe("manager");
+          else expect([null, "manager", "hr", "other"]).toContain(sent.value.told);
 
           const again = await sendReport(alice.desk, alice.me, "2026-11-17", key);
           expect(again.ok && again.value.card.id).toBe(sent.value.card.id);
@@ -157,6 +160,8 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           const back = await endReport(alice.desk, mode.report);
           if (!back.ok) throw new Error(`refused: ${back.refusal.wireCode} ${back.refusal.message}`);
           expect([back.value.card.status, back.value.card.last_day]).toEqual(["closed", "2026-11-18"]);
+          // S22 b: the end tells whoever the report told, and its event says so.
+          if (HAS.has("S22")) expect(back.value.told).toBe("manager");
           expect(sheetMode((await readSickOpening(alice.desk, alice.me, "2026-11-19")).report, "2026-11-19").kind).toBe("report");
         }, 120_000);
 
@@ -244,10 +249,14 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           const leave = door(stand);
           expect(ok(await leave.decide(co.mia.caller, made.id, "approved")).data.status).toBe("approved");
           const row = await find(alice, made.id);
-          expect(movesOf(row, "2026-11-25", "annual")).toEqual(["change"]);
-          // S22 h is not on this engine: the request's own days answer as an overlap, and the form says so.
+          expect(movesOf(row, "2026-11-25", "annual")).toEqual(["change", "giveUp"]);
+          // The person's card offers the same, and never `withdraw` (S20, S23).
+          const card = await alice.desk.leave.card(made.id);
+          expect(card?.may).toEqual(HAS.has("S23") ? ["change", "back-early", "ask-cancel"] : ["withdraw", "change"]);
+          // S22 h: the request's own days are let go, so an overlap with them counts. Before it, the form says so.
           const over = await quoteChange(alice.desk, row, "2026-12-22", "2026-12-23");
-          expect([over.refusal === null, overlapsItself(over, row)]).toEqual(over.refusal === null ? [true, false] : [false, true]);
+          if (HAS.has("S22")) expect([over.refusal, overlapsItself(over, row), summaryOf(over).days]).toEqual([null, false, "2"]);
+          else expect([over.refusal === null, overlapsItself(over, row)]).toEqual(over.refusal === null ? [true, false] : [false, true]);
           const clear = summaryOf(await quoteChange(alice.desk, row, "2027-01-05", "2027-01-06"));
           expect([clear.refused, clear.days]).toEqual([null, "2"]);
           const sent = await askChange(alice.desk, row, "2027-01-05", "2027-01-06");
@@ -263,8 +272,9 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
             ["timeoff.ev.change", null],
             ["timeoff.ev.waiting", null],
           ]);
+          // Asked again while one waits: before S20 the verb looked again; since, the card offers nothing, so the verb refuses it.
           const same = await askChange(alice.desk, moved, "2027-01-05", "2027-01-06");
-          expect(!same.ok && same.refusal.code).toBe("LEAVE_MOVED");
+          expect(!same.ok && same.refusal.code).toBe(HAS.has("S20") ? "LEAVE_NOT_DECIDER" : "LEAVE_MOVED");
         }, 120_000);
 
         it("E33: a declined request shows what the decider wrote", async () => {

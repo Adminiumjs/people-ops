@@ -31,6 +31,8 @@ import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } fr
 import { MANIFEST_TEXT } from "./release.ts";
 import { ADMIN, CLOCK, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
+/** What the engine under test has beyond `59846637a` (`S20`: every verb answers to the card's `may`). */
+const HAS = new Set((process.env["CONTRACT_HAS"] ?? "").split(",").map((one) => one.trim()));
 const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the desk's verbs contract must run here, and cannot: ${why}`);
 
@@ -207,9 +209,9 @@ describe.skipIf(why !== null)(`the desk's leave client on the real routes${why =
           expect(card).toMatchObject({ status: "approved", first_day: "2027-02-01", last_day: "2027-02-03", proposal_first_day: "2027-02-02", proposal_last_day: "2027-02-04" });
           const days = (await stand.rows("leave_days")).filter((d) => String(d["request_id"]) === String(row.id) && d["live"] !== null);
           expect(new Set(days.map((d) => String(d["day"]).slice(0, 10)))).toEqual(new Set(["2027-02-01", "2027-02-02", "2027-02-03"]));
-          // A fresh seen, and a change already waits.
+          // A fresh seen, and a change already waits: the card offers no second (S20), so it is refused as not offered; before S20 it looked again.
           const waits = refusal(await desk.leave.changeAsk(row.id, { first_day: "2027-02-08", last_day: "2027-02-09", first_part: "full", last_part: "full" }, await seen(row.id)));
-          expect([waits.code, waits.wireCode]).toEqual(["LEAVE_MOVED", "LEAVE_MOVED"]);
+          expect([waits.code, waits.wireCode]).toEqual(HAS.has("S20") ? ["LEAVE_NOT_DECIDER", "LEAVE_NOT_DECIDER"] : ["LEAVE_MOVED", "LEAVE_MOVED"]);
         }, 120_000);
 
         it("back-early/ask on leave that has begun", async () => {

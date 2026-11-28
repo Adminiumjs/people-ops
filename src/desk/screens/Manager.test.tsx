@@ -240,4 +240,12 @@ describe("proposalKind", () => {
     expect(proposalKind(p, { first_day: "2026-11-16", last_day: "2026-11-20" }, "2026-11-15")).toBe("change");
     expect(proposalKind({ ...p, last_day: "2026-11-22" }, { first_day: "2026-11-16", last_day: "2026-11-20" }, TODAY)).toBe("change");
   });
+
+  it("reads a give-up by the server's kind (S31 b), else lane A's shape: cancel, or a first day with no last (S23)", () => {
+    const request = { first_day: "2026-12-07", last_day: "2026-12-08" };
+    expect(proposalKind({ cancel: true }, request, TODAY)).toBe("cancel");
+    expect(proposalKind({ first_day: "2026-12-07", last_day: null }, request, TODAY)).toBe("cancel");
+    expect(proposalKind({ kind: "cancel", first_day: "2026-12-07", last_day: "2026-12-08" }, request, TODAY)).toBe("cancel");
+    expect(proposalKind({ kind: "change", first_day: "2026-12-14", last_day: "2026-12-15" }, request, TODAY)).toBe("change");
+  });
 });

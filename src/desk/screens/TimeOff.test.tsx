@@ -57,7 +57,9 @@ describe("E30: the groups and pills", () => {
     expect(pillOf(req({}), TODAY)).toBe("pending");
     expect(pillOf(req({ status: "approved" }), TODAY)).toBe("approved");
     expect(pillOf(req({ status: "approved", first_day: "2026-10-01", last_day: "2026-10-02" }), TODAY)).toBe("taken");
-    expect(pillOf(req({ status: "approved", proposal_first_day: "2026-12-28" }), TODAY)).toBe("change");
+    expect(pillOf(req({ status: "approved", proposal_first_day: "2026-12-28", proposal_last_day: "2026-12-30" }), TODAY)).toBe("change");
+    // S23: a proposal to give it up is a first day with no last.
+    expect(pillOf(req({ status: "approved", proposal_first_day: "2026-12-22" }), TODAY)).toBe("giveUp");
     expect(pillOf(req({ status: "closed" }), TODAY)).toBe("reported");
     expect(pillOf(req({ status: "declined" }), TODAY)).toBe("declined");
   });
@@ -97,7 +99,7 @@ describe("E31: the moves on offer", () => {
   });
 
   it("change the days before approved leave starts; back early once it has (P1b-F11, F14)", () => {
-    expect(movesOf(req({ status: "approved" }), TODAY, "annual")).toEqual(["change"]);
+    expect(movesOf(req({ status: "approved" }), TODAY, "annual")).toEqual(["change", "giveUp"]);
     expect(movesOf(req({ status: "approved", first_day: "2026-11-16", last_day: "2026-11-20" }), TODAY, "annual")).toEqual(["back"]);
     expect(movesOf(req({ status: "approved", first_day: "2026-11-16", last_day: TODAY }), TODAY, "annual")).toEqual([]);
     expect(movesOf(req({ status: "approved", proposal_first_day: "2026-12-28" }), TODAY, "annual")).toEqual([]);
@@ -113,6 +115,24 @@ describe("E31: the moves on offer", () => {
     expect(shown).toContain("Waiting for a decision. Your days stay booked until then.");
     expect(shown).toContain("Change asked");
     expect(shown).toContain("You asked for a change");
+  });
+
+  it("asks to give up approved leave that hasn't started (S23), and waits with the days booked", () => {
+    const types = [{ id: "annual", code: "annual", name: "Annual leave" }];
+    const booked = req({ status: "approved" });
+    expect(words(<RequestRow row={booked} mine={{ requests: [booked], events: [ev("asked"), ev("approved", { as_role: "manager" })], types }} today={TODAY} onMoved={() => {}} open />)).toContain("Ask to cancel");
+    const asked = req({ status: "approved", proposal_first_day: "2026-12-22" });
+    const events = [ev("asked"), ev("approved", { as_role: "manager" }), ev("cancel-asked", { at: "2026-11-12T09:00:00Z" })];
+    expect(movesOf(asked, TODAY, "annual")).toEqual([]);
+    const shown = words(<RequestRow row={asked} mine={{ requests: [asked], events, types }} today={TODAY} onMoved={() => {}} open />);
+    expect(shown).toContain("Cancel asked");
+    expect(shown).toContain("You asked to cancel");
+    expect(shown).toContain("You asked to cancel this. Your days stay booked until it's decided.");
+    expect(shown).not.toContain("Ask to cancel");
+    const kept = req({ status: "approved" });
+    const said = [...events, ev("cancel-declined", { as_role: "manager", at: "2026-11-13T09:00:00Z", data: JSON.stringify({ note: "We need you that week." }) })];
+    expect(storyOf(kept, said, TODAY).map((s) => s.key)).toContain("timeoff.ev.cancelDeclined");
+    expect(wroteOf(kept, said)).toEqual({ who: "manager", words: "We need you that week." });
   });
 
   it("the change's count lets the request's own days go; an engine that doesn't says so (S22 h)", () => {

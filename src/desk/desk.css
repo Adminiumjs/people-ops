@@ -2193,7 +2193,8 @@
   white-space: nowrap;
 }
 .pd-to-pill--pending,
-.pd-to-pill--change {
+.pd-to-pill--change,
+.pd-to-pill--giveUp {
   background: var(--info-soft);
   color: var(--info);
 }
@@ -2301,6 +2302,23 @@
   font-weight: 600;
   line-height: 1.5;
   color: var(--fg-muted);
+}
+.pd-to-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.pd-root .pd-to-reason {
+  inline-size: 100%;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  resize: vertical;
 }
 .pd-to-err {
   margin: 8px 0 0;

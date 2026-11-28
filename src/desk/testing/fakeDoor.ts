@@ -261,6 +261,7 @@ export class FakeDoor implements DeskDoor {
       noticeRead: () => refused(),
       expirySeen: () => refused(),
       away: (from, to) => Promise.resolve(awayFor(this.viewer.id, from, to, this.awayFacts())),
+      covers: () => Promise.resolve([]),
       coverSet: () => refused(),
       coverRemove: () => Promise.resolve(refusal("FORBIDDEN", "The preview writes nothing.")),
       queue: () => (this.state === "offline" ? this.fail() : Promise.resolve(((data) => ({ data, nextCursor: null, badge: String(data.length) }))(this.queueLines()))),

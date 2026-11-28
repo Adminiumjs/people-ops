@@ -3,7 +3,7 @@
  * showed (`seen`), so a request that moved on since is refused, not overwritten.
  */
 import type { DeskDoor, Me } from "../../door.ts";
-import type { BackEarlyAskRefusalCode, CancelRefusalCode, ChangeAskRefusalCode, LeaveAsk, LeaveCard, LeavePart, LeaveQuote, LeaveResult } from "../../leave.ts";
+import type { AskCancelRefusalCode, BackEarlyAskRefusalCode, CancelRefusalCode, ChangeAskRefusalCode, LeaveAsk, LeaveCard, LeavePart, LeaveQuote, LeaveResult } from "../../leave.ts";
 import { dayOf, text, type Row } from "../../wire.ts";
 import { seenOf } from "../home/model.ts";
 
@@ -24,6 +24,9 @@ export async function readMyTimeOff(door: DeskDoor, me: Me): Promise<MyTimeOff> 
 export const typeCodeOf = (row: Row, types: readonly Row[]): string | null => text(types.find((t) => String(t.id) === String(row["leave_type_id"]))?.["code"]);
 
 export const cancelRequest = (door: Pick<DeskDoor, "leave">, row: Row): Promise<LeaveResult<LeaveCard, CancelRefusalCode>> => door.leave.cancel(row.id, seenOf(row));
+
+/** Asks to give up approved leave that hasn't started (S23), with the person's reason if they gave one (S24 a). */
+export const askGiveUp = (door: Pick<DeskDoor, "leave">, row: Row, reason: string): Promise<LeaveResult<LeaveCard, AskCancelRefusalCode>> => door.leave.askCancel(row.id, seenOf(row), reason);
 
 /** The ask the dry-run judges for new days: the same type and person, the new range. */
 export function changeAskOf(row: Row, from: string, to: string, parts: { first: LeavePart; last: LeavePart } = { first: "full", last: "full" }): LeaveAsk {

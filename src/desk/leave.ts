@@ -111,17 +111,20 @@ export interface LeaveCard {
 export type DoorRole = "person" | "manager" | "cover" | "next-up" | "hr";
 
 /**
- * The change waiting on an approved request. `cancel` (S23) is a proposal to
- * give up the whole request, and `reason` (S24 a) what the person said; both
- * are absent on an engine before them.
+ * The change waiting on an approved request. A proposal to give up the whole
+ * request (S23) answers `kind: "cancel"` once S31 b is on the engine; before
+ * it, `cancel: true` with no days. `reason` (S24 a) is what the person said,
+ * and `askedAt` (S31 b) when.
  */
 export interface LeaveProposal {
-  first_day: string;
-  last_day: string;
-  first_part: string;
-  last_part: string;
+  kind?: "change" | "cancel";
+  first_day?: string;
+  last_day?: string | null;
+  first_part?: string;
+  last_part?: string;
   cancel?: boolean;
   reason?: string;
+  askedAt?: string;
 }
 
 /**
@@ -259,6 +262,22 @@ export interface LeaveCover {
   cover_employee_id?: string;
   from_day: string;
   to_day: string;
+}
+
+/**
+ * A cover as the door lists it (`GET …/covers`, S24 c): both people by their
+ * row and name. Account ids come to HR only.
+ */
+export interface LeaveCoverLine {
+  id: string;
+  for_employee_id: string;
+  for_name: string;
+  cover_employee_id: string;
+  cover_name: string;
+  from_day: string;
+  to_day: string;
+  for_user_id?: string;
+  cover_user_id?: string;
 }
 
 // ── refusals ────────────────────────────────────────────────────────────────
@@ -422,6 +441,8 @@ export interface LeaveDoor {
   expirySeen(id: Id): Promise<LeaveResult<LeaveExpirySeen, ExpirySeenRefusalCode>>;
   /** Who is away in a window, as this viewer may be told. */
   away(from: string, to: string): Promise<AwayAnswer>;
+  /** The covers from today on that name this person, or every one for HR (S24 c). */
+  covers(): Promise<LeaveCoverLine[]>;
   coverSet(cover: CoverInput): Promise<LeaveResult<LeaveCover, CoverSetRefusalCode>>;
   coverRemove(id: Id): Promise<LeaveResult<null, CoverRemoveRefusalCode>>;
 
@@ -526,6 +547,9 @@ export function makeLeave(wire: LeaveWire): LeaveDoor {
       return (await wire.get<{ data: AwayAnswer }>(await onTable(`/away?from=${seg(from)}&to=${seg(to)}`))).data;
     },
 
+    async covers() {
+      return (await wire.get<{ data: LeaveCoverLine[] }>(`${await base()}/covers`)).data;
+    },
     coverSet: (cover) => refusable("coverSet", async () => (await wire.send<{ data: LeaveCover }>("POST", `${await base()}/covers`, { ...cover, cover: { employee: cover.cover.employee } })).data),
     coverRemove: (id) =>
       refusable("coverRemove", async () => {

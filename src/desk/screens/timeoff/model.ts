@@ -9,7 +9,7 @@ import type { LeaveLotFigures, LeaveStanding, LeaveYearFigures } from "../../lea
 import type { Day } from "../../time.ts";
 import { dayOf, num, same, text, type Row } from "../../wire.ts";
 
-export type Pill = "pending" | "approved" | "taken" | "cancelled" | "declined" | "withdrawn" | "change" | "reported" | "recorded";
+export type Pill = "pending" | "approved" | "taken" | "cancelled" | "declined" | "withdrawn" | "change" | "giveUp" | "reported" | "recorded";
 
 /** The pill, from the stored state alone (CONTRACT S8). A sick report ended is still "Reported". */
 export function pillOf(row: Row, today: Day): Pill {
@@ -19,7 +19,7 @@ export function pillOf(row: Row, today: Day): Pill {
     case "pending":
       return "pending";
     case "approved":
-      if (text(row["proposal_first_day"]) !== null) return "change";
+      if (text(row["proposal_first_day"]) !== null) return text(row["proposal_last_day"]) === null ? "giveUp" : "change";
       return last < today ? "taken" : "approved";
     case "reported":
     case "closed":
@@ -114,6 +114,9 @@ const EVENT: Readonly<Record<string, DeskKey>> = {
   "change-approved": "timeoff.ev.changeApproved",
   "change-declined": "timeoff.ev.changeDeclined",
   "back-early-asked": "timeoff.ev.backAsked",
+  "cancel-asked": "timeoff.ev.cancelAsked",
+  "cancel-approved": "timeoff.ev.cancelApproved",
+  "cancel-declined": "timeoff.ev.cancelDeclined",
   "back-early-confirmed": "timeoff.ev.backConfirmed",
   "sick-extended": "timeoff.ev.extended",
   "sick-ended": "timeoff.ev.ended",
@@ -121,7 +124,7 @@ const EVENT: Readonly<Record<string, DeskKey>> = {
   "return-confirmed": "timeoff.ev.returned",
 };
 /** Events that name who did them. */
-const BY_SOMEONE = new Set(["approved", "step-approved", "declined", "withdrawn", "change-approved", "change-declined", "back-early-confirmed", "recorded"]);
+const BY_SOMEONE = new Set(["approved", "step-approved", "declined", "withdrawn", "change-approved", "change-declined", "cancel-approved", "cancel-declined", "back-early-confirmed", "recorded"]);
 
 /** The request's story: each stored event, then what is still to come (comp 1549-1557). */
 export function storyOf(row: Row, events: readonly Row[], today: Day): StoryItem[] {
@@ -151,7 +154,7 @@ export function storyOf(row: Row, events: readonly Row[], today: Day): StoryItem
 
 /** What the decider wrote when they declined or withdrew: the event's own words, if any. */
 export function wroteOf(row: Row, events: readonly Row[]): { who: Who; words: string } | null {
-  const event = [...events].reverse().find((e) => same(e["request_id"], row.id) && (e["kind"] === "declined" || e["kind"] === "withdrawn" || e["kind"] === "change-declined"));
+  const event = [...events].reverse().find((e) => same(e["request_id"], row.id) && ["declined", "withdrawn", "change-declined", "cancel-declined"].includes(String(e["kind"])));
   if (event === undefined) return null;
   const data = dataOf(event);
   const words = text(data?.["note"]) ?? text(data?.["reason"]);
@@ -160,7 +163,15 @@ export function wroteOf(row: Row, events: readonly Row[]): { who: Who; words: st
 
 // ── what the person may do ──────────────────────────────────────────────────
 
-export type Move = "cancel" | "change" | "back";
+export type Move = "cancel" | "change" | "back" | "giveUp";
+
+/** What waits on an approved request: a change of days, back early, or giving it up (S23: a first day and no last). */
+export function waitingOf(row: Row): "change" | "back" | "giveUp" | null {
+  const from = text(row["proposal_first_day"]);
+  if (row["status"] !== "approved" || from === null) return null;
+  if (text(row["proposal_last_day"]) === null) return "giveUp";
+  return from === dayOf(row["first_day"]) ? "back" : "change";
+}
 
 /**
  * The moves on offer, from the stored state as the verbs judge it: `cancel`
@@ -175,7 +186,8 @@ export function movesOf(row: Row, today: Day, typeCode: string | null): Move[] {
   if (status !== "approved" || text(row["proposal_first_day"]) !== null) return [];
   const first = dayOf(row["first_day"]) ?? "";
   const last = dayOf(row["last_day"]) ?? "";
-  if (first > today) return ["change"];
+  // Not started: change the days, or ask to give it up (S23); the person never withdraws it.
+  if (first > today) return ["change", "giveUp"];
   if (first <= today && last > today) return ["back"];
   return [];
 }

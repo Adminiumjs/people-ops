@@ -299,8 +299,8 @@ function Head({ card, types, today }: { card: LeaveDoorCard; types: readonly Row
             {kind === "cancel"
               ? t("mgr.d.cancelBody", { name, from: range(card.first_day, card.last_day) })
               : kind === "back"
-                ? t("mgr.d.backBody", { name, day: fmt.dayNear(proposal.last_day) })
-                : t("mgr.d.changeBody", { name, from: range(card.first_day, card.last_day), to: range(proposal.first_day, proposal.last_day) })}
+                ? t("mgr.d.backBody", { name, day: fmt.dayNear(proposal.last_day ?? "") })
+                : t("mgr.d.changeBody", { name, from: range(card.first_day, card.last_day), to: range(proposal.first_day ?? null, proposal.last_day ?? null) })}
           </span>
         </div>
       )}

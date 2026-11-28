@@ -84,7 +84,7 @@ export function decideCard(door: DeskDoor, card: LeaveDoorCard, to: Decision, no
   const seen = seenOfCard(card);
   const kind = moveKindOf(card, today);
   if (kind === "decide") return door.leave.decide(card.id, to, note, seen);
-  if (kind === "back" && to === "approved") return door.leave.backEarlyConfirm(card.id, card.proposal!.last_day, note, seen);
+  if (kind === "back" && to === "approved") return door.leave.backEarlyConfirm(card.id, card.proposal!.last_day ?? card.last_day ?? "", note, seen);
   return door.leave.changeDecide(card.id, to, note, seen);
 }
 
@@ -165,9 +165,11 @@ export interface CoverFacts {
 }
 
 export async function readCovers(door: DeskDoor, meId: Id, today: Day): Promise<CoverFacts> {
-  const [covers, people] = await Promise.all([door.rows("covers").catch(() => [] as Row[]), door.rows("employees")]);
+  // The door's list names each cover (S24 c); the stored rows are the fallback on an engine before it.
+  const [listed, people] = await Promise.all([door.leave.covers().catch(() => null), door.rows("employees")]);
   const userId = door.who().id;
-  const mine = covers.filter((c) => userId !== null && c["for_user_id"] === userId && (text(c["to_day"]) ?? "") >= today).sort((a, b) => ((text(a["from_day"]) ?? "") < (text(b["from_day"]) ?? "") ? -1 : 1));
+  const covers: Row[] = listed !== null ? listed.filter((c) => same(c.for_employee_id, meId)).map((c) => ({ ...c })) : (await door.rows("covers").catch(() => [] as Row[])).filter((c) => userId !== null && c["for_user_id"] === userId);
+  const mine = covers.filter((c) => (text(c["to_day"]) ?? "") >= today).sort((a, b) => ((text(a["from_day"]) ?? "") < (text(b["from_day"]) ?? "") ? -1 : 1));
   const pickable = people.filter((p) => !same(p.id, meId) && !same(p["manager_id"], meId)).sort((a, b) => ((text(a["name"]) ?? "") < (text(b["name"]) ?? "") ? -1 : 1));
   return { mine, people: pickable, everyone: people };
 }

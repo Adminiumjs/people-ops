@@ -226,6 +226,15 @@ describe("away", () => {
   });
 });
 
+describe("covers", () => {
+  it("lists the covers by row and name (S24 c)", async () => {
+    const { wire, leave } = setup();
+    const line = { id: "3", for_employee_id: "7", for_name: "Mia", cover_employee_id: "9", cover_name: "Carl", from_day: "2026-11-17", to_day: "2026-11-27" };
+    wire.answer("GET", `${LEAVE}/covers`, { data: { data: [line] } });
+    await expect(leave.covers()).resolves.toEqual([line]);
+  });
+});
+
 describe("the manager's reads", () => {
   it("reads the queue, and the next page by its cursor", async () => {
     const { wire, leave } = setup();
