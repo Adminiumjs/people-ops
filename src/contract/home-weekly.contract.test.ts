@@ -99,9 +99,9 @@ describe.skipIf(why !== null)(`the weekly team note on the desk${why === null ? 
         expect(done).not.toBeNull();
         expect(await readWeekly(mia, co.mia.employeeId, ZONE)).toEqual([]);
         // Asked again, it is still the first time; nobody else may mark it.
-        // (MySQL keeps whole seconds: its first answer carries the milliseconds the column then drops.)
+        // (MySQL keeps whole seconds, rounded: its first answer carries the milliseconds the column then rounds away.)
         const again = await markWeeklyRead(mia, note!);
-        expect(Math.floor((again?.at ?? 0) / 1000)).toBe(Math.floor(done!.at / 1000));
+        expect(Math.abs((again?.at ?? 0) - done!.at)).toBeLessThan(1000);
         expect(await markWeeklyRead(alice, note!)).toBeNull();
       });
     });
