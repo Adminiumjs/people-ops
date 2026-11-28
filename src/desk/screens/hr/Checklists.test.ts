@@ -44,7 +44,7 @@ describe("templates (D27)", () => {
 
   it("sends a new task last, and only what an edit changed", () => {
     const joining = templateOf(templates, tasks, "joining");
-    expect(templateValues(joining, { ...formOf(joining, null), title: " Lunch ", group: NEW_GROUP, newGroup: "Week 2", offset: 3, who: "" })).toEqual({ title: "Lunch", group_name: "Week 2", assignee_role: null, offset_days: 3, visible_offset_days: null, position: 3 });
+    expect(templateValues(joining, { ...formOf(joining, null), title: " Lunch ", group: NEW_GROUP, newGroup: "Week 2", offset: 3, who: "" })).toEqual({ title: "Lunch", group_name: "Week 2", assignee_role: null, offset_days: 3, visible_offset_days: 0, position: 3 });
     const sign = joining.tasks[0]!;
     expect(changedValues(joining, formOf(joining, sign))).toEqual({});
     expect(changedValues(joining, { ...formOf(joining, sign), who: "manager" })).toEqual({ assignee_role: "manager" });

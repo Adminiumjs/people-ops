@@ -110,37 +110,48 @@ describe.skipIf(why !== null)(`HR's checklists on the real routes${why === null 
         if (out !== null && !out.ok) expect(out.refusal.status).toBe(403);
       });
 
-      // S25 (1): no rule seeds a joining list on either door yet (progress-d, 2026-11-28). A pin that turns red once it does.
-      it.fails("gives a person invited through the door their joining checklist (S25)", async () => {
+      // S25 (1): lane D's rule makes a joiner's list when their employment is made (S28's copy gives it the tasks).
+      it("gives a person who joins their joining checklist, made by the app's rule (S25)", async () => {
         const lists = (await stand.rows("checklists")).filter((l) => String(l["employee_id"]) === co.sue.employeeId && l["kind"] === "joining");
         expect(lists.length).toBe(1);
+        // HR is not offered a second one for her.
+        expect((await readRunning(hana)).canStart.map((e) => String(e["id"]))).not.toContain(co.sue.employeeId);
       });
 
-      describe("a joining list for Sue, from the template", () => {
+      describe("a joining list HR starts by hand for Neo, from the template", () => {
         let list: RunningList;
-        const sueRow = async () => (await stand.rows("employees")).find((e) => String(e["id"]) === co.sue.employeeId)!;
+        // Neo was brought in as already working (no rule makes his list), and is given one by hand, dated 7 Dec.
+        let neo = "";
+        const sueRow = async () => (await stand.rows("employees")).find((e) => String(e["id"]) === neo)!;
+        beforeAll(async () => {
+          const position = (await stand.rows("positions"))[0]!;
+          const sheffield = (await stand.rows("locations")).find((l) => l["name"] === "Sheffield")!;
+          const row = await stand.create("employees", { name: "Neo Real", position_id: position["id"], location_id: sheffield["id"], listed: true });
+          await stand.create("employment", { employee_id: row["id"], start_date: "2026-11-02", status: "active" });
+          neo = String(row["id"]);
+        });
 
         it("starts it in one write, each role turned into a person once (D28)", async () => {
           const read = await readRunning(hana);
-          expect(read.canStart.map((e) => String(e["id"]))).toContain(co.sue.employeeId);
-          // Sue starts on 7 Dec 2026, with Bob as her buddy; she has no manager, so "Their manager" is nobody yet.
+          expect(read.canStart.map((e) => String(e["id"]))).toContain(neo);
+          // Dated 7 Dec 2026, with Bob as his buddy; he has no manager, so "Their manager" is nobody yet.
           const made = await startList(hana, read.joining, { kind: "joining", employee: (await sueRow()) as DeskRow, anchor: "2026-12-07", buddyId: co.bob.employeeId, hrId: hanaRow.id as Id });
           expect(made.ok).toBe(true);
           const after = await readRunning(hana);
-          list = after.running.find((l) => String(l.employeeId) === co.sue.employeeId)!;
+          list = after.running.find((l) => String(l.employeeId) === neo)!;
           expect([list.done, list.total, list.anchor]).toEqual([0, 8, "2026-12-07"]);
-          expect(after.canStart.map((e) => String(e["id"]))).not.toContain(co.sue.employeeId);
+          expect(after.canStart.map((e) => String(e["id"]))).not.toContain(neo);
           const rows = await tasksOf(list.id);
           // The first task is the new person's own now (edited above), 14 days before: 23 Nov, shown from then.
           const own = rows.find((t) => Number(t["position"]) === 0)!;
-          expect([String(own["assignee_id"]), day(own["due_on"]), day(own["visible_from"]), String(own["employee_id"])]).toEqual([co.sue.employeeId, "2026-11-23", "2026-11-23", co.sue.employeeId]);
+          expect([String(own["assignee_id"]), day(own["due_on"]), day(own["visible_from"]), String(own["employee_id"])]).toEqual([neo, "2026-11-23", "2026-11-23", neo]);
           // Every due day is the server's, from the list's day and the task's offset.
           for (const t of rows) expect(offsetTo("2026-12-07", day(t["due_on"]))).toBe(Number(t["offset_days"]));
           // Each role turned into a person once: hers, the buddy's, HR's; "their manager" is nobody, since Sue has none yet.
           const roles = new Map(read.joining.tasks.map((task) => [task.position, task.who]));
           for (const t of rows.filter((r) => Number(r["position"]) !== 0)) {
             const who = roles.get(Number(t["position"]));
-            const want = who === "self" ? co.sue.employeeId : who === "buddy" ? co.bob.employeeId : who === "hr" ? String(hanaRow.id) : null;
+            const want = who === "self" ? neo : who === "buddy" ? co.bob.employeeId : who === "hr" ? String(hanaRow.id) : null;
             expect(t["assignee_id"] === null ? null : String(t["assignee_id"])).toBe(want);
           }
           expect(rows.filter((t) => t["assignee_id"] === null).length).toBe(read.joining.tasks.filter((task) => task.who === "manager" && task.position !== 0).length);

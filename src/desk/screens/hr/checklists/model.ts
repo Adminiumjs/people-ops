@@ -121,7 +121,8 @@ export function templateValues(template: Template, form: TaskForm): Record<strin
     group_name: groupOf(form),
     assignee_role: form.who === "" ? null : form.who,
     offset_days: form.offset,
-    visible_offset_days: shown === null ? null : Math.min(shown, form.offset),
+    // Never empty (S28): with none of its own, a task is shown from day one, or from its due day if earlier.
+    visible_offset_days: Math.min(shown ?? 0, form.offset),
     position,
   };
 }
@@ -146,7 +147,7 @@ export interface CopyFor {
   hrId: Id | null;
 }
 
-const assigneeOf = (who: WhoKey | null, people: CopyFor): Id | null => {
+export const assigneeOf = (who: WhoKey | null, people: CopyFor): Id | null => {
   if (who === "self") return people.employeeId;
   if (who === "manager") return people.managerId;
   if (who === "buddy") return people.buddyId;

@@ -4,9 +4,9 @@
  */
 import type { DeskDoor } from "../../../door.ts";
 import type { HrResult } from "../../../hr/door.ts";
-import { same, type Id, type Row } from "../../../wire.ts";
+import { num, same, type Id, type Row } from "../../../wire.ts";
 import { hrOf } from "../people/reads.ts";
-import { changedValues, copiedTasks, listsOf, startable, templateOf, templateValues, type CopyFor, type ListKind, type Lists, type RunningList, type RunningTask, type TaskForm, type Template } from "./model.ts";
+import { assigneeOf, changedValues, copiedTasks, listsOf, startable, templateOf, templateValues, type CopyFor, type ListKind, type Lists, type RunningList, type RunningTask, type TaskForm, type Template } from "./model.ts";
 
 export interface TemplatesRead {
   joining: Template;
@@ -70,14 +70,29 @@ export interface StartAsk {
   hrId: Id | null;
 }
 
-/** A list started from the kind's template: the list and every task in one write. */
+/**
+ * A list started from the kind's template. The engine copies the template's
+ * tasks with the list, in one write (S28 `fromTemplate`); who does each is the
+ * template's role, made a person here and saved on each copied task after it.
+ * A kind with no template row yet is copied by hand, in the same one write.
+ */
 export async function startList(door: DeskDoor, template: Template, ask: StartAsk): Promise<HrResult<Row>> {
+  const hr = hrOf(door);
   const people: CopyFor = { employeeId: ask.employee.id, managerId: (ask.employee["manager_id"] as Id | null | undefined) ?? null, buddyId: ask.buddyId, hrId: ask.hrId };
-  return hrOf(door).create(
-    "checklists",
-    { employee_id: ask.employee.id, kind: ask.kind, anchor_date: ask.anchor, buddy_id: ask.buddyId, ...(template.id === null ? {} : { template_id: template.id }) },
-    { checklist_tasks: copiedTasks(template, people) },
-  );
+  const values = { employee_id: ask.employee.id, kind: ask.kind, anchor_date: ask.anchor, buddy_id: ask.buddyId };
+  if (template.id === null) return hr.create("checklists", values, { checklist_tasks: copiedTasks(template, people) });
+  const made = await hr.create("checklists", { ...values, template_id: template.id });
+  if (!made.ok) return made;
+  const copied = await door.rows("checklist_tasks", { where: { column: "checklist_id", op: "eq", value: made.value.id } });
+  for (const task of template.tasks) {
+    const row = copied.find((one) => num(one["position"]) === task.position);
+    if (row === undefined) continue;
+    const change: Record<string, unknown> = {};
+    const who = assigneeOf(task.who, people);
+    if (who !== null) change["assignee_id"] = who;
+    if (Object.keys(change).length > 0) await hr.save("checklist_tasks", row.id, change);
+  }
+  return made;
 }
 
 /** A task ticked or unticked. A tick made by someone else since is refused, never overwritten. */
