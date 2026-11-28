@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SetupFacts } from "../../hr/door.ts";
 import type { HrPerson } from "./people/model.ts";
-import { batchesOf, checkPasses, currentOf, doneCount, doneOf, goLiveOk, missingFor, placeProblems, placeRow, slipPeople, statesOf, toInvite, type StartFacts, type StepKey } from "./start/model.ts";
+import { batchesOf, checkPasses, currentOf, doneCount, doneOf, fromAllowance, goLiveOk, goLiveShown, missingFor, placeProblems, placeRow, slipPeople, statesOf, toInvite, type StartFacts } from "./start/model.ts";
 
 const gap = (count: number) => ({ count, people: Array.from({ length: Math.min(count, 50) }, (_, i) => ({ id: String(i), name: `P${String(i)}` })) });
 const setup = (more: Partial<SetupFacts> = {}): SetupFacts => ({
@@ -37,12 +37,11 @@ const person = (id: string, more: Partial<HrPerson> = {}): HrPerson => ({
   access: { row: id, state: "none", signInName: null, linkLive: false, linkExpiresAt: null, mayIssue: false, why: "NO_ACCOUNT" },
   ...more,
 });
-const facts = (s: SetupFacts, more: Partial<StartFacts> = {}): StartFacts => ({ setup: s, company: null, holidays: {}, opening: null, real: [], ...more });
-const none = new Set<StepKey>();
+const facts = (s: SetupFacts, more: Partial<StartFacts> = {}): StartFacts => ({ setup: s, company: null, goLive: null, holidays: {}, opening: null, real: [], ...more });
 
 describe("Get started", () => {
   it("is nothing done on a new install, with You next and the rest waiting (D36)", () => {
-    const done = doneOf(facts(setup()), none);
+    const done = doneOf(facts(setup()));
     expect(doneCount(done)).toBe(0);
     const states = statesOf(done);
     expect(states.you).toBe("next");
@@ -56,22 +55,24 @@ describe("Get started", () => {
   it("judges each step by the server's facts, never by a tap (P2b-F9)", () => {
     const place = { id: "1", name: "Sheffield", zone: "Europe/London", policyGroup: "g1", years: [{ year: 2026, confirmed: true }, { year: 2027, confirmed: false }] };
     const s = setup({ people: 12, sample: 10, places: [place], policyGroups: [{ id: "g1", preset: "england-wales", policies: 2, defaultUnconfirmed: false }], patterns: 3 });
-    const done = doneOf(facts(s, { company: "Kiln & Co", real: [person("a", { access: { row: "a", state: "active", signInName: null, linkLive: false, linkExpiresAt: null, mayIssue: true } })] }), none);
+    const done = doneOf(facts(s, { company: "Kiln & Co", real: [person("a", { access: { row: "a", state: "active", signInName: null, linkLive: false, linkExpiresAt: null, mayIssue: true } })] }));
     expect(done).toEqual({ you: true, places: true, hol: true, week: true, rules: true, people: true, bal: false, check: true, invite: true });
     // 8 of 9: balances not brought over yet (the check passes on its own facts).
     expect(doneCount(done)).toBe(8);
     expect(statesOf(done).bal).toBe("next");
-    // "Start from the allowance" counts for this page only.
-    expect(doneOf(facts(s, { company: "Kiln" }), new Set<StepKey>(["bal"])).bal).toBe(true);
+    // "Start from the allowance" is the go-live day saved on settings, read back from there (Found 27).
+    expect(doneOf(facts(s, { company: "Kiln", goLive: "2026-12-01" })).bal).toBe(true);
+    expect(fromAllowance(facts(s, { goLive: "2026-12-01" }))).toBe(true);
+    expect(fromAllowance(facts(s, { goLive: "2026-12-01", opening: { goLive: "2026-12-01", applied: 2 } }))).toBe(false);
     // An opening run applied is the server's own record of it.
-    expect(doneOf(facts(s, { opening: { goLive: "2026-12-01", applied: 2 } }), none).bal).toBe(true);
+    expect(doneOf(facts(s, { opening: { goLive: "2026-12-01", applied: 2 } })).bal).toBe(true);
     // A blank company name, an unconfirmed year, a US figure not confirmed, a place with no rules: each holds its step.
-    expect(doneOf(facts(s, { company: "  " }), none).you).toBe(false);
-    expect(doneOf(facts({ ...s, places: [{ ...place, years: [{ year: 2026, confirmed: false }] }] }), none).hol).toBe(false);
-    expect(doneOf(facts({ ...s, policyGroups: [{ id: "g1", preset: "us", policies: 2, defaultUnconfirmed: true }] }), none).rules).toBe(false);
-    expect(doneOf(facts({ ...s, places: [{ ...place, policyGroup: null }] }), none).rules).toBe(false);
+    expect(doneOf(facts(s, { company: "  " })).you).toBe(false);
+    expect(doneOf(facts({ ...s, places: [{ ...place, years: [{ year: 2026, confirmed: false }] }] })).hol).toBe(false);
+    expect(doneOf(facts({ ...s, policyGroups: [{ id: "g1", preset: "us", policies: 2, defaultUnconfirmed: true }] })).rules).toBe(false);
+    expect(doneOf(facts({ ...s, places: [{ ...place, policyGroup: null }] })).rules).toBe(false);
     // Only the sample's people: People isn't done.
-    expect(doneOf(facts({ ...s, people: 10 }), none).people).toBe(false);
+    expect(doneOf(facts({ ...s, people: 10 })).people).toBe(false);
   });
 
   it("passes the check with one person at the top and nothing else missing (D37)", () => {
@@ -96,6 +97,11 @@ describe("Get started", () => {
 
   it("takes a go-live day of today or later", () => {
     expect(goLiveOk("2026-11-17", "2026-11-17")).toBe(true);
+    // The field opens on the saved day, else the opening run's, else today.
+    const s0 = setup();
+    expect(goLiveShown(facts(s0, { goLive: "2026-12-07", opening: { goLive: "2026-12-01", applied: 1 } }), "2026-11-17")).toBe("2026-12-07");
+    expect(goLiveShown(facts(s0, { opening: { goLive: "2026-12-01", applied: 1 } }), "2026-11-17")).toBe("2026-12-01");
+    expect(goLiveShown(facts(s0), "2026-11-17")).toBe("2026-11-17");
     expect(goLiveOk("2026-11-16", "2026-11-17")).toBe(false);
     expect(goLiveOk("", "2026-11-17")).toBe(false);
   });

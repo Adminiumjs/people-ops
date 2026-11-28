@@ -27,6 +27,7 @@ import { Banner, Btn, Btns, Card, Empty, Field, P, Page, Row, Rows, Table } from
 import { CantReach } from "../Status.tsx";
 import { agreedFrom, applied, balancesFrom, guessColumns, parseCsv, refused, toApply, type Agreed, type AgreedTarget, type Balance, type BalanceTarget, type OpeningLine, type RowProblem } from "./importing/opening.ts";
 import { applyOpening, previewOpening, undoOpening, type OpeningRead } from "./importing/reads.ts";
+import { readGoLive, saveGoLive } from "./start/reads.ts";
 import { useHr } from "./store.ts";
 
 const BALANCE_TARGETS = ["person", "left"] as const satisfies readonly BalanceTarget[];
@@ -105,10 +106,10 @@ export function OpeningSteps({ steps, step, onStep }: { steps: ReactNode; step: 
   const { door } = useEnv();
   const today = dayIn(door.now(), useZone());
   const ids = { balances: useId(), agreed: useId() };
-  const facts = useRead(async (d) => ({ employees: await d.rows("employees"), types: await d.rows("leave_types") }), []);
+  const facts = useRead(async (d) => ({ employees: await d.rows("employees"), types: await d.rows("leave_types"), saved: await readGoLive(d) }), []);
   const { busy, run } = useRun();
-  // The go-live day Get started asked for (step 7), else today.
-  const [goLive, setGoLive] = useState(() => useHr.getState().goLive ?? today);
+  // The go-live day HR types here; until then the one Get started saved (step 7, `settings.go_live`), else today.
+  const [typed, setGoLive] = useState<string | null>(() => useHr.getState().goLive);
   const [balanceFile, setBalanceFile] = useState<File | null>(null);
   const [balanceCols, setBalanceCols] = useState<Record<BalanceTarget, string | null>>({ person: null, left: null });
   const [agreedFile, setAgreedFile] = useState<File | null>(null);
@@ -121,7 +122,8 @@ export function OpeningSteps({ steps, step, onStep }: { steps: ReactNode; step: 
 
   if (facts.state === "loading") return <Page wide main={<Skeleton height={360} />} />;
   if (facts.state === "failed") return <CantReach onRetry={facts.reload} />;
-  const { employees, types } = facts.value;
+  const { employees, types, saved } = facts.value;
+  const goLive = typed ?? saved.day ?? today;
   const goLiveBad = !/^\d{4}-\d{2}-\d{2}$/.test(goLive) || goLive < today;
   const balances: { balances: Balance[]; problems: RowProblem[] } = balanceFile === null || balanceCols.person === null || balanceCols.left === null ? { balances: [], problems: [] } : balancesFrom(balanceFile.rows, balanceFile.headers, balanceCols, employees);
   const agreed: { agreed: Agreed[]; problems: RowProblem[] } = agreedFile === null || agreedCols.person === null || agreedCols.first === null || agreedCols.last === null ? { agreed: [], problems: [] } : agreedFrom(agreedFile.rows, agreedFile.headers, agreedCols, employees, types);
@@ -152,6 +154,11 @@ export function OpeningSteps({ steps, step, onStep }: { steps: ReactNode; step: 
       const out = await applyOpening(d, preview.read.runId, toApply(preview.read.lines), (done, of) => (setProgress({ done, of }), say(t("close.progress", { done, of }))));
       if (!out.ok) return setRefusedWhy(out.refusal.message);
       setFinished(out.value.applied);
+      // The day the import brought balances over from is the company's go-live day (Found 27).
+      if (out.value.applied > 0 && saved.row !== null) {
+        const kept = await saveGoLive(d, saved.row, goLive);
+        if (kept !== null && kept.ok) useHr.setState({ goLive });
+      }
       if (out.value.failed.length > 0) setRefusedWhy(out.value.failed.map((f) => f.message).filter((m) => m !== "").join(" ") || t("opening.refused", {}, out.value.failed.length));
       toast(t("opening.finished"));
       const again = await d.hr?.runs.read(preview.read.runId);

@@ -7,7 +7,8 @@
  * panel does the step's work where it is small (the company's name, a place,
  * confirming a year, the go-live day, invites) and opens the screen that does
  * it otherwise (Work patterns, Leave rules, Add a person, Import). The go-live
- * day is asked here (step 7) and carried to Import's step 2.
+ * day is asked here (step 7) and saved on settings (`settings.go_live`), where
+ * Import's step 2 reads it.
  *
  * The countries are Q11's (P2b-F8): England and Wales, Germany with its state,
  * the US, and any other country with a blank policy. The invite warning names
@@ -36,7 +37,9 @@ import {
   GAPS,
   gapBlocks,
   GERMAN_STATES,
+  fromAllowance,
   goLiveOk,
+  goLiveShown,
   missingFor,
   placeProblems,
   slipPeople,
@@ -52,7 +55,7 @@ import {
   type StepKey,
   type StepState,
 } from "./start/model.ts";
-import { addPlace, confirmYear, inviteByMail, inviteBySlip, nameOfRow, readStart, saveCompany, type StartRead } from "./start/reads.ts";
+import { addPlace, confirmYear, inviteByMail, inviteBySlip, nameOfRow, readStart, saveCompany, saveGoLive, type StartRead } from "./start/reads.ts";
 
 const ICON: Record<StepKey, string> = { you: "user-round", places: "map-pin", hol: "calendar-days", week: "calendar-clock", rules: "scale", people: "users", bal: "archive-restore", check: "shield-check", invite: "send" };
 const CHIP: Record<StepState, [DeskKey, Tone]> = { done: ["start.c.done", "pos"], next: ["start.c.next", "accent"], waiting: ["start.c.waiting", "neutral"], open: ["start.c.open", "neutral"] };
@@ -80,9 +83,7 @@ export function GetStarted() {
 function StartBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   const t = useDeskT();
   const [picked, setPicked] = useState<StepKey | null>(null);
-  // "Start from the allowance" writes nothing, so it lasts for this page only.
-  const allowance = useHr((s) => s.allowance);
-  const done = doneOf(r.facts, allowance ? new Set<StepKey>(["bal"]) : new Set<StepKey>());
+  const done = doneOf(r.facts);
   const states = statesOf(done);
   const n = doneCount(done);
   useEffect(() => useHr.setState({ startDone: n }), [n]);
@@ -93,11 +94,6 @@ function StartBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
     setPicked(k);
     document.getElementById("pd-st-panel")?.focus();
   };
-  const skip = () => {
-    useHr.setState({ allowance: true });
-    setPicked(null);
-    say(t("start.bal.allowanceSaid"));
-  };
   return (
     <Page
       desktopOnly
@@ -107,7 +103,7 @@ function StartBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
             {STEPS.map((k, i) => {
               const st = states[k];
               const [chip, tone] = CHIP[st];
-              const fromAllowance = k === "bal" && allowance && (r.facts.opening?.applied ?? 0) === 0;
+              const skipped = k === "bal" && st === "done" && fromAllowance(r.facts);
               return (
                 <Row
                   key={k}
@@ -115,7 +111,7 @@ function StartBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
                   iconTone={st === "done" ? "pos" : st === "next" ? "accent" : "neutral"}
                   title={`${String(i + 1)}. ${name(k)}`}
                   meta={st === "done" ? t(`start.m.${k}` as DeskKey) : `${t(`start.m.${k}` as DeskKey)} · ${t(`start.b.${k}` as DeskKey)}`}
-                  chips={<Pill tone={tone}>{fromAllowance ? t("start.c.skipped") : t(chip)}</Pill>}
+                  chips={<Pill tone={tone}>{skipped ? t("start.c.skipped") : t(chip)}</Pill>}
                   btn={st === "done" ? t("start.review") : t("start.start")}
                   onBtn={() => open(k)}
                 />
@@ -134,7 +130,7 @@ function StartBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
             </Card>
           ) : (
             <Card key={cur} title={`${String(STEPS.indexOf(cur) + 1)}. ${name(cur)}`} sub={done[cur] ? t("start.c.done") : t(`start.b.${cur}` as DeskKey)} icon={ICON[cur]}>
-              <Panel step={cur} r={r} onChanged={onChanged} onSkip={skip} />
+              <Panel step={cur} r={r} onChanged={onChanged} onSkipped={() => setPicked(null)} />
             </Card>
           )}
         </div>
@@ -143,7 +139,7 @@ function StartBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   );
 }
 
-function Panel({ step, r, onChanged, onSkip }: { step: StepKey; r: StartRead; onChanged: () => void; onSkip: () => void }) {
+function Panel({ step, r, onChanged, onSkipped }: { step: StepKey; r: StartRead; onChanged: () => void; onSkipped: () => void }) {
   switch (step) {
     case "you":
       return <YouPanel r={r} onChanged={onChanged} />;
@@ -158,7 +154,7 @@ function Panel({ step, r, onChanged, onSkip }: { step: StepKey; r: StartRead; on
     case "people":
       return <PeoplePanel r={r} />;
     case "bal":
-      return <BalancesPanel r={r} onSkip={onSkip} />;
+      return <BalancesPanel r={r} onChanged={onChanged} onSkipped={onSkipped} />;
     case "check":
       return <CheckPanel r={r} onChanged={onChanged} />;
     case "invite":
@@ -372,22 +368,34 @@ function PeoplePanel({ r }: { r: StartRead }) {
   );
 }
 
-function BalancesPanel({ r, onSkip }: { r: StartRead; onSkip: () => void }) {
+function BalancesPanel({ r, onChanged, onSkipped }: { r: StartRead; onChanged: () => void; onSkipped: () => void }) {
   const t = useDeskT();
   const fmt = useFmt();
   const { door } = useEnv();
+  const { busy, run } = useRun();
   const today = dayIn(door.now(), useZone());
-  const held = useHr((s) => s.goLive);
-  const [day, setDay] = useState(held ?? r.facts.opening?.goLive ?? today);
+  const [day, setDay] = useState(() => goLiveShown(r.facts, today));
   const [tried, setTried] = useState(false);
   const bad = !goLiveOk(day, today);
   const brought = r.facts.opening;
-  const bring = () => {
+  // The day is saved first, whichever way HR goes on: Import's step 2 reads it from settings.
+  const keep = (then: () => void) => {
     setTried(true);
-    if (bad) return document.getElementById("pd-st-live")?.focus();
-    useHr.setState({ goLive: day, importStep: 2 });
-    go("import");
+    if (bad || r.settings === null) return document.getElementById("pd-st-live")?.focus();
+    void run(async (d) => {
+      const out = await saveGoLive(d, r.settings!, day);
+      if (out !== null && !out.ok) return toast(out.refusal.message, "danger");
+      useHr.setState({ goLive: day });
+      then();
+    });
   };
+  const bring = () => keep(() => (useHr.setState({ importStep: 2 }), go("import")));
+  const allowance = () =>
+    keep(() => {
+      say(t("start.bal.allowanceSaid"));
+      onSkipped();
+      onChanged();
+    });
   return (
     <>
       {brought !== null && brought.applied > 0 && (
@@ -395,14 +403,19 @@ function BalancesPanel({ r, onSkip }: { r: StartRead; onSkip: () => void }) {
           {t("start.bal.brought", { day: brought.goLive === null ? "—" : fmt.day(brought.goLive) }, brought.applied)}
         </Banner>
       )}
+      {fromAllowance(r.facts) && (
+        <Banner tone="pos" icon="circle-check" role="status">
+          {t("start.bal.fromDay", { day: fmt.day(r.facts.goLive!) })}
+        </Banner>
+      )}
       <P>{t("start.bal.body")}</P>
-      <Field id="pd-st-live" type="date" label={t("start.bal.goLive")} req dir="ltr" hint={t("start.bal.goLiveHint")} value={day} onChange={(v) => (setDay(v), useHr.setState({ goLive: v }))} error={tried && bad ? t("start.bal.goLiveErr") : undefined} />
+      <Field id="pd-st-live" type="date" label={t("start.bal.goLive")} req dir="ltr" hint={t("start.bal.goLiveHint")} value={day} onChange={setDay} error={tried && bad ? t("start.bal.goLiveErr") : undefined} />
       <Btns>
-        <Btn icon="archive-restore" onClick={bring}>
+        <Btn icon="archive-restore" busy={busy} onClick={bring}>
           {t("start.bal.bring")}
         </Btn>
         {(brought?.applied ?? 0) === 0 && (
-          <Btn kind="pri" onClick={onSkip}>
+          <Btn kind="pri" busy={busy} onClick={allowance}>
             {t("start.bal.allowance")}
           </Btn>
         )}

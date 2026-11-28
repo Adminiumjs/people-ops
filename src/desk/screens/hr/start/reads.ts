@@ -52,7 +52,23 @@ export async function readStart(door: DeskDoor): Promise<HrResult<StartRead>> {
   }
   const row = settings[0] ?? null;
   const real = read.people.filter((p) => p.access?.state !== "sample");
-  return { ok: true, value: { facts: { setup: setup.value, company: text(row?.["company_name"]), holidays, opening, real }, settings: row, people: read.people, groups } };
+  return { ok: true, value: { facts: { setup: setup.value, company: text(row?.["company_name"]), goLive: dayOf(row?.["go_live"]), holidays, opening, real }, settings: row, people: read.people, groups } };
+}
+
+/**
+ * Step 7: the go-live day, on the one settings row (Found 27), so it lasts
+ * across sessions and Import's step 2 opens on it. Nothing sent when it is
+ * the day already saved.
+ */
+export async function saveGoLive(door: DeskDoor, row: Row, day: string): Promise<HrResult<Row> | null> {
+  if (dayOf(row["go_live"]) === day) return null;
+  return hrOf(door).save("settings", row.id, { go_live: day }, { go_live: row["go_live"] ?? null });
+}
+
+/** The go-live day saved on settings, for Import's step 2 (null when none is). */
+export async function readGoLive(door: DeskDoor): Promise<{ row: Row | null; day: string | null }> {
+  const row = (await door.rows("settings", { limit: 1 }))[0] ?? null;
+  return { row, day: dayOf(row?.["go_live"]) };
 }
 
 /** Step 1: the company's name, on the one settings row. Nothing sent when nothing changed. */

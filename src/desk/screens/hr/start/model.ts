@@ -2,8 +2,9 @@
  * Get started (comp D36, D37, D39; P2b-F8, F9), as pure answers. Every step is
  * judged from what the server holds: the setup read's gaps, places, years and
  * rules (A10), the settings row, the people and their accounts, and the
- * opening run. Nothing passes because HR tapped it, except "Start from the
- * allowance", which writes nothing and so lasts for this page only.
+ * opening run. Nothing passes because HR tapped it: "Start from the
+ * allowance" saves the go-live day on settings (`settings.go_live`), and the
+ * step reads it back from there.
  */
 import type { SetupFacts, SetupGap } from "../../../hr/door.ts";
 import type { HrPerson } from "../people/model.ts";
@@ -32,6 +33,8 @@ export interface StartFacts {
   company: string | null;
   /** Each place's public holidays on its calendar, by `<place>:<year>`. */
   holidays: Record<string, number>;
+  /** The go-live day on settings (`settings.go_live`): the day the company starts keeping its leave here. */
+  goLive: string | null;
   /** The opening run HR applied, if any: its go-live day and how many people it brought over. */
   opening: { goLive: string | null; applied: number } | null;
   /** Real people (not the sample's) at work or joining, with where their account stands. */
@@ -46,8 +49,12 @@ export const checkPasses = (gaps: SetupFacts["gaps"]): boolean => gaps.noPattern
 /** People still to invite: real, on the books, with no account yet. */
 export const toInvite = (real: readonly HrPerson[]): HrPerson[] => real.filter((p) => p.access?.state === "none" && p.status !== "left" && p.status !== "leaving");
 
-/** Whether each step is done, as the server's facts say. `skipped` holds "Start from the allowance" for this page. */
-export function doneOf(f: StartFacts, skipped: ReadonlySet<StepKey>): Record<StepKey, boolean> {
+/**
+ * Whether each step is done, as the server's facts say. Balances is done once
+ * an opening run brought someone over, or once a go-live day is saved: with
+ * nothing brought over, everyone starts from their allowance on that day.
+ */
+export function doneOf(f: StartFacts): Record<StepKey, boolean> {
   const s = f.setup;
   const realPeople = s.people - s.sample;
   return {
@@ -57,7 +64,7 @@ export function doneOf(f: StartFacts, skipped: ReadonlySet<StepKey>): Record<Ste
     week: s.patterns > 0 && s.gaps.noPattern.count === 0,
     rules: s.policyGroups.length > 0 && s.policyGroups.every((g) => g.policies > 0 && !g.defaultUnconfirmed) && s.places.every((p) => p.policyGroup !== null),
     people: realPeople > 0,
-    bal: (f.opening?.applied ?? 0) > 0 || skipped.has("bal"),
+    bal: (f.opening?.applied ?? 0) > 0 || f.goLive !== null,
     check: realPeople > 0 && checkPasses(s.gaps),
     invite: realPeople > 0 && toInvite(f.real).length === 0,
   };
@@ -134,6 +141,12 @@ export function placeRow(form: PlaceForm): Record<string, unknown> {
 }
 
 // ── the go-live day (step 7) ────────────────────────────────────────────────
+
+/** Balances done with nothing brought over: everyone starts from their allowance on the go-live day. */
+export const fromAllowance = (f: StartFacts): boolean => f.goLive !== null && (f.opening?.applied ?? 0) === 0;
+
+/** The day the go-live field opens on: the one saved, else the opening run's, else today. */
+export const goLiveShown = (f: StartFacts, today: string): string => f.goLive ?? f.opening?.goLive ?? today;
 
 /** Today or later: the opening run refuses a day already gone where a person is. */
 export const goLiveOk = (day: string, today: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= today;

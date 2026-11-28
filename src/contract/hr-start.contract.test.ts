@@ -15,8 +15,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
 import { applyOpening, previewOpening } from "../desk/screens/hr/importing/reads.ts";
-import { checkPasses, doneOf, statesOf, toInvite, type StepKey } from "../desk/screens/hr/start/model.ts";
-import { addPlace, confirmYear, inviteByMail, inviteBySlip, readOpening, readSetupFacts, readStart, saveCompany } from "../desk/screens/hr/start/reads.ts";
+import { checkPasses, doneOf, fromAllowance, statesOf, toInvite } from "../desk/screens/hr/start/model.ts";
+import { addPlace, confirmYear, inviteByMail, inviteBySlip, readOpening, readSetupFacts, readGoLive, readStart, saveCompany, saveGoLive } from "../desk/screens/hr/start/reads.ts";
 import { makeCompany, type Company } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
 import { ENGINES, missing, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
@@ -27,7 +27,6 @@ if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new 
 
 const DB = "lane_f_start";
 const TODAY = "2026-11-17";
-const none = new Set<StepKey>();
 
 describe.skipIf(why !== null)(`get started, on the real routes${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {
@@ -72,7 +71,7 @@ describe.skipIf(why !== null)(`get started, on the real routes${why === null ? "
         expect(toInvite(r.facts.real)).toEqual([]);
         // The sample's calendar is in: its public holidays are counted per place and year.
         expect(r.facts.holidays[`${sheffield.id}:2026`]).toBeGreaterThan(0);
-        const done = doneOf(r.facts, none);
+        const done = doneOf(r.facts);
         // The sample names no company: step 1 is open until HR does.
         expect([done.you, done.places, done.people, done.invite, done.bal]).toEqual([(r.facts.company ?? "") !== "", true, true, true, false]);
         // Balances not brought over: the check waits for them.
@@ -95,7 +94,7 @@ describe.skipIf(why !== null)(`get started, on the real routes${why === null ? "
         expect(out.value["company_name"]).toBe("Kiln & Co");
         const after = await read();
         expect(after.facts.company).toBe("Kiln & Co");
-        expect(doneOf(after.facts, none).you).toBe(true);
+        expect(doneOf(after.facts).you).toBe(true);
         expect(await saveCompany(hana, after.settings!, "Kiln & Co")).toBeNull();
       });
 
@@ -110,7 +109,7 @@ describe.skipIf(why !== null)(`get started, on the real routes${why === null ? "
         const leeds = r.facts.setup.places.find((p) => p.name === "Leeds")!;
         expect(leeds.years).toEqual([{ year: 2026, confirmed: false }, { year: 2027, confirmed: false }]);
         expect(r.facts.holidays[`${leeds.id}:2026`] ?? 0).toBe(0);
-        const done = doneOf(r.facts, none);
+        const done = doneOf(r.facts);
         expect(done.hol).toBe(false);
         // Leipzig has no rules chosen: the rules step waits for it.
         expect(r.facts.setup.places.find((p) => p.name === "Leipzig")!.policyGroup).toBeNull();
@@ -181,6 +180,26 @@ describe.skipIf(why !== null)(`get started, on the real routes${why === null ? "
         expect(after.some((p) => p.access?.state === "sample")).toBe(false);
       });
 
+      it("keeps the go-live day on settings: Start from the allowance lasts across sessions, Import reads it (step 7, Found 27)", async () => {
+        const before = await read();
+        expect([before.facts.goLive, doneOf(before.facts).bal]).toEqual([null, false]);
+        const saved = await saveGoLive(hana, before.settings!, "2026-12-01");
+        if (saved === null || !saved.ok) throw new Error(JSON.stringify(saved));
+        // The same day again sends nothing.
+        expect(await saveGoLive(hana, saved.value, "2026-12-01")).toBeNull();
+        // A new session reads it back from the server: the step is done from the allowance.
+        const again = await read();
+        expect(again.facts.goLive).toBe("2026-12-01");
+        expect([doneOf(again.facts).bal, fromAllowance(again.facts)]).toEqual([true, true]);
+        expect(await readGoLive(hana)).toMatchObject({ day: "2026-12-01" });
+        expect((await stand.rows("settings"))[0]?.["go_live"]).toMatch(/^2026-12-01/);
+        // Only HR writes it: an employee's save is refused and nothing moves.
+        const alice = (await deskOf(co.alice.caller)).desk;
+        const refused = await alice.hr?.save("settings", saved.value.id, { go_live: "2027-01-04" }, { go_live: saved.value["go_live"] ?? null });
+        expect(refused === undefined || !refused.ok).toBe(true);
+        expect(String((await stand.rows("settings"))[0]?.["go_live"])).toMatch(/^2026-12-01/);
+      });
+
       it("brings a balance over from the go-live day it asked for, and the step reads it back from the run (step 7)", async () => {
         expect(await readOpening(hana)).toBeNull();
         const goLive = "2026-12-01";
@@ -191,7 +210,9 @@ describe.skipIf(why !== null)(`get started, on the real routes${why === null ? "
         if (!applied.ok) throw new Error(JSON.stringify(applied.refusal));
         expect(await readOpening(hana)).toEqual({ goLive, applied: 1 });
         const r = await read();
-        expect(doneOf(r.facts, none).bal).toBe(true);
+        expect(doneOf(r.facts).bal).toBe(true);
+        // Brought over: the step no longer reads as from the allowance.
+        expect(fromAllowance(r.facts)).toBe(false);
         const run = (await stand.rows("period_runs")).find((x: Row) => String(x["id"]) === out.value.runId)!;
         expect(Number(run["year"])).toBe(2026);
       });
