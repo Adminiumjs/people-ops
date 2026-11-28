@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import { ABOUT_RECORDS, DOCUMENTS_LINK, EMAIL_EN, emailTemplates, emailWords, layoutOf, MINE_LINK, NOT_ONE_REQUEST, QUEUE_LINK, REQUEST_LINK, TO_THE_PERSON } from "./emails.ts";
 import { LOCALES } from "./labels.ts";
 import { KINDS, templateKey } from "./outbox.ts";
-import { RECORD_ADDRESSES, RULE_MAILS } from "./rule-mails.ts";
+import { EMAIL_AR, EMAIL_CS, EMAIL_DA, EMAIL_DE, EMAIL_FR, EMAIL_ZH_CN, EMAIL_ZH_TW } from "./email-words.ts";
+import { RECORD_ADDRESSES, RULE_MAILS, ruleMailWords } from "./rule-mails.ts";
 
 type Template = { key: string; vars: string[]; name: Record<string, string>; locales: Record<string, { subject: string; preheader: string; blocks: { block: string; id: string; data: Record<string, unknown> }[]; footer: string }> };
 const all = emailTemplates() as Template[];
@@ -171,5 +172,31 @@ describe("the confidential holders' expiry notice (M16, S39)", () => {
       expect(layout.subject, tag).toContain("{{expiring.first}}");
       expect(layout.blocks.find((b) => b.block === "email.button")?.data["url"], tag).toBe(DOCUMENTS_LINK);
     }
+  });
+});
+
+/** Every string of a language's words beside English's, by its path. */
+function pairs(en: unknown, other: unknown, path = ""): [string, string, unknown][] {
+  if (typeof en === "string") return [[path, en, other]];
+  return Object.entries(en as Record<string, unknown>).flatMap(([key, value]) => pairs(value, (other as Record<string, unknown> | undefined)?.[key], `${path}.${key}`));
+}
+const marks = (text: string) => [...new Set(text.match(/\{[A-Z]+\}/g) ?? [])].sort();
+
+describe("the e-mails' words (T09)", () => {
+  const NOTICES = { "de-DE": EMAIL_DE, "fr-FR": EMAIL_FR, "da-DK": EMAIL_DA, "cs-CZ": EMAIL_CS, "ar-EG": EMAIL_AR, "zh-CN": EMAIL_ZH_CN, "zh-TW": EMAIL_ZH_TW };
+  const RULES = ruleMailWords();
+
+  it.each(Object.keys(NOTICES))("has every string in %s, with English's marks", (tag) => {
+    for (const [en, other] of [[EMAIL_EN, NOTICES[tag as keyof typeof NOTICES]], [RULES["en-US"], RULES[tag as keyof typeof RULES]]] as const) {
+      for (const [path, english, words] of pairs(en, other)) {
+        expect(typeof words === "string" && words.trim() !== "", `${tag}${path}`).toBe(true);
+        expect(marks(words as string), `${tag}${path}`).toEqual(marks(english));
+      }
+    }
+  });
+
+  it("says Sie in German, never du", () => {
+    const german = JSON.stringify([EMAIL_DE, RULES["de-DE"]]);
+    expect(german.match(/\b(du|dich|dir|dein\w*|Du|Dich|Dir|Dein\w*)\b/g) ?? []).toEqual([]);
   });
 });
