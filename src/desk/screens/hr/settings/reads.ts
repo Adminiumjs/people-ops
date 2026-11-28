@@ -17,4 +17,4 @@ export async function saveSettings(door: DeskDoor, row: Row, before: SettingsFor
 }
 
 /** What this app records (A3, D39): the engine's statement, worked out when asked, in HR's language. */
-export const readStatement = (door: DeskDoor, locale: string) => hrOf(door).recordsStatement(locale);
+export const readStatement = async (door: DeskDoor, locale: string) => hrOf(door).recordsStatement(locale);

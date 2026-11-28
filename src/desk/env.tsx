@@ -83,6 +83,19 @@ export function retrySession(door: DeskDoor): Promise<void> {
 export type Read<T> = { state: "loading" } | { state: "failed" } | { state: "ready"; value: T };
 
 /**
+ * A read's answer as a promise, whatever the read does: one that throws before
+ * it returns a promise (a desk with no HR door, say) is a failed read, drawn
+ * as "can't reach", never a page error.
+ */
+export function attempt<T>(read: (door: DeskDoor) => Promise<T>, door: DeskDoor): Promise<T> {
+  try {
+    return Promise.resolve(read(door));
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+  }
+}
+
+/**
  * A screen's own read through the door: loading, ready, or failed (the screen
  * shows <CantReach />, never a guess). `reload` reads again, and an older answer
  * arriving late is dropped.
@@ -96,7 +109,7 @@ export function useRead<T>(read: (door: DeskDoor) => Promise<T>, deps: Dependenc
   const reload = useCallback(() => {
     turn.current += 1;
     const mine = turn.current;
-    reader.current(door).then(
+    attempt(reader.current, door).then(
       (value) => mine === turn.current && setState({ state: "ready", value }),
       () => mine === turn.current && setState({ state: "failed" }),
     );

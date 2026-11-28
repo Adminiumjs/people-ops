@@ -71,3 +71,17 @@ describe("the session", () => {
     expect(session()).toEqual({ kind: "ready", me });
   });
 });
+
+describe("a screen's read", () => {
+  it("fails, and never throws, when the read throws before it answers (T09: Settings on a desk with no HR door)", async () => {
+    const { attempt } = await import("./env.tsx");
+    const { readStatement } = await import("./screens/hr/settings/reads.ts");
+    const noHr = {} as DeskDoor;
+    await expect(attempt(() => { throw new Error("This desk has no HR door."); }, noHr)).rejects.toThrow("no HR door");
+    // Settings' statement read answers a rejected promise, which `useRead` draws as can't reach.
+    const answer = readStatement(noHr, "de-DE");
+    expect(answer).toBeInstanceOf(Promise);
+    await expect(answer).rejects.toThrow("no HR door");
+    await expect(attempt(() => Promise.resolve(3), noHr)).resolves.toBe(3);
+  });
+});
