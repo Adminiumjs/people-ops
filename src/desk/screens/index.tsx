@@ -25,6 +25,7 @@ import { MeScreen } from "./Me.tsx";
 import { TimeOff } from "./TimeOff.tsx";
 import { Approvals, ApprovalsSub } from "./manager/Approvals.tsx";
 import { Decide } from "./manager/Decide.tsx";
+import { Team } from "./manager/Team.tsx";
 
 export interface TopLineFacts {
   t: DeskT;
@@ -87,7 +88,7 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   approvals: { render: () => <Approvals />, sub: () => <ApprovalsSub /> },
   decide: { render: () => <Decide />, back: "approvals" },
   contested: { render: () => null },
-  team: { render: () => null },
+  team: { render: () => <Team />, sub: ({ t }) => t("mgr.t.title") },
   cover: { render: () => null },
   me: { render: () => <MeScreen />, sub: ({ me }) => <Latin>{text(me.employee["name"]) ?? ""}</Latin> },
   first: { render: () => <FirstWeeks />, sub: dateAndPlace },
