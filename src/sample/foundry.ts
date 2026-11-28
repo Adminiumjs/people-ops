@@ -92,7 +92,12 @@ const LANGUAGE: Record<string, string> = { england: "en-US", germany: "de-DE" };
 export const TO_STATE: Readonly<Record<string, string>> = {
   asked: "pending", approved: "approved", declined: "declined", cancelled: "cancelled", withdrawn: "withdrawn", reported: "reported", recorded: "recorded",
   "change-asked": "approved", "cancel-asked": "approved", "cancel-approved": "cancelled", "cancel-declined": "approved",
+  // HR's runs (S33): a leaver's request after the last day is closed, a change asked past it is closed on an approved row,
+  // and leave agreed before go-live is brought over approved.
+  "leaving-closed": "closed", "leaving-change-closed": "approved", "brought-over": "approved",
 };
+/** The events whose `to_state` is the row's own: a leaving cuts a request to the last day and keeps its state, and its undo puts back the state it had. */
+export const AS_IT_WAS: readonly string[] = ["leaving-ended", "leaving-undone"];
 
 function eventData(e: Doc): Row | null {
   const { at: _at, kind: _kind, by: _by, askedBy, ...rest } = e;

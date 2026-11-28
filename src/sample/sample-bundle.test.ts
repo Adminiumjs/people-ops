@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { sampleText } from "../../scripts/write-sample.ts";
 import { buildManifest } from "../manifest/build.ts";
 import { TABLES } from "../manifest/tables/index.ts";
-import { londonToUtc, sampleBundle, storedStatus, TO_STATE, WORLD } from "./foundry.ts";
+import { AS_IT_WAS, londonToUtc, sampleBundle, storedStatus, TO_STATE, WORLD } from "./foundry.ts";
 
 const bundle = sampleBundle();
 const rowsOf = (ref: string) => bundle.tables.find((t) => t.ref === ref)!.rows;
@@ -80,6 +80,29 @@ describe("Foundry, as the generator wrote it", () => {
     expect(TO_STATE).toMatchObject({ "change-asked": "approved", "cancel-asked": "approved", "cancel-approved": "cancelled", "cancel-declined": "approved" });
     const events = (sampleBundle().tables.find((t) => t.ref === "request_events")?.rows ?? []) as Record<string, unknown>[];
     expect(events.filter((e) => e["to_state"] === null || e["to_state"] === undefined).map((e) => e["kind"])).toEqual([]);
+  });
+
+  it("names the events of HR's leaver and opening runs, and which keep the row's own state (S33)", () => {
+    expect(TO_STATE).toMatchObject({ "leaving-closed": "closed", "leaving-change-closed": "approved", "brought-over": "approved" });
+    expect(AS_IT_WAS).toEqual(["leaving-ended", "leaving-undone"]);
+    for (const kind of AS_IT_WAS) expect(TO_STATE[kind], kind).toBeUndefined();
+  });
+
+  it("keeps every word the leave runs store in a column wide enough for it (S33)", () => {
+    // Closure days and the days a leaving or a go-live releases; a closure's loan and what was taken before go-live.
+    const stored: Record<string, string[]> = {
+      "leave_days.kind": ["leave", "holiday", "closure"],
+      "leave_days.state": ["closed", "opening"],
+      "leave_entries.kind": ["advance", "opening"],
+      "request_events.kind": [...Object.keys(TO_STATE), ...AS_IT_WAS],
+      "request_events.to_state": Object.values(TO_STATE),
+    };
+    for (const [name, words] of Object.entries(stored)) {
+      const [ref, col] = name.split(".") as [string, string];
+      const column = TABLES.find((t) => t.ref === ref)!.columns.find((c) => c.ref === col)!;
+      expect([column.type, column.enum], name).toEqual(["text", undefined]);
+      for (const word of words) expect(word.length, `${name} ${word}`).toBeLessThanOrEqual(column.maxLength!);
+    }
   });
 
   it("keeps the HR step as a step, and a change as a proposal on an approved row", () => {
