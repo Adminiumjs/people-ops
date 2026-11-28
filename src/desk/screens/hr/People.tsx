@@ -251,6 +251,8 @@ function SignInSheet({ person, onClose, onChanged }: { person: HrPerson; onClose
               </Btn>
             </Btns>
           </>
+        ) : access?.state === "sample" ? (
+          <p className="pd-x-p pd-x-p--muted">{t("people.why.sample")}</p>
         ) : access === null || access.state === "none" ? (
           <>
             {why !== null && access?.why !== "NO_ACCOUNT" && <p className="pd-x-p pd-x-p--muted">{t(why)}</p>}

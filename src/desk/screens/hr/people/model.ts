@@ -106,7 +106,7 @@ export function orgTree(people: readonly HrPerson[]): { person: HrPerson; depth:
 export const STATUS_KEY: Record<Status, DeskKey> = { joining: "people.status.joining", active: "people.status.active", leaving: "people.status.leaving", left: "people.status.left" };
 export const STATUS_TONE: Record<Status, "info" | "warn" | "neutral"> = { joining: "info", active: "neutral", leaving: "warn", left: "neutral" };
 
-export const ACCESS_KEY: Record<AccessState, DeskKey> = { none: "people.access.none", invited: "people.access.invited", active: "people.access.active", suspended: "people.access.suspended" };
+export const ACCESS_KEY: Record<AccessState, DeskKey> = { none: "people.access.none", invited: "people.access.invited", active: "people.access.active", suspended: "people.access.suspended", sample: "people.access.sample" };
 
 /** The server's reason a sign-in link can't be issued, in words. An unknown one is shown as the general sentence. */
 export function whyKey(why: string | undefined): DeskKey | null {
@@ -141,6 +141,8 @@ export function inviteReasonKey(reason: string | undefined): DeskKey {
       return "people.refused.nameInvalid";
     case "ROW_NOT_FOUND":
       return "people.refused.notFound";
+    case "SAMPLE_PERSON":
+      return "people.why.sample";
     default:
       return "people.refused.other";
   }
@@ -151,6 +153,8 @@ export function actReasonKey(reason: string | null): DeskKey {
   switch (reason) {
     case "NO_ACCOUNT":
       return "people.why.noAccount";
+    case "SAMPLE_PERSON":
+      return "people.why.sample";
     case "ACCOUNT_STOPPED":
       return "people.why.suspended";
     default:

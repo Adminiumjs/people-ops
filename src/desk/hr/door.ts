@@ -19,8 +19,8 @@ import { isApiError, type Id, type Row } from "../wire.ts";
 
 // ── the people door ─────────────────────────────────────────────────────────
 
-/** Where a person's account stands, as the door reads it. `none`: no account yet. */
-export type AccessState = "none" | "invited" | "active" | "suspended";
+/** Where a person's account stands, as the door reads it. `none`: no account yet. `sample`: a sample person, whom the door never invites, links or stops (S27 a). */
+export type AccessState = "none" | "invited" | "active" | "suspended" | "sample";
 
 export interface PersonAccess {
   /** The `employees` row's key. */

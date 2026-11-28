@@ -74,9 +74,9 @@ describe.skipIf(why !== null)(`HR's people screens on the real routes${why === n
           expect(people.find((p) => p.id === co.sue.employeeId)!.status).toBe("joining");
           // Another HR person: HR can't hand them a link; whoever manages roles can.
           expect(people.find((p) => p.id === co.hazel.employeeId)!.access).toMatchObject({ state: "active", mayIssue: false, why: "PEOPLE_ASK_ROLES_MANAGER" });
-          // The sample's people have no account the door counts.
+          // The sample's people read as sample, never "no account" (S27 a): the sheet offers nothing.
           const maya = people.find((p) => p.name === "Maya Torres")!;
-          expect(maya.access?.state).toBe("none");
+          expect(maya.access?.state).toBe("sample");
         });
 
         it("refuses the people door to an employee and a manager", async () => {
@@ -154,7 +154,8 @@ describe.skipIf(why !== null)(`HR's people screens on the real routes${why === n
         });
 
         // The screen never sends it (`missingOf`). Postgres and MySQL refuse it; SQLite stores "" (progress-f, Found 1).
-        (engine === "sqlite" ? it.fails : it)("refuses a person with no start date, and writes nothing", async () => {
+        // S27 c: SQLite refuses a blank date as Postgres and MySQL do.
+        it("refuses a person with no start date, and writes nothing", async () => {
           const before = (await stand.rows("employees")).length;
           const out = await addPerson(hana, form({ first: "No", last: "Start", email: `nostart.${engine}@foundry-staff.dev`, start: "" }), org, TODAY);
           expect(out).toMatchObject({ ok: false, stage: "create", code: "VALIDATION_FAILED" });
@@ -205,11 +206,14 @@ describe.skipIf(why !== null)(`HR's people screens on the real routes${why === n
 
         it("refuses a link to a sample person and to someone with no account", async () => {
           const maya = (await readPeople(hana)).people.find((p) => p.name === "Maya Torres")!;
-          // A sample person holds a sample account, which the door never hands a link to, nor invites again.
+          // A sample person is never handed a link, invited or stopped (S27 a), each refused by name.
           const link = await newLink(hana, maya, "mail");
           expect(link.ok).toBe(false);
-          if (!link.ok) expect(link.refusal).toMatchObject({ status: 403, reason: "PEOPLE_ASK_ROLES_MANAGER" });
-          expect(await invitePerson(hana, maya, null)).toMatchObject({ outcome: "refused", reason: "HAS_ACCOUNT" });
+          if (!link.ok) expect(link.refusal).toMatchObject({ status: 409, reason: "SAMPLE_PERSON" });
+          expect(await invitePerson(hana, maya, null)).toMatchObject({ outcome: "refused", reason: "SAMPLE_PERSON" });
+          const stop = await suspend(hana, maya);
+          expect(stop.ok).toBe(false);
+          if (!stop.ok) expect(stop.refusal.reason).toBe("SAMPLE_PERSON");
           // Someone added by HR who has no account yet is told so.
           const out = await addPerson(hana, form({ first: "Una", last: "Linked", noMailbox: true, signInName: `taken.${engine}` }), org, TODAY);
           const taken = await addPerson(hana, form({ first: "Una", last: "Other", noMailbox: true, signInName: `taken.${engine}` }), org, TODAY);

@@ -38,12 +38,12 @@ describe("the close's preview (D48)", () => {
 
 describe("the notices log (D50)", () => {
   const people = [row(1, { name: "Ana" }), row(2, { name: "Ben" }), row(3, { name: "Cy" }), row(4, { name: "Di" })];
-  const n = (id: number, more: Record<string, unknown>) => row(id, { employee_id: id, source_year: 2026, kind: "yearly", at_risk: 1000, sent_at: null, seen_at: null, relay_accepted_at: null, outbox_id: null, ...more });
-  it("reads each notice's state from its stamps and its mail", () => {
+  const n = (id: number, more: Record<string, unknown>) => row(id, { employee_id: id, source_year: 2026, kind: "yearly", at_risk: 1000, sent_at: null, seen_at: null, outbox_id: null, ...more });
+  it("reads each notice's state from its stamps and its mail row", () => {
     const out = noticesFrom(
-      [n(1, { sent_at: "2026-09-01T10:00:00Z", relay_accepted_at: "2026-09-01T10:00:01Z", seen_at: "2026-09-02T08:00:00Z" }), n(2, { sent_at: "2026-09-01T10:00:00Z", relay_accepted_at: "2026-09-01T10:00:01Z" }), n(3, { sent_at: "2026-09-01T10:00:00Z" }), n(4, {}), n(5, { source_year: 2025 })],
+      [n(1, { sent_at: "2026-09-01T10:00:00Z", seen_at: "2026-09-02T08:00:00Z" }), n(2, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 8 }), n(3, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 9 }), n(4, {}), n(5, { source_year: 2025 })],
       people,
-      [],
+      [row(8, { status: "sent", relay_accepted_at: "2026-09-01T10:00:01Z" }), row(9, { status: "failed", relay_accepted_at: null })],
       2026,
     );
     expect(out.map((x) => [x.name, x.state])).toEqual([
@@ -54,11 +54,12 @@ describe("the notices log (D50)", () => {
     ]);
   });
 
-  it("takes the relay's stamp from the notice's mail row (S29), so a notice without its own copy is sent, not failed", () => {
-    const out = noticesFrom([n(1, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 7 }), n(2, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 8 })], people, [row(7, { status: "failed", relay_accepted_at: "2026-09-01T10:00:02Z" }), row(8, { status: "failed", relay_accepted_at: null })], 2026);
+  it("takes the relay's stamp from the notice's mail row (S29), and reads a notice with no mail row as sent", () => {
+    const out = noticesFrom([n(1, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 7 }), n(2, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 8 }), n(3, { sent_at: "2026-09-01T10:00:00Z" })], people, [row(7, { status: "failed", relay_accepted_at: "2026-09-01T10:00:02Z" }), row(8, { status: "failed", relay_accepted_at: null })], 2026);
     expect(out.map((x) => [x.name, x.state])).toEqual([
       ["Ben", "failed"],
       ["Ana", "sent"],
+      ["Cy", "sent"],
     ]);
   });
 

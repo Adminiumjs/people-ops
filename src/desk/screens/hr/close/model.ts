@@ -129,18 +129,17 @@ export interface NoticeView {
   kind: "yearly" | "fresh";
 }
 
-/** A notice's state from its own stamps and its mail's: seen, sent, failed (the mail bounced), or due (not sent). */
+/** A notice's state from its own stamps and its mail row's: seen, sent, failed (its mail failed), or due (not sent). */
 export function noticesFrom(notices: readonly Row[], people: readonly Row[], outbox: readonly Row[], year: number): NoticeView[] {
   return notices
     .filter((n) => num(n["source_year"]) === year && (n["kind"] === "yearly" || n["kind"] === "fresh"))
     .map((n) => {
       const mail = outbox.find((o) => same(o.id, n["outbox_id"]));
       const sent = n["sent_at"] !== null && n["sent_at"] !== undefined;
-      // The relay's stamp is the mail row's (S29); a notice's own copy counts while the column is still there.
-      const stamped = (value: unknown) => value !== null && value !== undefined;
-      const accepted = stamped(mail?.["relay_accepted_at"]) || stamped(n["relay_accepted_at"]);
-      // Sent, and no mail server ever took it: its mail failed, or there is no mail to show it went (S13, D10).
-      const failed = sent && !accepted && (mail === undefined || String(mail["status"] ?? "") === "failed");
+      // The relay's stamp is the mail row's (S29). Failed is what the mail row says: it failed, and no relay took it.
+      // A notice with no mail row to read says nothing either way, so it reads as sent: the gate still does not count it (D10).
+      const accepted = mail?.["relay_accepted_at"] !== null && mail?.["relay_accepted_at"] !== undefined;
+      const failed = sent && mail !== undefined && !accepted && String(mail["status"] ?? "") === "failed";
       const state: NoticeState = n["seen_at"] !== null && n["seen_at"] !== undefined ? "seen" : failed ? "failed" : sent ? "sent" : "due";
       return {
         id: String(n.id),

@@ -49,6 +49,8 @@ describe.skipIf(why !== null)(`HR's checklists on the real routes${why === null 
         expect(read.joining.tasks.length).toBe(8);
         expect(read.joining.groups).toEqual(["Before day 1", "Day 1", "Week 1", "Month 1"]);
         expect(read.leaving.tasks.length).toBe(6);
+        // Lane D's 7260233 (Found 8): every sample template task says who does it, by role.
+        expect([...read.joining.tasks, ...read.leaving.tasks].every((task) => task.who !== null)).toBe(true);
         const running = await readRunning(hana);
         const noa = running.running.find((l) => l.name.startsWith("Noa"))!;
         expect([noa.done, noa.total, noa.kind]).toEqual([3, 8, "joining"]);
@@ -80,8 +82,8 @@ describe.skipIf(why !== null)(`HR's checklists on the real routes${why === null 
         expect((await readTemplates(hana)).joining.tasks.length).toBe(8);
       });
 
-      // A required text column stores "" on every engine today (progress-f, Found 7): only the sheet refuses a task with no name.
-      it.fails("refuses a template task with no name on the server too", async () => {
+      // S30, lane D's 6e05abb: the manifest's not-blank check refuses a task with no name on every engine.
+      it("refuses a template task with no name on the server too", async () => {
         const joining = (await readTemplates(hana)).joining;
         const nameless = await saveTemplateTask(hana, joining, { ...formOf(joining, null), title: "   ", group: "Week 1" }, "Joining");
         if (nameless?.ok === true) await removeTemplateTask(hana, nameless.value.id);
@@ -134,8 +136,14 @@ describe.skipIf(why !== null)(`HR's checklists on the real routes${why === null 
           expect([String(own["assignee_id"]), day(own["due_on"]), day(own["visible_from"]), String(own["employee_id"])]).toEqual([co.sue.employeeId, "2026-11-23", "2026-11-23", co.sue.employeeId]);
           // Every due day is the server's, from the list's day and the task's offset.
           for (const t of rows) expect(offsetTo("2026-12-07", day(t["due_on"]))).toBe(Number(t["offset_days"]));
-          // The sample's template names no role on the other tasks: nobody is assigned until HR picks someone.
-          expect(rows.filter((t) => t["assignee_id"] === null).length).toBe(7);
+          // Each role turned into a person once: hers, the buddy's, HR's; "their manager" is nobody, since Sue has none yet.
+          const roles = new Map(read.joining.tasks.map((task) => [task.position, task.who]));
+          for (const t of rows.filter((r) => Number(r["position"]) !== 0)) {
+            const who = roles.get(Number(t["position"]));
+            const want = who === "self" ? co.sue.employeeId : who === "buddy" ? co.bob.employeeId : who === "hr" ? String(hanaRow.id) : null;
+            expect(t["assignee_id"] === null ? null : String(t["assignee_id"])).toBe(want);
+          }
+          expect(rows.filter((t) => t["assignee_id"] === null).length).toBe(read.joining.tasks.filter((task) => task.who === "manager" && task.position !== 0).length);
         });
 
         it("changes one task's date through its offset, and who does it", async () => {
