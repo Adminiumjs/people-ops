@@ -24,6 +24,7 @@ export type DeskNavEntry = SurfaceNavEntry<string> & {
 };
 
 const FROM_DAY_ONE: readonly DeskRole[] = ["employee", "manager", "hr"];
+const DECIDERS: readonly DeskRole[] = ["manager", "hr"];
 const JOINERS_TOO: readonly DeskRole[] = ["starter", "employee", "manager", "hr"];
 
 export const DESK_NAV = [
@@ -33,7 +34,11 @@ export const DESK_NAV = [
   { id: "sent", path: "time-off/sent", view: "sent", side: "staff", icon: "send", labelKey: "request.sent.title", opens: FROM_DAY_ONE, lights: "timeoff" },
   { id: "calendar", path: "calendar", view: "calendar", side: "staff", icon: "calendar-days", labelKey: "shell.nav.calendar", opens: FROM_DAY_ONE },
   { id: "people", path: "people", view: "people", side: "staff", icon: "users", labelKey: "shell.nav.people", opens: FROM_DAY_ONE },
-  { id: "approvals", path: "approvals", view: "approvals", side: "staff", icon: "list-checks", labelKey: "shell.nav.approvals", opens: ["manager", "hr"] },
+  { id: "approvals", path: "approvals", view: "approvals", side: "staff", icon: "inbox", labelKey: "shell.nav.approvals", opens: DECIDERS },
+  { id: "decide", path: "approvals/request", view: "decide", side: "staff", icon: "inbox", labelKey: "mgr.decide.title", opens: DECIDERS, lights: "approvals" },
+  { id: "contested", path: "approvals/contested", view: "contested", side: "staff", icon: "columns-3", labelKey: "mgr.con.title", opens: DECIDERS, lights: "approvals" },
+  { id: "team", path: "team", view: "team", side: "staff", icon: "users", labelKey: "mgr.nav.team", opens: DECIDERS },
+  { id: "cover", path: "cover", view: "cover", side: "staff", icon: "user-check", labelKey: "mgr.nav.cover", opens: DECIDERS },
   { id: "me", path: "me", view: "me", side: "staff", icon: "user-round", labelKey: "shell.nav.me", opens: JOINERS_TOO },
   { id: "first", path: "first-weeks", view: "first", side: "staff", icon: "list-checks", labelKey: "shell.nav.first", opens: JOINERS_TOO },
   { id: "docs", path: "documents", view: "docs", side: "staff", icon: "folder-open", labelKey: "shell.nav.docs", opens: JOINERS_TOO },
@@ -73,12 +78,13 @@ const SIDEBARS: Record<NavKind, readonly NavGroup[]> = {
   employee: [{ labelKey: "shell.nav.menu", views: MINE }],
   manager: [
     { labelKey: "shell.group.me", views: MINE },
-    { labelKey: "shell.group.team", views: ["approvals"] },
+    { labelKey: "shell.group.team", views: ["approvals", "team", "cover"] },
   ],
+  // HR's Approvals sit under People ops; My team is drawn only for HR who also manage (comp 784-786).
   hr: [
     { labelKey: "shell.group.me", views: MINE },
-    { labelKey: "shell.group.team", views: ["approvals"] },
-    { labelKey: "shell.group.ops", views: [] },
+    { labelKey: "shell.group.team", views: ["team", "cover"] },
+    { labelKey: "shell.group.ops", views: ["approvals"] },
     { labelKey: "shell.group.setup", views: [] },
   ],
 };
@@ -88,7 +94,11 @@ const entryOf = (view: string) => DESK_NAV.find((entry) => entry.view === view);
 /** The phone's bottom bar. */
 export const barFor = (roles: readonly DeskRole[]): readonly NavView[] => BARS[navKind(roles)];
 
-export const sidebarFor = (roles: readonly DeskRole[]): readonly NavGroup[] => SIDEBARS[navKind(roles)].filter((one) => one.views.length > 0);
+export const sidebarFor = (roles: readonly DeskRole[]): readonly NavGroup[] =>
+  SIDEBARS[navKind(roles)].filter((one) => one.views.length > 0 && (navKind(roles) !== "hr" || one.labelKey !== "shell.group.team" || roles.includes("manager")));
+
+/** The screens whose menu item carries the queue's count. */
+export const COUNTED: readonly NavView[] = ["approvals"];
 
 /** The screen a person lands on. */
 export const firstViewFor = (roles: readonly DeskRole[]): NavView => BARS[navKind(roles)][0]!;

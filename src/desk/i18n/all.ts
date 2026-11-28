@@ -5,6 +5,7 @@
  */
 import { home } from "./groups/home.ts";
 import { me } from "./groups/me.ts";
+import { mgr } from "./groups/mgr.ts";
 import { people } from "./groups/people.ts";
 import { request } from "./groups/request.ts";
 import { shell } from "./groups/shell.ts";
@@ -21,4 +22,5 @@ export const GROUPS = {
   timeoff,
   people,
   me,
+  mgr,
 } as const;

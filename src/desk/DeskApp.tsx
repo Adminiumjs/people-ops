@@ -13,7 +13,8 @@ import { isEmbedded } from "../embed.ts";
 import { retrySession, useEnv, useMe, useSignOut } from "./env.tsx";
 import { useFmt, useZone } from "./format.ts";
 import { useDeskT } from "./i18n/index.ts";
-import { barFor, canOpen, DESK_NAV, firstViewFor, labelKeyOf, litViewOf, navKind, sidebarFor, type NavView } from "./nav.ts";
+import { barFor, canOpen, COUNTED, DESK_NAV, firstViewFor, labelKeyOf, litViewOf, navKind, sidebarFor, type NavView } from "./nav.ts";
+import { badgeOf } from "./screens/manager/model.ts";
 import { JOINER_LANDING, SCREENS } from "./screens/index.tsx";
 import { useIdleSignOut } from "./screens/me/shared.ts";
 import { OverlayHost } from "./screens/Overlays.tsx";
@@ -47,6 +48,21 @@ function Shell() {
   // E04: once, from day one, until the person finishes it (their own `welcomed` stamp).
   const welcomedHere = useDesk((s) => s.welcomed);
   const welcoming = view === null && !landing && me.employment !== null && me.employment["welcomed"] === false && !welcomedHere;
+  // The queue's count on Approvals, from its first page (the server's badge, "99+" past a hundred). Read again after any write.
+  const decides = roles.includes("manager") || roles.includes("hr");
+  const stamp = useDesk((s) => s.stamp);
+  const badge = useDesk((s) => s.badge);
+  useEffect(() => {
+    if (!decides) return;
+    let live = true;
+    door.leave.queue().then(
+      (page) => live && useDesk.setState({ badge: badgeOf(page.badge) }),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [decides, stamp, door]);
   const signOut = useSignOut();
   useIdleSignOut(useCallback(() => void signOut("idle"), [signOut]));
   const barred = shown !== "notfound" && !canOpen(shown, roles);
@@ -69,10 +85,24 @@ function Shell() {
 
   const navButton = (item: NavView, className: string, iconSize: number) => {
     const entry = entryOf(item);
+    const count = COUNTED.includes(item) ? badge : null;
+    const label = t(entry.labelKey);
     return (
-      <button key={item} type="button" className={className} aria-current={!landing && litViewOf(shown) === item ? "page" : undefined} onClick={() => go(item)}>
-        <Icon name={entry.icon} size={iconSize} />
-        <span className={className === "pd-bar-item" ? "pd-bar-label" : undefined}>{t(entry.labelKey)}</span>
+      <button key={item} type="button" className={className} aria-current={!landing && litViewOf(shown) === item ? "page" : undefined} aria-label={count === null ? undefined : t("mgr.badge", { label, n: count })} onClick={() => go(item)}>
+        <span className="pd-nav-icon">
+          <Icon name={entry.icon} size={iconSize} />
+          {count !== null && className === "pd-bar-item" && (
+            <bdi aria-hidden="true" className="pd-nav-count pd-nav-count--bar">
+              {count}
+            </bdi>
+          )}
+        </span>
+        <span className={className === "pd-bar-item" ? "pd-bar-label" : "pd-nav-label"}>{label}</span>
+        {count !== null && className !== "pd-bar-item" && (
+          <bdi aria-hidden="true" className="pd-nav-count">
+            {count}
+          </bdi>
+        )}
       </button>
     );
   };

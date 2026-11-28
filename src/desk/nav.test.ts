@@ -23,11 +23,15 @@ describe("the menu by role", () => {
   it("gives a manager Approvals on the phone and a My team group", () => {
     expect(labels(["employee", "manager"])).toEqual(["home", "approvals", "timeoff", "calendar", "me"]);
     expect(sidebarFor(["employee", "manager"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.team"]);
+    expect(sidebarFor(["employee", "manager"])[1]!.views).toEqual(["approvals", "team", "cover"]);
   });
 
   it("gives HR its bar, and draws no group that has no screens yet", () => {
     expect(labels(["employee", "manager", "hr", "confidential"])).toEqual(["home", "approvals", "people", "calendar", "me"]);
-    expect(sidebarFor(["hr"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.team"]);
+    // HR's Approvals move to People ops; My team only for HR who also manage (comp 784-786).
+    expect(sidebarFor(["hr"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.ops"]);
+    expect(sidebarFor(["employee", "manager", "hr"]).map((g) => g.labelKey)).toEqual(["shell.group.me", "shell.group.team", "shell.group.ops"]);
+    expect(sidebarFor(["hr"])[1]!.views).toEqual(["approvals"]);
   });
 
   it("does not take a held role for a starter's menu", () => {

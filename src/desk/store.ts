@@ -51,6 +51,12 @@ export interface DeskState {
   calMonth: string | null;
   /** Welcome (E04) was finished on this page. */
   welcomed: boolean;
+  /** The request the Decide screen opens on (T06). Not in the address: a reload goes back to Approvals. */
+  deciding: string | null;
+  /** The limit Contested days opens on. */
+  contested: string | null;
+  /** What waits for this person, as the queue's first page counted it: the menu's badge. */
+  badge: string | null;
 }
 
 export const useDesk = create<DeskState>(() => ({
@@ -65,7 +71,19 @@ export const useDesk = create<DeskState>(() => ({
   stamp: 0,
   calMonth: null,
   welcomed: false,
+  deciding: null,
+  contested: null,
+  badge: null,
 }));
+
+/** Opens one request on the Decide screen. */
+export function openDecide(id: string): void {
+  useDesk.setState({ deciding: id, view: "decide" });
+}
+
+export function openContested(limitId: string): void {
+  useDesk.setState({ contested: limitId, view: "contested" });
+}
 
 /** A sheet wrote something: the screen under it reads its rows again. */
 export function wrote(): void {

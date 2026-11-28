@@ -1,15 +1,15 @@
 /**
  * Which screen draws each view, and what the top bar says over it.
  *
- * ADDING A SCREEN: put the component in `screens/<Name>.tsx`, replace its
- * `soon()` line here, and if it is new, add its entry to `DESK_NAV` in `nav.ts`.
+ * ADDING A SCREEN: put the component in `screens/<Name>.tsx`, add its line
+ * here, and if it is new, add its entry to `DESK_NAV` in `nav.ts`.
  * A screen reads through `useEnv().door` and `useRead`, and never past them.
  */
 import type { ReactNode } from "react";
 
 import type { Me } from "../door.ts";
 import type { Fmt } from "../format.ts";
-import { useDeskT, type DeskKey, type DeskT } from "../i18n/index.ts";
+import type { DeskKey, DeskT } from "../i18n/index.ts";
 import type { NavView } from "../nav.ts";
 import { useDesk } from "../store.ts";
 import { DateFig, Fig, Latin } from "../ui.tsx";
@@ -23,6 +23,7 @@ import { People } from "./People.tsx";
 import { Documents, FirstWeeks, Records } from "./Documents.tsx";
 import { MeScreen } from "./Me.tsx";
 import { TimeOff } from "./TimeOff.tsx";
+import { Approvals, ApprovalsSub } from "./manager/Approvals.tsx";
 
 export interface TopLineFacts {
   t: DeskT;
@@ -60,11 +61,6 @@ function dateAndPlace({ fmt, me, today }: TopLineFacts): ReactNode {
   );
 }
 
-function Soon() {
-  const t = useDeskT();
-  return <p className="pd-soon">{t("shell.soon")}</p>;
-}
-const soon = (more: Partial<ScreenDef> = {}): ScreenDef => ({ render: () => <Soon />, ...more });
 
 /**
  * E13: where a joiner lands before day one. It is on no menu (comp 1352-1354
@@ -87,7 +83,11 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   },
   calendar: { render: () => <Calendar />, sub: ({ today }) => <CalendarSub today={today} /> },
   people: { render: () => <People /> },
-  approvals: soon(),
+  approvals: { render: () => <Approvals />, sub: () => <ApprovalsSub /> },
+  decide: { render: () => null },
+  contested: { render: () => null },
+  team: { render: () => null },
+  cover: { render: () => null },
   me: { render: () => <MeScreen />, sub: ({ me }) => <Latin>{text(me.employee["name"]) ?? ""}</Latin> },
   first: { render: () => <FirstWeeks />, sub: dateAndPlace },
   docs: { render: () => <Documents />, sub: ({ t }) => t("me.docs.mine") },

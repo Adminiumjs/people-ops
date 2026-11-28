@@ -43,7 +43,7 @@ export function SectionFailed({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function Empty({ icon, tone, title, body, inset = false }: { icon: string; tone: "pos" | "muted"; title: string; body: string; inset?: boolean }) {
+export function Empty({ icon, tone, title, body, inset = false }: { icon: string; tone: "pos" | "muted"; title: string; body: string; inset?: boolean }) {
   return (
     <div className={`pd-h-empty${inset ? " pd-h-empty--inset" : ""}`}>
       <span className={`pd-h-ic pd-h-ic--${tone}`}>
@@ -170,7 +170,7 @@ export function NoticeCard({ notice, seenOn, busy, onBook, onSeen }: { notice: N
   );
 }
 
-export function NeedsSection({ policies, notices, clear, onPolicy, onBook }: { policies: readonly PolicyToRead[]; notices: readonly NoticeView[]; clear: boolean; onPolicy: () => void; onBook: () => void }) {
+export function NeedsSection({ policies, notices, clear, onPolicy, onBook, queue }: { policies: readonly PolicyToRead[]; notices: readonly NoticeView[]; clear: boolean; onPolicy: () => void; onBook: () => void; queue?: ReactNode }) {
   const t = useDeskT();
   const fmt = useFmt();
   const { busy, run } = useRun();
@@ -199,6 +199,7 @@ export function NeedsSection({ policies, notices, clear, onPolicy, onBook }: { p
       <h2 id={id} ref={heading} tabIndex={-1} className="pd-h-eyebrow">
         {t("home.needs")}
       </h2>
+      {queue}
       {policies.map((p) => (
         <NeedRow
           key={String(p.versionId)}

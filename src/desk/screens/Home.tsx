@@ -20,6 +20,11 @@ import { backTodayDay, balanceCards, hasDueNotice, nextTimeOff, noticesToShow, s
 import { AwayBody, BalanceCard, firstNameOf, NeedsSection, NextBody, Rich, SectionFailed, SickCard } from "./home/parts.tsx";
 import { readAway, readJoiner, readMine, readNeeds, readPattern, type HomeNeeds } from "./home/reads.ts";
 import { openReport, toldBy } from "./sick/model.ts";
+import { QueueRow } from "./manager/parts.tsx";
+import { readQueue, type QueueRead } from "./manager/reads.ts";
+
+/** How many of a decider's waiting requests Home lists before "Open Approvals" (comp D01). */
+const HOME_QUEUE = 4;
 
 /** A read that only adds words: failing, it adds none. */
 const d0 = (read: () => Promise<Row[]>): Promise<Row[]> => read().catch(() => [] as Row[]);
@@ -56,6 +61,9 @@ export function Home() {
   const pattern = useRead((d) => readPattern(d, employeeId, today).catch(() => null), [employeeId, today]);
   const types = useRead((d) => d.rows("leave_types").catch(() => [] as Row[]), []);
   const away = useRead((d) => readAway(d, today), [today]);
+  const decides = door.who().roles.includes("manager") || door.who().roles.includes("hr");
+  // A decider's queue opens "Needs you" (D01). Failing, it adds nothing, and never reads as "Queue clear".
+  const queue = useRead((d) => (decides ? readQueue(d, 1).catch(() => null) : Promise.resolve(null)), [decides, stamp]);
 
   const sick = mine.state === "ready" ? mine.value.sick : null;
   const open = mine.state === "ready" ? openReport(mine.value.requests, today) : null;
@@ -113,7 +121,7 @@ export function Home() {
       ) : needs.state === "failed" ? (
         <SectionFailed onRetry={needs.reload} />
       ) : (
-        <NeedsView needs={needs.value} figures={figures} dismissed={dismissed} unknownDue={standing.state === "failed" && hasDueNotice(needs.value.notices)} />
+        <NeedsView needs={needs.value} figures={figures} dismissed={dismissed} unknownDue={standing.state === "failed" && hasDueNotice(needs.value.notices)} queue={queue.state === "ready" ? queue.value : decides ? null : undefined} types={types.state === "ready" ? types.value : []} today={today} />
       )}
 
       {standing.state === "loading" ? (
@@ -151,11 +159,27 @@ export function Home() {
   );
 }
 
-function NeedsView({ needs, figures, dismissed, unknownDue }: { needs: HomeNeeds; figures: LeaveStanding | null; dismissed: readonly string[]; unknownDue: boolean }) {
+/** `queue`: a decider's first page; null while unread or failed (nothing is claimed); undefined for someone who decides nothing. */
+function NeedsView({ needs, figures, dismissed, unknownDue, queue, types, today }: { needs: HomeNeeds; figures: LeaveStanding | null; dismissed: readonly string[]; unknownDue: boolean; queue: QueueRead | null | undefined; types: readonly Row[]; today: string }) {
+  const t = useDeskT();
   const notices = noticesToShow(needs.notices, figures, dismissed);
-  const empty = needs.policies.length === 0 && notices.length === 0;
+  const lines = queue?.lines ?? [];
+  const empty = needs.policies.length === 0 && notices.length === 0 && lines.length === 0 && queue !== null;
+  const waiting =
+    lines.length === 0 ? null : (
+      <>
+        {lines.slice(0, HOME_QUEUE).map((line) => (
+          <QueueRow key={line.id} line={line} types={types} today={today} />
+        ))}
+        {(lines.length > HOME_QUEUE || queue?.nextCursor != null) && (
+          <button type="button" className="pd-to-btn pd-ap-more" onClick={() => go("approvals")}>
+            {t("mgr.q.open")}
+          </button>
+        )}
+      </>
+    );
   // With the balance unread, a due reminder can't be drawn, and "nothing needs you" could be untrue.
-  return <NeedsSection policies={needs.policies} notices={notices} clear={empty && !unknownDue} onPolicy={() => go("docs")} onBook={toRequest} />;
+  return <NeedsSection policies={needs.policies} notices={notices} clear={empty && !unknownDue} onPolicy={() => go("docs")} onBook={toRequest} queue={waiting} />;
 }
 
 /**
