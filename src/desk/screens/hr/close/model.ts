@@ -30,7 +30,16 @@ export interface CloseView {
   /** `previewed`, `done`, `changed`, `undone`, `error`: the server's word. */
   outcome: string;
   error: string | null;
+  /** The lots this line closes, with what each keeps held: a held lot is the one a fresh notice is for. */
+  sources: { id: string; held: number }[];
+  /** Why the notice that went does not count yet (`no-provider`, `not-accepted`, `grace`, `stopped`): the server's word. */
+  noticeMissing: string | null;
 }
+
+/** Why a notice is not proved, as the gate says it (`email/mail-proof.ts`). */
+export type NoticeMissing = "no-provider" | "not-accepted" | "grace" | "stopped";
+export const MISSING_KEY: Record<NoticeMissing, DeskKey> = { "no-provider": "close.missing.noProvider", "not-accepted": "close.missing.notAccepted", grace: "close.missing.grace", stopped: "close.missing.stopped" };
+export const isMissing = (value: string | null): value is NoticeMissing => value !== null && value in MISSING_KEY;
 
 const isGroup = (value: unknown): value is CloseGroup => typeof value === "string" && (GROUP_ORDER as readonly string[]).includes(value);
 
@@ -50,8 +59,25 @@ export function viewOf(line: RunLine): CloseView {
     atHoldLimit: f["atHoldLimit"] === true,
     outcome: line.outcome,
     error: line.error,
+    sources: (Array.isArray(f["sources"]) ? (f["sources"] as Record<string, unknown>[]) : []).map((one) => ({ id: String(one["id"]), held: num(one["held"]) ?? 0 })),
+    noticeMissing: text(f["noticeMissing"]),
   };
 }
+
+/** The lines HR can take back: posted, and not taken back already. */
+export const toUndo = (lines: readonly CloseView[]): CloseView[] => lines.filter((l) => l.outcome === "done");
+
+/** A posted line whose days the close held: each held lot can get a fresh notice. */
+export const heldLots = (line: CloseView): string[] => (line.outcome === "done" ? line.sources.filter((s) => s.held > 0).map((s) => s.id) : []);
+
+/** Why an undo was refused, in HR's words. The server's own sentence for anything else. */
+export const UNDO_KEY: Readonly<Record<string, DeskKey>> = {
+  LEAVE_RUN_SPENT: "close.undo.spent",
+  LEAVE_RUN_MOVED_SINCE: "close.undo.moved",
+  LEAVE_RUN_NOT_NEWEST: "close.undo.newer",
+  LEAVE_RUN_NOT_APPLIED: "close.undo.notApplied",
+  LEAVE_SAMPLE_PERSON: "close.notice.sample",
+};
 
 /** What a group's tile adds up: the days that carry, would lapse, or stay usable. */
 export const unitsOf = (line: CloseView): number => (line.group === "carries" ? line.carry : line.group === "wouldLapse" ? line.lapse : line.held);
@@ -99,16 +125,20 @@ export interface NoticeView {
   seenAt: string | null;
   text: string | null;
   state: NoticeState;
+  /** `yearly`, or `fresh`: one HR sent for days a close held. */
+  kind: "yearly" | "fresh";
 }
 
 /** A notice's state from its own stamps and its mail's: seen, sent, failed (the mail bounced), or due (not sent). */
 export function noticesFrom(notices: readonly Row[], people: readonly Row[], outbox: readonly Row[], year: number): NoticeView[] {
   return notices
-    .filter((n) => num(n["source_year"]) === year && n["kind"] === "yearly")
+    .filter((n) => num(n["source_year"]) === year && (n["kind"] === "yearly" || n["kind"] === "fresh"))
     .map((n) => {
       const mail = outbox.find((o) => same(o.id, n["outbox_id"]));
       const sent = n["sent_at"] !== null && n["sent_at"] !== undefined;
-      const accepted = n["relay_accepted_at"] !== null && n["relay_accepted_at"] !== undefined;
+      // The relay's stamp is the mail row's (S29); a notice's own copy counts while the column is still there.
+      const stamped = (value: unknown) => value !== null && value !== undefined;
+      const accepted = stamped(mail?.["relay_accepted_at"]) || stamped(n["relay_accepted_at"]);
       // Sent, and no mail server ever took it: its mail failed, or there is no mail to show it went (S13, D10).
       const failed = sent && !accepted && (mail === undefined || String(mail["status"] ?? "") === "failed");
       const state: NoticeState = n["seen_at"] !== null && n["seen_at"] !== undefined ? "seen" : failed ? "failed" : sent ? "sent" : "due";
@@ -123,6 +153,7 @@ export function noticesFrom(notices: readonly Row[], people: readonly Row[], out
         seenAt: text(n["seen_at"]),
         text: text(n["text"]),
         state,
+        kind: n["kind"] === "fresh" ? ("fresh" as const) : ("yearly" as const),
       };
     })
     .sort((a, b) => NOTICE_ORDER[a.state] - NOTICE_ORDER[b.state] || a.name.localeCompare(b.name));

@@ -10,8 +10,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
-import { groupsOf, toApply } from "../desk/screens/hr/close/model.ts";
-import { applyClose, previewClose, readLatestClose, readNotices } from "../desk/screens/hr/close/reads.ts";
+import { groupsOf, heldLots, toApply, toUndo } from "../desk/screens/hr/close/model.ts";
+import { applyClose, freshNotices, previewClose, readLatestClose, readNotices, skippedOf, undoClose, type CloseRead } from "../desk/screens/hr/close/reads.ts";
 import { hrOf } from "../desk/screens/hr/people/reads.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
@@ -141,15 +141,86 @@ describe.skipIf(why !== null)(`HR's close the year on the real routes${why === n
         expect(toApply(after.lines)).toEqual([]);
       });
 
-      it("does not offer undo: the engine has no undo of a close yet (lane A, B8)", async () => {
+      let firstRun: CloseRead;
+      const lotsOf = async (person: Person) =>
+        ok(await staffNow.get<{ data: Record<string, unknown>[] }>(`${stand.data("leave_lots")}?limit=200&where=${encodeURIComponent(JSON.stringify({ column: "employee_id", op: "eq", value: Number(person.employeeId) }))}`)).data.filter((l) => String(l["employee_id"]) === person.employeeId);
+
+      it("sends a fresh notice for the days the close held, and only for those (B7)", async () => {
+        firstRun = (await readLatestClose(hana, 2026))!;
+        const bob = firstRun.lines.find((l) => l.name === "Bob Real")!;
+        const lots = heldLots(bob);
+        expect(lots.length).toBeGreaterThan(0);
+        expect((await lotsOf(co.bob)).filter((l) => lots.includes(String(l["id"]))).every((l) => l["state"] === "held")).toBe(true);
+        const out = await freshNotices(hana, lots);
+        if (!out.ok) throw new Error(JSON.stringify(out.refusal));
+        expect(out.value).toHaveLength(lots.length);
+        expect(out.value[0]).toMatchObject({ employee_id: co.bob.employeeId, year: 2026, at_risk: bob.held });
+        expect(out.value[0]!.take_by > "2027-01-04").toBe(true);
+        // It is in the log, as a fresh notice to Bob.
+        const logged = (await readNotices(hana, 2026)).filter((n) => n.kind === "fresh");
+        expect(logged.map((n) => n.name)).toEqual(["Bob Real"]);
+        // A lot the close did not hold gets none.
+        const carried = (await lotsOf(co.bob)).find((l) => String(l["post_key"]).startsWith("carry:"))!;
+        const refused = await freshNotices(hana, [String(carried["id"])]);
+        expect(refused.ok).toBe(false);
+        if (!refused.ok) expect(refused.refusal).toMatchObject({ status: 409, code: "LEAVE_NOT_HELD" });
+      });
+
+      it("takes one posted line back, and the person's lots stand as before the close (B8)", async () => {
+        const alice = firstRun.lines.find((l) => l.name === "Alice Real")!;
+        expect(toUndo(firstRun.lines).map((l) => l.id)).toContain(alice.id);
+        const out = await undoClose(hana, firstRun.run.id, [alice]);
+        if (!out.ok) throw new Error(JSON.stringify(out.refusal));
+        expect(out.value).toMatchObject({ undone: [alice.id], refused: [] });
+        const lots = await lotsOf(co.alice);
+        expect(lots.some((l) => String(l["post_key"]).startsWith("carry:"))).toBe(false);
+        expect(lots.filter((l) => alice.sources.some((s) => s.id === String(l["id"]))).every((l) => l["state"] === "open")).toBe(true);
+        const after = (await readLatestClose(hana, 2026))!;
+        expect(after.lines.find((l) => l.id === alice.id)?.outcome).toBe("undone");
+        // Taking it back again is refused for that line alone, in its own words.
+        const again = await undoClose(hana, firstRun.run.id, [alice]);
+        if (again.ok) expect(again.value.refused[0]).toMatchObject({ id: alice.id, code: "LEAVE_RUN_NOT_APPLIED" });
+      });
+
+      it("previews Alice again and closes her alone; the people already closed are listed as held (B8)", async () => {
+        const fresh = await previewClose(hana, 2026);
+        if (!fresh.ok) throw new Error(JSON.stringify(fresh.refusal));
+        const alice = fresh.value.lines.find((l) => l.name === "Alice Real")!;
+        expect(alice).toMatchObject({ outcome: "previewed", carry: 5000, until: "2027-03-31" });
+        const out = await applyClose(hana, fresh.value.run.id, [alice], () => {}, () => false);
+        expect(out).toMatchObject({ ok: true, value: { done: 1, failed: [] } });
+        expect((await lotsOf(co.alice)).some((l) => Number(l["amount"]) === 5000 && String(l["post_key"]).startsWith("carry:"))).toBe(true);
+      });
+
+      it("refuses to take back a close whose carried days are already booked, and says how many (LEAVE_RUN_SPENT)", async () => {
+        const annual = ok(await staffNow.get<{ data: Record<string, unknown>[] }>(`${stand.data("leave_types")}?limit=50`)).data.find((t) => t["code"] === "annual")!;
+        // November's session has ended: HR hands Alice a new slip, and she books 28 days, more than 2027 gives her alone.
+        const slip = await hrOf(hana).signInLink(co.alice.employeeId, "slip");
+        if (!slip.ok || slip.value.slip === undefined) throw new Error(`slip: ${JSON.stringify(slip)}`);
+        const secret = "Alice-new-year-password-1!";
+        ok(await new Caller(stand.server.base, { origin: stand.server.base }).post("/api/v1/auth/password/reset", { token: slip.value.slip.token, newPassword: secret }));
+        const back = new Caller(stand.server.base, { origin: stand.server.base });
+        await back.signInToScreens(`alice-${engine}`, secret, "hr");
+        const { desk: aliceDesk } = await deskOf(back);
+        const asked = await aliceDesk.leave.request({ employee_id: co.alice.employeeId, leave_type_id: annual["id"], first_day: "2027-01-11", last_day: "2027-02-17", first_part: "full", last_part: "full" } as never, `${co.alice.employeeId}-2027-01-11-hr-key-of-enough-length`);
+        if (!asked.ok) throw new Error(`request: ${JSON.stringify(asked.refusal)}`);
         const run = (await readLatestClose(hana, 2026))!;
-        const out = await hrOf(hana).runs.undo(run.run.id, [run.lines[0]!.id]);
-        expect(out.ok).toBe(true);
-        if (out.ok) expect(out.value.refused[0]).toMatchObject({ code: "LEAVE_RUN_NOT_BUILT" });
+        const alice = run.lines.find((l) => l.name === "Alice Real" && l.outcome === "done")!;
+        const out = await undoClose(hana, run.run.id, [alice]);
+        if (!out.ok) throw new Error(JSON.stringify(out.refusal));
+        expect(out.value.undone).toEqual([]);
+        expect(out.value.refused[0]).toMatchObject({ id: alice.id, code: "LEAVE_RUN_SPENT" });
+        expect(Number((out.value.refused[0]!.details as { shortBy?: unknown }).shortBy)).toBeGreaterThan(0);
+      });
+
+      it.fails("says how many sample people a preview left out (S27 d, lane A: not on the stand)", async () => {
+        const out = await hrOf(hana).runs.preview({ kind: "close", year: 2026 });
+        if (!out.ok) throw new Error(JSON.stringify(out.refusal));
+        expect(skippedOf(out.value)).toBe(48);
       });
 
       it("logs every yearly notice with its state, text and seen time, and sends nothing to a sample person (D50)", async () => {
-        const notices = await readNotices(hana, 2026);
+        const notices = (await readNotices(hana, 2026)).filter((n) => n.kind === "yearly");
         expect(notices.length).toBeGreaterThan(0);
         const count = (s: string) => notices.filter((n) => n.state === s).length;
         expect(count("seen") + count("sent") + count("failed") + count("due")).toBe(notices.length);

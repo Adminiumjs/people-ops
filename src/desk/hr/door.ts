@@ -8,10 +8,11 @@
  * code and, for the people door, its `reason`; only a lost session, a rate
  * limit or a server that did not answer throws.
  *
- * ON THE ENGINE (`59846637a`): `/data` creates and saves (a tree create takes
+ * ON THE ENGINE (`6b00a1fc5`): `/data` creates and saves (a tree create takes
  * its one-to-one rows in `children`, by the app's table refs), the people door
  * (`/apps/hr/people/access`, `invite`, `:row/suspend`, `:row/sign-in-link`,
- * `claim-me`), and the leave runs (`/leave/:connectionId/runs*`, kind `close`).
+ * `claim-me`), the leave runs (`/leave/:connectionId/runs*`: `close`, `recount`,
+ * `terms`, each with its undo), and a held lot's fresh notice (`expiry/:lot/fresh`).
  */
 import type { Table } from "../door.ts";
 import { isApiError, type Id, type Row } from "../wire.ts";
@@ -99,6 +100,8 @@ export interface RunPage {
   run: RunView;
   lines: RunLine[];
   nextCursor: string | null;
+  /** How many sample people the preview left out (S27 d). Absent on an engine that does not say. */
+  sampleSkipped?: number;
 }
 
 export interface RunAsk {
@@ -120,6 +123,17 @@ export interface RunUndone {
   run: RunView;
   undone: string[];
   refused: { id: string; code: string; message: string; details?: unknown }[];
+}
+
+/** A fresh notice, as written: the days at risk and the last day to take them. */
+export interface FreshNotice {
+  id: string;
+  employee_id: string;
+  leave_type_id: string;
+  year: number;
+  at_risk: number;
+  sent_at: string | null;
+  take_by: string;
 }
 
 // ── refusals ────────────────────────────────────────────────────────────────
@@ -157,6 +171,8 @@ export interface HrDoor {
 
   /** Sends a due notice that days may lapse now, instead of waiting for the daily job. */
   sendNotice(id: Id): Promise<HrResult<{ id: string; sent_at: string }>>;
+  /** A fresh notice for the days a close held (`lot` is the held lot): the person can take them until `take_by`. */
+  freshNotice(lot: Id): Promise<HrResult<FreshNotice>>;
 
   runs: {
     preview(ask: RunAsk): Promise<HrResult<RunPage>>;
@@ -253,6 +269,11 @@ export function makeHr(wire: HrWire): HrDoor {
     claimMe: (name) => refusable(() => writing("employees", () => wire.send<{ row: string }>("POST", people("/claim-me"), name === undefined ? {} : { name }))),
 
     sendNotice: (id) => refusable(async () => (await wire.send<{ data: { id: string; sent_at: string } }>("POST", `/api/v1/leave/${seg(await wire.connection())}/expiry/${seg(String(id))}/send`)).data),
+    freshNotice: (lot) =>
+      refusable(async () => {
+        wire.forget("expiry_notices");
+        return (await wire.send<{ data: FreshNotice }>("POST", `/api/v1/leave/${seg(await wire.connection())}/expiry/${seg(String(lot))}/fresh`)).data;
+      }),
 
     runs: {
       preview: (ask) => refusable(async () => (await wire.send<{ data: RunPage }>("POST", await runs(), ask)).data),

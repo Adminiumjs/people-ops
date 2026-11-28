@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import type { RunLine } from "../../hr/door.ts";
 import type { Row } from "../../wire.ts";
-import { batches, groupsOf, latestRun, noticesFrom, toApply, viewOf } from "./close/model.ts";
+import { batches, groupsOf, heldLots, isMissing, latestRun, noticesFrom, toApply, toUndo, viewOf } from "./close/model.ts";
+import { skippedOf } from "./close/reads.ts";
 
 const line = (id: string, figures: Record<string, unknown>, outcome = "previewed"): RunLine => ({ id, employee_id: id, name: `P${id}`, leave_type_id: "1", outcome, figures, applied_at: null, undone_at: null, error: null });
 const row = (id: string | number, more: Record<string, unknown>): Row => ({ id, ...more });
@@ -53,11 +54,47 @@ describe("the notices log (D50)", () => {
     ]);
   });
 
+  it("takes the relay's stamp from the notice's mail row (S29), so a notice without its own copy is sent, not failed", () => {
+    const out = noticesFrom([n(1, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 7 }), n(2, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 8 })], people, [row(7, { status: "failed", relay_accepted_at: "2026-09-01T10:00:02Z" }), row(8, { status: "failed", relay_accepted_at: null })], 2026);
+    expect(out.map((x) => [x.name, x.state])).toEqual([
+      ["Ben", "failed"],
+      ["Ana", "sent"],
+    ]);
+  });
+
   it("counts a notice whose mail is still queued as sent, and one whose mail failed as failed", () => {
     const out = noticesFrom([n(1, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 7 }), n(2, { sent_at: "2026-09-01T10:00:00Z", outbox_id: 8 })], people, [row(7, { status: "queued" }), row(8, { status: "failed" })], 2026);
     expect(out.map((x) => [x.name, x.state])).toEqual([
       ["Ben", "failed"],
       ["Ana", "sent"],
     ]);
+  });
+});
+
+describe("after the close: undo, fresh notices, and what is left out (B6-B8, S27 d)", () => {
+  const lines = [
+    line("1", { group: "noNotice", left: 9000, carry: 5000, held: 4000, noticeMissing: "not-accepted", sources: [{ id: "71", held: 4000 }, { id: "72", held: 0 }] }, "done"),
+    line("2", { group: "carries", left: 3000, carry: 3000, held: 0, sources: [{ id: "73", held: 0 }] }, "done"),
+    line("3", { group: "away", left: 4000, held: 4000, sources: [{ id: "74", held: 4000 }] }),
+    line("4", { group: "carries", carry: 1000, sources: [] }, "undone"),
+  ].map(viewOf);
+
+  it("offers undo only on posted lines, and a fresh notice only for the lots a posted line held", () => {
+    expect(toUndo(lines).map((l) => l.id)).toEqual(["1", "2"]);
+    expect(lines.map(heldLots)).toEqual([["71"], [], [], []]);
+  });
+
+  it("names why a notice is not proved, and nothing it does not know", () => {
+    expect(lines[0]!.noticeMissing).toBe("not-accepted");
+    expect(isMissing("not-accepted")).toBe(true);
+    expect(isMissing("something-new")).toBe(false);
+    expect(isMissing(null)).toBe(false);
+  });
+
+  it("reads how many sample people were left out from the page or the run, and nothing when the engine does not say", () => {
+    const run = { id: "9", kind: "close", year: 2026, state: "previewed", made_by: null, at: null, counts: {} };
+    expect(skippedOf({ run, lines: [], nextCursor: null, sampleSkipped: 48 })).toBe(48);
+    expect(skippedOf({ run: { ...run, sampleSkipped: 3 } as typeof run, lines: [], nextCursor: null })).toBe(3);
+    expect(skippedOf({ run, lines: [], nextCursor: null })).toBeNull();
   });
 });

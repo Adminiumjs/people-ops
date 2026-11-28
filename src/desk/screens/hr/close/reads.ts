@@ -1,13 +1,21 @@
 /** Close the year's reads and writes through the door, as HR makes them. The contract runs these same functions. */
 import type { DeskDoor } from "../../../door.ts";
-import type { HrResult, RunApplied, RunPage, RunView } from "../../../hr/door.ts";
+import type { FreshNotice, HrResult, RunApplied, RunPage, RunUndone, RunView } from "../../../hr/door.ts";
 import { hrOf } from "../people/reads.ts";
 import { batches, latestRun, noticesFrom, viewOf, type CloseView, type NoticeView } from "./model.ts";
 
 export interface CloseRead {
   run: RunView;
   lines: CloseView[];
+  /** How many sample people the preview left out; null when the engine does not say (S27 d). */
+  sampleSkipped: number | null;
 }
+
+/** S27 d: on the page, or on the run, as lane A lands it. */
+export const skippedOf = (page: RunPage): number | null => {
+  const raw = page.sampleSkipped ?? (page.run as RunView & { sampleSkipped?: unknown }).sampleSkipped;
+  return typeof raw === "number" ? raw : null;
+};
 
 async function allOf(door: DeskDoor, first: RunPage): Promise<CloseRead> {
   const lines = [...first.lines];
@@ -17,7 +25,7 @@ async function allOf(door: DeskDoor, first: RunPage): Promise<CloseRead> {
     lines.push(...page.lines);
     cursor = page.nextCursor;
   }
-  return { run: first.run, lines: lines.map(viewOf) };
+  return { run: first.run, lines: lines.map(viewOf), sampleSkipped: skippedOf(first) };
 }
 
 /** The newest close run of the year, if HR has previewed one: reading it changes nothing. */
@@ -62,4 +70,18 @@ export async function applyClose(door: DeskDoor, runId: string, lines: readonly 
 export async function readNotices(door: DeskDoor, year: number): Promise<NoticeView[]> {
   const [notices, people, outbox] = await Promise.all([door.rows("expiry_notices"), door.rows("employees"), door.rows("outbox").catch(() => [])]);
   return noticesFrom(notices, people, outbox, year);
+}
+
+/** Takes posted lines back, newest first (the server's order). Each refusal says why, line by line. */
+export const undoClose = (door: DeskDoor, runId: string, lines: readonly CloseView[]): Promise<HrResult<RunUndone>> => hrOf(door).runs.undo(runId, lines.map((l) => l.id));
+
+/** A fresh notice for each lot the close held of this line's. Stops at the first refusal. */
+export async function freshNotices(door: DeskDoor, lots: readonly string[]): Promise<HrResult<FreshNotice[]>> {
+  const out: FreshNotice[] = [];
+  for (const lot of lots) {
+    const one = await hrOf(door).freshNotice(lot);
+    if (!one.ok) return one;
+    out.push(one.value);
+  }
+  return { ok: true, value: out };
 }
