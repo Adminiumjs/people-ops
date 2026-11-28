@@ -19,7 +19,7 @@ export const MOMENTS: Readonly<Partial<Record<Table, readonly string[]>>> = {
   period_run_lines: ["applied_at", "undone_at"],
   leave_entries: ["at"],
   calendar_years: ["confirmed_at"],
-  expiry_notices: ["relay_accepted_at", "seen_at", "sent_at"],
+  expiry_notices: ["seen_at", "sent_at"],
   asks: ["asked_at", "answered_at"],
   checklist_tasks: ["done_at"],
   read_receipts: ["read_at"],
