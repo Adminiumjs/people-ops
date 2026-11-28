@@ -3785,7 +3785,7 @@
             "label": {
               "en-US": "Shown from, in days from the date"
             },
-            "nullable": true
+            "default": 0
           }
         ],
         "access": "named"
@@ -3804,6 +3804,18 @@
             "identity": true
           }
         ],
+        "fromTemplate": {
+          "column": "template_id",
+          "tasks": "template_tasks",
+          "children": "checklist_tasks",
+          "copy": [
+            "group_name",
+            "title",
+            "position",
+            "offset_days",
+            "visible_offset_days"
+          ]
+        },
         "states": {
           "column": "announced",
           "initial": "no",
@@ -5362,6 +5374,15 @@
                 }
               }
             }
+          },
+          {
+            "ref": "joining_template_id",
+            "type": "fk",
+            "references": "checklist_templates",
+            "label": {
+              "en-US": "Joining checklist template"
+            },
+            "nullable": true
           }
         ],
         "access": "named"
@@ -17804,6 +17825,69 @@
     }
   ],
   "automations": [
+    {
+      "key": "joining-checklist",
+      "name": {
+        "en-US": "A joiner gets the joining checklist"
+      },
+      "description": {
+        "en-US": "When a joiner's employment is made, makes their joining checklist from the template in Settings, dated their first day."
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "record",
+        "event": "created",
+        "table": "employment",
+        "when": [
+          {
+            "left": {
+              "field": "status"
+            },
+            "op": "is",
+            "right": "joining"
+          }
+        ]
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "A joiner gets the joining checklist"
+            }
+          },
+          {
+            "id": "list",
+            "kind": "action",
+            "title": {
+              "en-US": "Make the joining checklist"
+            },
+            "action": {
+              "kind": "record.create",
+              "table": "checklists",
+              "values": {
+                "employee_id": "{{record.employee_id}}",
+                "kind": "joining",
+                "anchor_date": {
+                  "daysAfter": {
+                    "column": "start_date",
+                    "days": 0
+                  }
+                },
+                "template_id": {
+                  "setting": {
+                    "table": "settings",
+                    "column": "joining_template_id"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
     {
       "key": "policy-to-read",
       "name": {

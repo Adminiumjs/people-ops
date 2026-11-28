@@ -152,8 +152,10 @@ describe.skipIf(why !== null)(`HR's people file through the shipped manifest${wh
           // The first terms start on the first day, never on the day of the import (17 Nov 2026).
           const terms = await of("employment_terms", person);
           expect(terms.map((t) => [String(t["valid_from"]).slice(0, 10), key(t["pattern_id"])])).toEqual([[start, key(pattern.id)]]);
-          // A part is written only when the line gives it a cell: Ada's line has no private detail, Ben's has his phone.
-          expect(await of("employee_private", person)).toHaveLength(person === ben ? 1 : 0);
+          // Every one-to-one part is made, filled or empty (S34): Ada's line has no private detail, Ben's has his phone.
+          const own = await of("employee_private", person);
+          expect(own).toHaveLength(1);
+          if (person === ada) expect(own[0]?.["phone"] ?? null).toBeNull();
           expect(key(person["location_id"])).toBe(key(place.id));
           // No leave comes in from a file.
           for (const ref of ["leave_requests", "leave_days", "leave_lots", "leave_entries", "leave_balances"]) expect(await of(ref, person), ref).toEqual([]);

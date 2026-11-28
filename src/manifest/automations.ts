@@ -1,6 +1,16 @@
 /**
- * The app's rules (T08): the mails that no leave notice carries, each about
- * one row, each to the people the rule names (`rule-mails.ts` has their words).
+ * The rules the app ships (`automations`).
+ *
+ * A joiner's checklist (S25, S28, lane D). When a person's employment is made
+ * while they are joining, the rule makes their joining checklist, dated their
+ * first day, from the template Settings names. The checklist's own
+ * `fromTemplate` word then gives it the template's tasks in the same write.
+ * Settings naming no template makes the list with no tasks, for HR to fill.
+ * Only a `joining` employment: someone brought in who already works here is
+ * `active`, and is given no joining list.
+ *
+ * The mails that no leave notice carries (T08), each about one row, each to
+ * the people the rule names (`rule-mails.ts` has their words).
  *
  *  - M14: a policy version is published. Each person its read receipts list
  *    while unread gets "Please read" (AP-20). The receipts are written in the
@@ -26,7 +36,37 @@ const DAILY = { kind: "daily", time: "07:00" } as const;
 /** A day column is today: between today and today, at a 07:00 run. */
 const TODAY = { amount: 1, unit: "minutes" } as const;
 
+export const JOINING_RULE = "joining-checklist";
+
 export const AUTOMATIONS = [
+  {
+    key: JOINING_RULE,
+    name: l("A joiner gets the joining checklist"),
+    description: l("When a joiner's employment is made, makes their joining checklist from the template in Settings, dated their first day."),
+    enabled: true,
+    trigger: { kind: "record", event: "created", table: "employment", when: [{ left: { field: "status" }, op: "is", right: "joining" }] },
+    graph: {
+      version: 1,
+      nodes: [
+        { id: "t", kind: "trigger", title: l("A joiner gets the joining checklist") },
+        {
+          id: "list",
+          kind: "action",
+          title: l("Make the joining checklist"),
+          action: {
+            kind: "record.create",
+            table: "checklists",
+            values: {
+              employee_id: "{{record.employee_id}}",
+              kind: "joining",
+              anchor_date: { daysAfter: { column: "start_date", days: 0 } },
+              template_id: { setting: { table: "settings", column: "joining_template_id" } },
+            },
+          },
+        },
+      ],
+    },
+  },
   {
     key: "policy-to-read",
     name: l("A policy is published: everyone asked to read it is told"),
