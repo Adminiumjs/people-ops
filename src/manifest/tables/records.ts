@@ -62,13 +62,16 @@ export const RECORD_TABLES: Table[] = [
       text("assignee_role", 40, "Who does it", opt),
       int("position", "Order", { default: 0 }),
       int("offset_days", "Days from the date", { default: 0 }),
-      int("visible_offset_days", "Shown from, in days from the date", opt),
+      // Never empty: a list made from the template copies it into a task's own, which is never empty either (S28).
+      int("visible_offset_days", "Shown from, in days from the date", { default: 0 }),
     ],
   },
   {
     ref: "checklists",
     ...named("Checklist", "Checklists"),
     belongs: MINE,
+    // A list made with a template gets the template's tasks in the same write, whichever door makes it (S28).
+    fromTemplate: { column: "template_id", tasks: "template_tasks", children: "checklist_tasks", copy: ["group_name", "title", "position", "offset_days", "visible_offset_days"] },
     // `open` is what a reader's reach reads.
     // One way: once a leaving is announced it can't be taken back. A joining list has nothing to announce.
     states: { column: "announced", initial: "no", moves: { no: ["yes"], yes: [] } },
@@ -223,6 +226,8 @@ export const RECORD_TABLES: Table[] = [
       choice("default_language", "Default language", LANGUAGES, opt),
       // Q16: people in the same team or location, unless HR opens it to everyone.
       choice("away_scope", "Who sees that a colleague is away", { team: "Same team or location", everyone: "Everyone" }, { default: "team" }),
+      // The list a joiner's checklist is made from (S25, S28): the rule `joining-checklist` reads it.
+      fk("joining_template_id", "checklist_templates", "Joining checklist template", opt),
     ],
   },
 ];

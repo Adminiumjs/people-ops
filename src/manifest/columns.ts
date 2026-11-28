@@ -39,6 +39,8 @@ export interface Table {
   leave?: Record<string, unknown>;
   access?: "named";
   readLog?: { subject: string };
+  /** A row created with `column` filled gets the template's `tasks` as its `children` rows, in the same write (S28). */
+  fromTemplate?: { column: string; tasks: string; children: string; copy: string[] };
   columns: Column[];
 }
 

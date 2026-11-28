@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { LEAVE_COLUMNS, LEAVE_KEPT_KEYS, LEAVE_MIN } from "../leave-core/leave-shape.ts";
+import { AUTOMATIONS, JOINING_RULE } from "./automations.ts";
 import { buildManifest, manifestText, MIN_ADMINIUM, UPDATES_FROM, VERSION } from "./build.ts";
 import { untranslated } from "./labels.ts";
 import { PERSON_IMPORT } from "./person-import.ts";
@@ -207,5 +208,39 @@ describe("the people file (A6, S15u)", () => {
     expect(PERSON_IMPORT.findOrCreate.map((l) => l.table)).toEqual(["positions"]);
     expect(PERSON_IMPORT.findOrCreate[0]!.within).toEqual({ column: "department_id", table: "departments", by: "name" });
     for (const l of [...PERSON_IMPORT.find, ...PERSON_IMPORT.findOrCreate, PERSON_IMPORT.findOrCreate[0]!.within]) expect(columnOf(l.table, l.by).unique, `${l.table}.${l.by}`).toBe(true);
+  });
+});
+
+describe("a joiner's checklist from the template (S25, S28)", () => {
+  const tableOf = (ref: string) => TABLES.find((t) => t.ref === ref)!;
+  const columnOf = (table: string, ref: string) => tableOf(table).columns.find((c) => c.ref === ref);
+  const rule = AUTOMATIONS.find((r) => r.key === JOINING_RULE)!;
+
+  it("gives a list made with a template the template's tasks, and no other table that word", () => {
+    expect(tableOf("checklists").fromTemplate).toEqual({ column: "template_id", tasks: "template_tasks", children: "checklist_tasks", copy: ["group_name", "title", "position", "offset_days", "visible_offset_days"] });
+    expect(TABLES.filter((t) => t.fromTemplate !== undefined).map((t) => t.ref)).toEqual(["checklists"]);
+  });
+
+  it("copies only columns both tables hold, each never empty on the task, so no copy is refused", () => {
+    for (const ref of tableOf("checklists").fromTemplate!.copy) {
+      const from = columnOf("template_tasks", ref)!;
+      const to = columnOf("checklist_tasks", ref)!;
+      expect([from.type, from.nullable], ref).toEqual([to.type, undefined]);
+      expect(to.nullable, ref).toBeUndefined();
+    }
+    expect(columnOf("template_tasks", "visible_offset_days")?.default).toBe(0);
+  });
+
+  it("makes the joining list when a joiner's employment is made, from the template Settings names, dated the first day", () => {
+    expect(buildManifest()["automations"]).toEqual(AUTOMATIONS);
+    expect(AUTOMATIONS.map((r) => r.key)).toEqual([JOINING_RULE]);
+    expect(rule.trigger).toEqual({ kind: "record", event: "created", table: "employment", when: [{ left: { field: "status" }, op: "is", right: "joining" }] });
+    const [, step] = rule.graph.nodes;
+    expect(step?.action).toEqual({
+      kind: "record.create",
+      table: "checklists",
+      values: { employee_id: "{{record.employee_id}}", kind: "joining", anchor_date: { daysAfter: { column: "start_date", days: 0 } }, template_id: { setting: { table: "settings", column: "joining_template_id" } } },
+    });
+    expect(columnOf("settings", "joining_template_id")).toMatchObject({ type: "fk", references: "checklist_templates", nullable: true });
   });
 });
