@@ -8,6 +8,7 @@ import { SAMPLE_PEOPLE } from "../sample/foundry.ts";
 import { emailTemplates } from "./emails.ts";
 import { OUTBOX } from "./outbox.ts";
 import { NAV_GROUPS, pages } from "./pages.ts";
+import { PERSON_IMPORT } from "./person-import.ts";
 import { RECORD_CLASSES } from "./record-classes.ts";
 import { ROLES, STAFF_ACCOUNTS } from "./roles.ts";
 import { TABLES } from "./tables/index.ts";
@@ -53,6 +54,7 @@ export function buildManifest(): Record<string, unknown> {
     pages: pages(),
     roles: ROLES,
     staffAccounts: STAFF_ACCOUNTS,
+    personImport: PERSON_IMPORT,
     recordClasses: RECORD_CLASSES,
     outbox: OUTBOX,
     emailTemplates: emailTemplates(),

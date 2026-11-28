@@ -6204,6 +6204,57 @@
       "column": "time_zone"
     }
   },
+  "personImport": {
+    "root": "employees",
+    "keys": [
+      "staff_ref",
+      "work_email"
+    ],
+    "self": {
+      "column": "manager_id",
+      "header": "manager"
+    },
+    "parts": [
+      {
+        "table": "employment",
+        "via": "employee_id"
+      },
+      {
+        "table": "employee_private",
+        "via": "employee_id"
+      },
+      {
+        "table": "employment_terms",
+        "via": "employee_id",
+        "firstFrom": "valid_from"
+      }
+    ],
+    "find": [
+      {
+        "column": "location_id",
+        "table": "locations",
+        "by": "name"
+      },
+      {
+        "in": "employment_terms",
+        "column": "pattern_id",
+        "table": "work_patterns",
+        "by": "name"
+      }
+    ],
+    "findOrCreate": [
+      {
+        "column": "position_id",
+        "table": "positions",
+        "by": "name",
+        "within": {
+          "column": "department_id",
+          "table": "departments",
+          "by": "name"
+        }
+      }
+    ]
+  },
   "recordClasses": [
     {
       "key": "time-off",

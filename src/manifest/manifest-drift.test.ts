@@ -6,10 +6,12 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { LEAVE_COLUMNS, LEAVE_MIN } from "../leave-core/leave-shape.ts";
+import { LEAVE_COLUMNS, LEAVE_KEPT_KEYS, LEAVE_MIN } from "../leave-core/leave-shape.ts";
 import { buildManifest, manifestText, MIN_ADMINIUM, UPDATES_FROM, VERSION } from "./build.ts";
 import { untranslated } from "./labels.ts";
+import { PERSON_IMPORT } from "./person-import.ts";
 import { NOT_SWEPT, RECORD_CLASSES } from "./record-classes.ts";
+import { STAFF_ACCOUNTS } from "./roles.ts";
 import { TABLES } from "./tables/index.ts";
 
 describe("manifest.json", () => {
@@ -173,5 +175,37 @@ describe("every required text column a person types into (S30)", () => {
 
   it("adds no other check to the columns it holds", () => {
     for (const t of TABLES) for (const c of t.columns) if (blankRefused(c)) expect(Object.keys(c.rules?.["validation"] as object), `${t.ref}.${c.ref}`).toEqual(["minLength"]);
+  });
+});
+
+describe("the people file (A6, S15u)", () => {
+  const manifest = buildManifest() as { personImport: typeof PERSON_IMPORT };
+  const tableOf = (ref: string) => TABLES.find((t) => t.ref === ref)!;
+  const leaveTables = (tableOf("leave_requests") as { leave?: { tables: Record<string, string> } }).leave!.tables;
+  // The request table and every table only Adminium keeps; the setup tables the rules merely read are not leave's.
+  const LEAVE = new Set(["leave_requests", ...LEAVE_KEPT_KEYS.map((k) => leaveTables[k]!)]);
+  const columnOf = (table: string, ref: string) => tableOf(table).columns.find((c) => c.ref === ref)!;
+
+  it("is carried by the shipped manifest, rooted where the door's people are", () => {
+    expect(manifest.personImport).toEqual(PERSON_IMPORT);
+    expect(PERSON_IMPORT.root).toBe(STAFF_ACCOUNTS.table);
+  });
+
+  it("writes no table of leave and fills no account column", () => {
+    const written = [PERSON_IMPORT.root, ...PERSON_IMPORT.parts.map((p) => p.table)];
+    const looked = [...PERSON_IMPORT.find, ...PERSON_IMPORT.findOrCreate].flatMap((l) => [l.table, ...("within" in l ? [l.within.table] : [])]);
+    for (const ref of [...written, ...looked]) expect(LEAVE.has(ref), ref).toBe(false);
+    const identity = (table: string) => new Set((tableOf(table).belongs ?? []).flatMap((b) => ("identity" in b && b.identity === true ? [b.column] : [])));
+    for (const part of PERSON_IMPORT.parts) expect(identity(part.table).has(part.via), part.table).toBe(false);
+    for (const key of PERSON_IMPORT.keys) expect(identity("employees").has(key), key).toBe(false);
+  });
+
+  it("starts the terms on the file's date or the first day, finds a work pattern, and makes a new position in its team", () => {
+    expect(PERSON_IMPORT.parts.find((p) => p.table === "employment_terms")).toEqual({ table: "employment_terms", via: "employee_id", firstFrom: "valid_from" });
+    expect(tableOf("employment_terms").unique).toContainEqual(["employee_id", "valid_from"]);
+    expect(PERSON_IMPORT.find.map((l) => l.table)).toContain("work_patterns");
+    expect(PERSON_IMPORT.findOrCreate.map((l) => l.table)).toEqual(["positions"]);
+    expect(PERSON_IMPORT.findOrCreate[0]!.within).toEqual({ column: "department_id", table: "departments", by: "name" });
+    for (const l of [...PERSON_IMPORT.find, ...PERSON_IMPORT.findOrCreate, PERSON_IMPORT.findOrCreate[0]!.within]) expect(columnOf(l.table, l.by).unique, `${l.table}.${l.by}`).toBe(true);
   });
 });
