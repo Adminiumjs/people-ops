@@ -76,7 +76,12 @@
               "en-US": "Name"
             },
             "semantic": "name",
-            "unique": true
+            "unique": true,
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
+            }
           },
           {
             "ref": "preset",
@@ -211,7 +216,12 @@
               "en-US": "Name"
             },
             "semantic": "name",
-            "unique": true
+            "unique": true,
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
+            }
           },
           {
             "ref": "short_name",
@@ -219,6 +229,11 @@
             "maxLength": 40,
             "label": {
               "en-US": "Short name"
+            },
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -412,7 +427,12 @@
               "en-US": "Name"
             },
             "semantic": "name",
-            "unique": true
+            "unique": true,
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
+            }
           },
           {
             "ref": "lead",
@@ -452,7 +472,12 @@
               "en-US": "Name"
             },
             "semantic": "name",
-            "unique": true
+            "unique": true,
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
+            }
           },
           {
             "ref": "department_id",
@@ -488,7 +513,12 @@
               "en-US": "Name"
             },
             "semantic": "name",
-            "unique": true
+            "unique": true,
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
+            }
           },
           {
             "ref": "kind",
@@ -505,6 +535,11 @@
             "maxLength": 2,
             "label": {
               "en-US": "Country"
+            },
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -522,6 +557,11 @@
             "maxLength": 64,
             "label": {
               "en-US": "Time zone"
+            },
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -559,7 +599,12 @@
               "en-US": "Name"
             },
             "semantic": "name",
-            "unique": true
+            "unique": true,
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
+            }
           },
           {
             "ref": "share",
@@ -702,7 +747,10 @@
             "semantic": "name",
             "rules": {
               "personal": true,
-              "history": "audit"
+              "history": "audit",
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -1806,7 +1854,10 @@
             },
             "nullable": true,
             "rules": {
-              "personal": true
+              "personal": true,
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -2964,7 +3015,12 @@
             "label": {
               "en-US": "Name"
             },
-            "semantic": "name"
+            "semantic": "name",
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
+            }
           },
           {
             "ref": "kind",
@@ -3369,14 +3425,6 @@
             "nullable": true
           },
           {
-            "ref": "relay_accepted_at",
-            "type": "timestamptz",
-            "label": {
-              "en-US": "Accepted by the mail relay"
-            },
-            "nullable": true
-          },
-          {
             "ref": "seen_at",
             "type": "timestamptz",
             "label": {
@@ -3471,7 +3519,10 @@
               "en-US": "About"
             },
             "rules": {
-              "personal": true
+              "personal": true,
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -3482,7 +3533,10 @@
               "en-US": "What should change"
             },
             "rules": {
-              "personal": true
+              "personal": true,
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -3613,7 +3667,12 @@
               "en-US": "Name"
             },
             "semantic": "name",
-            "unique": true
+            "unique": true,
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
+            }
           },
           {
             "ref": "kind",
@@ -3670,6 +3729,11 @@
             "maxLength": 60,
             "label": {
               "en-US": "Group"
+            },
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -3678,6 +3742,11 @@
             "maxLength": 200,
             "label": {
               "en-US": "Task"
+            },
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -3971,6 +4040,11 @@
             "maxLength": 60,
             "label": {
               "en-US": "Group"
+            },
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -3981,7 +4055,10 @@
               "en-US": "Task"
             },
             "rules": {
-              "personal": true
+              "personal": true,
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -4378,7 +4455,10 @@
               "en-US": "Title"
             },
             "rules": {
-              "personal": true
+              "personal": true,
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -4483,7 +4563,10 @@
               "en-US": "Title"
             },
             "rules": {
-              "personal": true
+              "personal": true,
+              "validation": {
+                "minLength": 1
+              }
             }
           },
           {
@@ -4574,7 +4657,12 @@
             "label": {
               "en-US": "Short key"
             },
-            "unique": true
+            "unique": true,
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
+            }
           },
           {
             "ref": "title",
@@ -4583,7 +4671,12 @@
             "label": {
               "en-US": "Title"
             },
-            "semantic": "name"
+            "semantic": "name",
+            "rules": {
+              "validation": {
+                "minLength": 1
+              }
+            }
           }
         ],
         "access": "named"

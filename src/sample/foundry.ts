@@ -277,7 +277,6 @@ function leaveTables(w: World): SampleTable[] {
         carry_until: n["carryUntil"],
         text: n["text"],
         language: n["language"],
-        relay_accepted_at: n["state"] === "seen" || n["state"] === "sent" ? moment(n["sentAt"]) : null,
         seen_at: moment(n["seenAt"]),
         sent_at: moment(n["sentAt"]),
         post_key: `${n["person"]}:annual:${String(n["year"])}:${n["kind"]}:1`,
@@ -307,7 +306,7 @@ function recordTables(w: World): SampleTable[] {
       ref: "template_tasks",
       rows: Object.entries(templates).flatMap(([id, t]) => {
         const c = list(id);
-        return (c["tasks"] as Doc[]).map((x, position) => ({ template_id: ref(t.from), group_name: x["group"], title: x["label"], position, offset_days: daysBetween(c["starts"], x["due"]), visible_offset_days: daysBetween(c["starts"], x["visibleFrom"]) }));
+        return (c["tasks"] as Doc[]).map((x, position) => ({ template_id: ref(t.from), group_name: x["group"], title: x["label"], assignee_role: x["role"], position, offset_days: daysBetween(c["starts"], x["due"]), visible_offset_days: daysBetween(c["starts"], x["visibleFrom"]) }));
       }),
     },
     {

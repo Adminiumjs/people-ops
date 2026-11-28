@@ -126,11 +126,11 @@ describe("the expiry notice", () => {
     expect(column("text")?.["maxLength"]).toBe(1000);
   });
 
-  // The engine reads the relay's stamp through `outbox_id` (S17), but its fixed shape still names this column, and the
-  // validator refuses the table without it. It goes when the shape drops it.
-  it("keeps `relay_accepted_at` only because the leave shape still names it", () => {
-    expect(Object.keys(LEAVE_COLUMNS.expiry)).toContain("relay_accepted_at");
-    expect(column("relay_accepted_at")).toBeDefined();
+  // S29: the engine reads the relay's stamp through `outbox_id`, and its shape no longer names a stamp of its own here.
+  it("has no relay stamp of its own: the stamp is the outbox row's", () => {
+    expect(Object.keys(LEAVE_COLUMNS.expiry)).not.toContain("relay_accepted_at");
+    expect(column("relay_accepted_at")).toBeUndefined();
+    expect(column("outbox_id")).toBeDefined();
   });
 });
 
@@ -139,5 +139,29 @@ describe("every e-mail column (S27 e)", () => {
     const mail = TABLES.flatMap((t) => t.columns.filter((c) => c.semantic === "email" || /e_?mail/.test(c.ref) || c.ref === "reply_to").map((c) => [`${t.ref}.${c.ref}`, c] as const));
     expect(mail.map(([name]) => name).sort()).toEqual(["employee_private.personal_email", "employees.work_email", "outbox.to_address", "settings.reply_to"]);
     for (const [name, c] of mail) expect(c.rules?.["validation"], name).toEqual({ format: "email" });
+  });
+});
+
+describe("every required text column a person types into (S30)", () => {
+  // Written by the engine or the leave rules, never typed: a kind, a state, a posting key, a run line's hash.
+  const ENGINE_WRITTEN = [
+    "expiry_notices.kind", "expiry_notices.post_key", "leave_days.kind", "leave_days.state", "leave_entries.kind", "leave_entries.post_key",
+    "leave_lots.state", "notices.kind", "notices.post_key", "period_run_lines.hash", "period_run_lines.outcome", "period_runs.kind",
+    "period_runs.state", "request_events.kind",
+  ];
+  const blankRefused = (c: (typeof TABLES)[number]["columns"][number]) => (c.rules?.["validation"] as { minLength?: number } | undefined)?.minLength === 1;
+
+  it("refuses a blank: every required text column is checked or written by the engine", () => {
+    const required = TABLES.flatMap((t) => t.columns.filter((c) => c.type === "text" && c.nullable !== true && c.role !== "pk").map((c) => [`${t.ref}.${c.ref}`, c] as const));
+    expect(required.filter(([, c]) => !blankRefused(c)).map(([name]) => name).sort()).toEqual(ENGINE_WRITTEN);
+  });
+
+  it("checks a note's words too, which may be emptied when its period ends", () => {
+    const body = TABLES.find((t) => t.ref === "request_notes")!.columns.find((c) => c.ref === "body")!;
+    expect([body.nullable, blankRefused(body)]).toEqual([true, true]);
+  });
+
+  it("adds no other check to the columns it holds", () => {
+    for (const t of TABLES) for (const c of t.columns) if (blankRefused(c)) expect(Object.keys(c.rules?.["validation"] as object), `${t.ref}.${c.ref}`).toEqual(["minLength"]);
   });
 });
