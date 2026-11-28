@@ -102,6 +102,13 @@ describe.skipIf(why !== null)(`Foundry's sample on a built Adminium${why === nul
         expect((await stand.rows("expiry_notices")).filter((x) => x["sent_at"] === null).map((x) => x["outbox_id"])).toEqual([null]);
       }, 120_000);
 
+      it("names one of Holiday Calendars' day sets at every place, Hamburg Germany's national one (Found 34)", async () => {
+        const places = (await stand.rows("locations")).map((l) => [l["name"], l["country"], l["region"] ?? null]);
+        expect(places.sort()).toEqual([["Hamburg", "DE", null], ["Remote (England)", "GB", "england-and-wales"], ["Sheffield", "GB", "england-and-wales"]]);
+        const holidays = ok(await stand.staff.get<{ data: { country: string; region: string | null; day: string }[] }>(`/api/v1/data/${stand.connectionId}/holiday_calendars_holidays?limit=200`)).data;
+        for (const [name, country, region] of places) expect(holidays.some((h) => h.country === country && (h.region ?? null) === region), String(name)).toBe(true);
+      }, 60_000);
+
       it("reads Callum as leaving on his last day, and holds him out of the year close, which the engine counts as figures.md does (S41, S42)", async () => {
         const callum = people.find((p) => p["name"] === "Callum Priestley")!;
         expect(String(callum["left_on"]).slice(0, 10)).toBe("2026-11-27");
