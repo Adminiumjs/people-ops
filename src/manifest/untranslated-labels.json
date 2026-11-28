@@ -57,6 +57,7 @@
   "Contracts, letters and other files on a person",
   "Correction request",
   "Correction requests",
+  "Counted",
   "Country",
   "Country rules",
   "Counts against a balance",
@@ -351,6 +352,7 @@
   "leave-sick-reported",
   "leave-step",
   "leave-withdrawn",
+  "records-expiring",
   "zh-CN",
   "zh-TW"
 ]
