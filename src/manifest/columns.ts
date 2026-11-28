@@ -97,6 +97,14 @@ export function mine(column: Column): Column {
 export function address(column: Column): Column {
   return { ...column, rules: { ...column.rules, validation: { format: "email" } } };
 }
+/**
+ * The same column, never left blank by a write: `""` and spaces are refused (the engine's `validation.minLength`,
+ * judged on the trimmed text). An empty column of a nullable table stays empty; only a typed blank is refused (S30).
+ */
+export function filled(column: Column): Column {
+  const validation = (column.rules?.["validation"] ?? {}) as Record<string, unknown>;
+  return { ...column, rules: { ...column.rules, validation: { ...validation, minLength: 1 } } };
+}
 /** The same column, its earlier values kept for the audit log only. */
 export function audited(column: Column): Column {
   return { ...column, rules: { ...column.rules, history: "audit" } };

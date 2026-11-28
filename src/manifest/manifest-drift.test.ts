@@ -141,3 +141,27 @@ describe("every e-mail column (S27 e)", () => {
     for (const [name, c] of mail) expect(c.rules?.["validation"], name).toEqual({ format: "email" });
   });
 });
+
+describe("every required text column a person types into (S30)", () => {
+  // Written by the engine or the leave rules, never typed: a kind, a state, a posting key, a run line's hash.
+  const ENGINE_WRITTEN = [
+    "expiry_notices.kind", "expiry_notices.post_key", "leave_days.kind", "leave_days.state", "leave_entries.kind", "leave_entries.post_key",
+    "leave_lots.state", "notices.kind", "notices.post_key", "period_run_lines.hash", "period_run_lines.outcome", "period_runs.kind",
+    "period_runs.state", "request_events.kind",
+  ];
+  const blankRefused = (c: (typeof TABLES)[number]["columns"][number]) => (c.rules?.["validation"] as { minLength?: number } | undefined)?.minLength === 1;
+
+  it("refuses a blank: every required text column is checked or written by the engine", () => {
+    const required = TABLES.flatMap((t) => t.columns.filter((c) => c.type === "text" && c.nullable !== true && c.role !== "pk").map((c) => [`${t.ref}.${c.ref}`, c] as const));
+    expect(required.filter(([, c]) => !blankRefused(c)).map(([name]) => name).sort()).toEqual(ENGINE_WRITTEN);
+  });
+
+  it("checks a note's words too, which may be emptied when its period ends", () => {
+    const body = TABLES.find((t) => t.ref === "request_notes")!.columns.find((c) => c.ref === "body")!;
+    expect([body.nullable, blankRefused(body)]).toEqual([true, true]);
+  });
+
+  it("adds no other check to the columns it holds", () => {
+    for (const t of TABLES) for (const c of t.columns) if (blankRefused(c)) expect(Object.keys(c.rules?.["validation"] as object), `${t.ref}.${c.ref}`).toEqual(["minLength"]);
+  });
+});

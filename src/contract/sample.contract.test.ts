@@ -93,6 +93,35 @@ describe.skipIf(why !== null)(`Foundry's sample on a built Adminium${why === nul
         expect(tasks.filter((t) => t["list_kind"] === "leaving").every((t) => t["announced"] === "yes")).toBe(true);
       }, 120_000);
 
+      it("gives every template task its role, and a list copied from a template the person each role names", async () => {
+        const templates = new Map((await stand.rows("checklist_templates")).map((t) => [key(t["id"]), t]));
+        const taught = await stand.rows("template_tasks");
+        expect(taught.length).toBe(14);
+        const roles = (kind: string) => taught.filter((t) => templates.get(key(t["template_id"]))?.["kind"] === kind).sort((a, b) => num(a["position"]) - num(b["position"])).map((t) => t["assignee_role"]);
+        expect(roles("joining")).toEqual(["self", "hr", "hr", "manager", "buddy", "self", "self", "manager"]);
+        expect(roles("leaving")).toEqual(["hr", "self", "hr", "self", "hr", "hr"]);
+        // Each copied task: who its template's role names on this list. Only HR's two hand-picked colleagues differ.
+        const byId = new Map(people.map((p) => [key(p["id"]), p]));
+        const hr = new Set(WORLD.people.filter((p) => (p["roles"] as string[]).includes("hr")).map((p) => p["name"] as string));
+        const lists = (await stand.rows("checklists")).filter((c) => c["template_id"] !== null);
+        expect(lists.length).toBe(2);
+        const tasks = await stand.rows("checklist_tasks");
+        const differ: string[] = [];
+        for (const list of lists) {
+          const own = byId.get(key(list["employee_id"]))!;
+          const template = taught.filter((t) => key(t["template_id"]) === key(list["template_id"]));
+          const copied = tasks.filter((t) => key(t["checklist_id"]) === key(list["id"]));
+          expect(copied.map((t) => t["title"]).sort()).toEqual(template.map((t) => t["title"]).sort());
+          for (const task of copied) {
+            const role = template.find((t) => t["title"] === task["title"])!["assignee_role"];
+            const assignee = key(task["assignee_id"]);
+            const named = role === "self" ? assignee === key(own["id"]) : role === "manager" ? assignee === key(own["manager_id"]) : role === "buddy" ? assignee === key(list["buddy_id"]) : hr.has(String(byId.get(assignee)?.["name"]));
+            if (!named) differ.push(`${String(task["title"])}: ${String(byId.get(assignee)?.["name"])}`);
+          }
+        }
+        expect(differ.sort()).toEqual(["Order PPE set and workshop badge: Sam Whitfield", "Workshop safety induction with Henrik: Henrik Voss"]);
+      }, 120_000);
+
       it("removes the sample and leaves only the seeded row", async () => {
         const plan = ok(await stand.staff.post<{ kept: unknown[]; changed: unknown[]; total: number }>("/api/v1/apps/hr/sample-data/remove-plan"));
         expect([plan.kept.length, plan.changed.length]).toEqual([0, 0]);
