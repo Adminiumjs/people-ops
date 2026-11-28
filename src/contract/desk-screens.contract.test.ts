@@ -132,14 +132,15 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           try {
             const sue = await seat(co.sue);
             const roles = sue.desk.who().roles;
-            expect(sue.me.off).toEqual(["first"]);
+            // S45 (Together): HR's Checklists go with First weeks.
+            expect(sue.me.off).toEqual(["first", "checklists"]);
             expect(barFor(roles, sue.me.off)).not.toContain("first");
             expect(canOpen("first", roles, sue.me.off)).toBe(false);
             expect(firstViewFor(roles, sue.me.off)).toBe("docs");
             // A mail's `first-weeks/<id>` opens nothing while it is off.
             expect(sectionOf("first-weeks/1")).toBe("first-weeks");
             const fresh = await seat(co.alice);
-            expect(fresh.me.off).toEqual(["first"]);
+            expect(fresh.me.off).toEqual(["first", "checklists"]);
             expect(canOpen("first", fresh.desk.who().roles, fresh.me.off)).toBe(false);
             expect((await stand.rows("checklists")).length).toBe(lists);
           } finally {
@@ -155,13 +156,14 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           try {
             const fresh = await seat(co.alice);
             const roles = fresh.desk.who().roles;
-            expect(fresh.me.off).toEqual(["docs"]);
+            // S45 (Together): HR's Company documents go with Documents.
+            expect(fresh.me.off).toEqual(["docs", "handbook"]);
             expect(barFor(roles, fresh.me.off)).toEqual(barFor(roles));
             expect(canOpen("docs", roles, fresh.me.off)).toBe(false);
             // A policy mail's `documents/<id>` (M14) is the Documents section, refused above while it is off.
             expect(sectionOf("documents/1")).toBe("documents");
             const sue = await seat(co.sue);
-            expect([sue.me.off, firstViewFor(sue.desk.who().roles, sue.me.off), barFor(sue.desk.who().roles, sue.me.off)]).toEqual([["docs"], "first", ["first", "me"]]);
+            expect([sue.me.off, firstViewFor(sue.desk.who().roles, sue.me.off), barFor(sue.desk.who().roles, sue.me.off)]).toEqual([["docs", "handbook"], "first", ["first", "me"]]);
             expect((await stand.rows("documents")).length).toBe(docs);
           } finally {
             await turn("company_documents_on", true);
@@ -169,7 +171,7 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           expect((await seat(co.alice)).me.off).toEqual([]);
         }, 120_000);
 
-        it("Confidential area off: the desk has no confidential section to hide, and only its holder may turn it", async () => {
+        it("Confidential area off: the confidential area is refused and on no menu, the bar unchanged, and only its holder may turn it", async () => {
           const cora = await seat(co.cora);
           const before = barFor(cora.desk.who().roles, cora.me.off);
           const id = await settingsId();
@@ -179,10 +181,13 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           const theirs = await co.cora.caller.patch(`${stand.data("settings")}/${encodeURIComponent(String(id))}`, { values: { confidential_area_on: false } });
           expect(theirs.status, JSON.stringify(theirs.body).slice(0, 300)).toBe(200);
           try {
+            // S45 (Together): lane F's confidential area (HR's and the Confidential role's) is hidden; nothing else moves.
             const after = await seat(co.cora);
-            expect(after.me.off).toEqual([]);
+            expect(after.me.off).toEqual(["confidential"]);
+            expect(canOpen("confidential", after.desk.who().roles, after.me.off)).toBe(false);
+            expect(canOpen("confidential", after.desk.who().roles, [])).toBe(true);
             expect(barFor(after.desk.who().roles, after.me.off)).toEqual(before);
-            expect((await seat(co.alice)).me.off).toEqual([]);
+            expect((await seat(co.alice)).me.off).toEqual(["confidential"]);
           } finally {
             await turn("confidential_area_on", true);
           }
