@@ -9,6 +9,8 @@
  */
 import { useId, useState } from "react";
 
+import { useI18n } from "../../i18n/index.tsx";
+
 import { useEnv, useMe, useRead, useRun } from "../env.tsx";
 import { useFmt } from "../format.ts";
 import { useDeskT, type DeskKey } from "../i18n/index.ts";
@@ -16,6 +18,7 @@ import { closeOverlay, openOverlay, say, useDesk, wrote } from "../store.ts";
 import { DateFig, Fig, Icon, Latin, PersonTile, Sheet, Skeleton } from "../ui.tsx";
 import { text, type Row } from "../wire.ts";
 import { Rich, SectionFailed } from "./home/parts.tsx";
+import type { RecordsStatement } from "../records.ts";
 import { fileUrl, isDone, isMine, markRead, readDocs, readFirst, taskGroups, tickTask, type DocsFacts, type FirstFacts } from "./me/reads.ts";
 
 const KIND: Record<string, DeskKey> = { contract: "me.kind.contract", certificate: "me.kind.certificate", form: "me.kind.form", letter: "me.kind.letter" };
@@ -190,17 +193,68 @@ export function DocSheet({ id }: { id: string }) {
  * and says the one thing that is always true, rather than guessing periods or
  * readers (P1b-F3-F6).
  */
+/**
+ * E39 (comp 856-872): one card a kind of record, with who sees it and how long
+ * it's kept, then what Adminium keeps itself, then what is always true. Every
+ * sentence is the server's statement (S24 e), in the reader's language; the desk
+ * adds none. An Adminium without it gets the plain line that the list is to come.
+ */
 export function Records() {
+  const { locale } = useI18n();
+  const read = useRead((d) => d.recordsStatement(locale), [locale]);
+  if (read.state === "loading") return <Skeleton height={240} />;
+  if (read.state === "failed") return <SectionFailed onRetry={read.reload} />;
+  return <RecordsView statement={read.value} />;
+}
+
+export function RecordsView({ statement }: { statement: RecordsStatement | null }) {
   const t = useDeskT();
+  const fmt = useFmt();
+  const always = statement === null || statement.always.length === 0 ? [{ key: "honest", text: t("me.recordsHonest") }] : statement.always;
+  const card = (key: string, what: string, who: string | null | undefined, keep: string | null | undefined, notes: readonly string[] = []) => (
+    <section key={key} className="pd-rc-card">
+      <h2 className="pd-rc-what">{what}</h2>
+      <dl className="pd-rc-dl">
+        {who != null && who !== "" && (
+          <div>
+            <dt>{t("me.rec.who")}</dt>
+            <dd>{who}</dd>
+          </div>
+        )}
+        {keep != null && keep !== "" && (
+          <div>
+            <dt>{t("me.rec.keep")}</dt>
+            <dd>{keep}</dd>
+          </div>
+        )}
+      </dl>
+      {notes.map((note, index) => (
+        <p key={index} className="pd-rc-note">
+          {note}
+        </p>
+      ))}
+    </section>
+  );
   return (
     <div className="pd-rc">
-      <section className="pd-rc-card">
-        <p className="pd-rc-text">{t("me.recordsSoon")}</p>
-      </section>
-      <section className="pd-rc-honest">
-        <Icon name="shield" size={18} />
-        <p className="pd-rc-honest-text">{t("me.recordsHonest")}</p>
-      </section>
+      {statement === null ? (
+        <section className="pd-rc-card">
+          <p className="pd-rc-text">{t("me.recordsSoon")}</p>
+        </section>
+      ) : (
+        <>
+          {statement.tables.map((table) => card(`t-${table.ref}`, table.label, table.words.readers, table.words.keep, table.words.notes ?? []))}
+          {statement.server.length > 0 && <h2 className="pd-to-eyebrow">{t("me.rec.server")}</h2>}
+          {statement.server.map((item) => card(`s-${item.key}`, item.words.what ?? item.key, item.words.readers, item.words.keep))}
+        </>
+      )}
+      {always.map((one) => (
+        <section key={one.key} className="pd-rc-honest">
+          <Icon name="shield" size={18} />
+          <p className="pd-rc-honest-text">{one.text}</p>
+        </section>
+      ))}
+      {statement !== null && <p className="pd-rc-note">{t("me.rec.asOf", { date: fmt.dayNear(statement.at) })}</p>}
     </div>
   );
 }

@@ -10,6 +10,7 @@
  * screen shows is a figure the door was handed.
  */
 import type { LeaveDoor } from "./leave.ts";
+import type { RecordsStatement } from "./records.ts";
 import type { ListCondition } from "./transport/snapshotPort.ts";
 import type { Id, Row } from "./wire.ts";
 
@@ -148,5 +149,7 @@ export interface DeskDoor {
   saveOwn(table: OwnTable, id: Id, values: Record<string, unknown>, write?: OwnWrite): Promise<Row>;
   /** Every move of a request, and the one colleague read. */
   readonly leave: LeaveDoor;
+  /** What this app records (E39), in the reader's language; null on an Adminium without the statement (S24 e). */
+  recordsStatement(locale: string): Promise<RecordsStatement | null>;
   signOut?(): Promise<void>;
 }

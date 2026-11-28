@@ -126,3 +126,23 @@ describe("the door's rows", () => {
     await expect(desk.row("employees", 9)).resolves.toBeNull();
   });
 });
+
+describe("what this app records (E39, S24 e)", () => {
+  const statement = { app: "hr", name: "People Ops", locale: "de-DE", at: "2026-11-28T09:00:00.000Z", classes: [], tables: [{ ref: "leave_requests", label: "Anträge", words: { readers: "Du, deine Führungskraft und HR.", keep: "Sechs Jahre.", notes: [] } }], server: [], always: [{ key: "operator", text: "Die Person, die diesen Server betreibt …" }] };
+
+  it("asks for the statement in the reader's language, and answers it as it came", async () => {
+    const { desk, seen } = door((path) => (path.includes("records-statement") ? ok(statement) : { status: 404, body: {} }));
+    await expect(desk.recordsStatement("de-DE")).resolves.toEqual(statement);
+    expect(seen.some((path) => path.endsWith("/api/v1/apps/hr/records-statement?locale=de-DE"))).toBe(true);
+  });
+
+  it("answers null on an Adminium without the statement, so Records says the list is to come", async () => {
+    const { desk } = door(() => ({ status: 404, body: { error: { code: "NOT_FOUND", message: "Not found." } } }));
+    await expect(desk.recordsStatement("en-US")).resolves.toBeNull();
+  });
+
+  it("throws when the server fails, so Records says it can't reach Adminium", async () => {
+    const { desk } = door(() => ({ status: 500, body: { error: { code: "INTERNAL", message: "No." } } }));
+    await expect(desk.recordsStatement("en-US")).rejects.toBeDefined();
+  });
+});

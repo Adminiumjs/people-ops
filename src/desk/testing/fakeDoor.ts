@@ -197,6 +197,11 @@ export class FakeDoor implements DeskDoor {
     return Promise.resolve({ id, ...values });
   }
 
+  /** The preview has no statement: Records says the list is still to come, as on an older Adminium. */
+  recordsStatement(): Promise<null> {
+    return Promise.resolve(null);
+  }
+
   signOut(): Promise<void> {
     return Promise.resolve();
   }

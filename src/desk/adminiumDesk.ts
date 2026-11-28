@@ -10,6 +10,7 @@
 import { DAYS, MOMENTS, YES_NO } from "./columns.ts";
 import type { Action, DeskDoor, DeskFacts, DeskRole, Me, OwnTable, OwnWrite, Person, RowQuery, Standing, Table } from "./door.ts";
 import { makeLeave, type LeaveDoor } from "./leave.ts";
+import type { RecordsStatement } from "./records.ts";
 import { momentOf } from "./time.ts";
 import { SessionPortError, type SessionTransport } from "./transport/sessionSource.ts";
 import type { StaffConfig } from "./transport/staffConnection.ts";
@@ -244,6 +245,18 @@ export class AdminiumDesk implements DeskDoor {
         return this.shaped(table, got.data);
       } catch (error) {
         if (refusedRead(error)) return null;
+        throw error;
+      }
+    });
+  }
+
+  recordsStatement(locale: string): Promise<RecordsStatement | null> {
+    return this.run(async () => {
+      try {
+        return (await this.t.get<{ data: RecordsStatement }>(`/api/v1/apps/${APP_KEY}/records-statement?locale=${encodeURIComponent(locale)}`)).data;
+      } catch (error) {
+        // An Adminium before the statement has no such route.
+        if (error instanceof SessionPortError && error.status === 404) return null;
         throw error;
       }
     });

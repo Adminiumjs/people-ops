@@ -409,6 +409,22 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           expect([login.status, code.status]).toEqual([200, 200]);
         }, 120_000);
       });
+
+      describe("What this app records, E39 (S24 e)", () => {
+        it("reads the server's statement in the person's language as the employee, or says it is to come", async () => {
+          const said = await alice.desk.recordsStatement("de-DE");
+          if (!new Set((process.env["CONTRACT_HAS"] ?? "").split(",")).has("S24e")) {
+            // An Adminium before the statement: the route isn't there, and the screen says the list is to come.
+            expect(said).toBeNull();
+            return;
+          }
+          expect(said).not.toBeNull();
+          expect([said!.app, said!.locale]).toEqual(["hr", "de-DE"]);
+          expect(said!.tables.length).toBeGreaterThan(0);
+          expect(said!.tables.every((t) => typeof t.label === "string" && typeof t.words === "object")).toBe(true);
+          expect(said!.always.length).toBeGreaterThan(0);
+        }, 120_000);
+      });
     });
   });
 });

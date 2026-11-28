@@ -12,7 +12,7 @@ import { I18nProvider } from "../../i18n/index.tsx";
 import { DeskProvider } from "../env.tsx";
 import { FakeDoor, type FakeWorld } from "../testing/fakeDoor.ts";
 import type { Row } from "../wire.ts";
-import { DocumentsView, FirstView, Records } from "./Documents.tsx";
+import { DocumentsView, FirstView, RecordsView } from "./Documents.tsx";
 import { changedDetails, fileUrl, isMine, policyCards, readDocs, readFirst, taskGroups } from "./me/reads.ts";
 
 const world = JSON.parse(readFileSync(new URL("../../sample/foundry-sample.json", import.meta.url), "utf8")) as FakeWorld;
@@ -76,10 +76,29 @@ describe("E38: documents and policies", () => {
 });
 
 describe("E39: what this app records", () => {
-  it("guesses no periods or readers, and says the one thing always true", () => {
-    const shown = words(<Records />);
+  it("without the server's statement, guesses no periods or readers, and says the one thing always true", () => {
+    const shown = words(<RecordsView statement={null} />);
     expect(shown).toContain("The person who runs this server can technically open everything.");
+    expect(shown).toContain("appears here once");
     expect(shown).not.toContain("Ask HR for the period");
+  });
+
+  it("with it (S24 e), shows each record with the server's own words for who sees it and how long", () => {
+    const statement = {
+      app: "hr",
+      name: "People Ops",
+      locale: "en-US",
+      at: "2026-11-28T09:00:00.000Z",
+      classes: [],
+      tables: [{ ref: "leave_requests", label: "Your time off", words: { readers: "You, your manager and HR.", keep: "Six years after the year it ends.", notes: ["Colleagues see only Away."] } }],
+      server: [{ key: "sign-ins", words: { what: "Sign-ins", readers: "You and the operator.", keep: "30 days." } }],
+      always: [{ key: "operator", text: "The operator can open everything, and every opening of a private file is logged." }],
+    };
+    const shown = words(<RecordsView statement={statement} />);
+    for (const said of ["Your time off", "Who sees it", "You, your manager and HR.", "How long", "Six years after the year it ends.", "Colleagues see only Away.", "Kept by Adminium itself", "Sign-ins", "30 days.", "every opening of a private file is logged"]) expect(shown).toContain(said);
+    // The server's always-true lines replace the desk's own.
+    expect(shown).not.toContain("can technically open everything");
+    expect(shown).not.toContain("appears here once");
   });
 });
 
