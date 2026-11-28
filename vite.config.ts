@@ -1,4 +1,6 @@
+import { demoJsonPlugin } from "./demo-emit.ts";
 import { surfaceJsonPlugin } from "./surface-emit.ts";
+import { CARD_MESSAGES, DEMO_CARD } from "./src/demo/card.ts";
 import { APP_KEY, APP_LABEL_KEY, SURFACE_NAV } from "./src/surface-nav.ts";
 import { SURFACE_MESSAGES } from "./src/surface-words.ts";
 
@@ -7,8 +9,8 @@ import react from "@vitejs/plugin-react";
 
 // https://vite.dev/config/
 // `base` defaults to "/" (root deploy on Vercel / DigitalOcean). The
-// `build:demo` script overrides it with --base=/demo/people-ops/ so the app can
-// be served from the Adminium demo sub-path.
+// `build:demo` script overrides it with --base=/demo/people-ops/app/: the
+// website serves its demo card at /demo/people-ops/ and the app inside it there.
 /*
  * Every build-time flag is defined here, ALWAYS, even when unset.
  *
@@ -76,6 +78,12 @@ export default defineConfig({
      * with no side writes nothing. The nav is the module the desk routes with.
      */
     surfaceJsonPlugin({ appKey: APP_KEY, appLabelKey: APP_LABEL_KEY, nav: SURFACE_NAV, messages: SURFACE_MESSAGES }),
+    /*
+     * `demo.json` beside `index.html`, on `build:demo` only (the build whose
+     * base is `/demo/people-ops/app/`): the website's demo card reads it. Every
+     * other build writes nothing. Screens and people are `src/demo/card.ts`.
+     */
+    demoJsonPlugin({ ...DEMO_CARD, messages: CARD_MESSAGES }),
     /*
      * The demo's world (`foundry-sample.json?url`) and the installed sample
      * (`seeds/hr.sample.json?url`) are emitted as files when the demo's module
