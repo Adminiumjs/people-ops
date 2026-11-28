@@ -187,6 +187,8 @@ export const ROLES = [
       leave_requests: { readable: REQUEST_READS, creatable: REQUEST_MAKES },
       request_notes: { readable: NOTE_READS, creatable: ["request_id", "body"] },
       asks: { writable: ["answer", "state"] },
+      // A records-expiring mail's count is about confidential documents, which HR does not read (S39).
+      outbox: { readable: allBut("outbox", "was") },
     },
     // Holiday Calendars' public holidays, while it is connected: Places and days fills a place's year from them.
     tables: HOLIDAY_READS,

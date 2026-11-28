@@ -4584,6 +4584,10 @@
           "en-US": "Confidential documents"
         },
         "keyField": "title",
+        "expiryNotice": {
+          "column": "expires_on",
+          "days": 90
+        },
         "columns": [
           {
             "ref": "id",
@@ -5043,7 +5047,8 @@
               "leave-waited",
               "leave-still-off",
               "leave-covering",
-              "leave-days-owed"
+              "leave-days-owed",
+              "records-expiring"
             ],
             "label": {
               "en-US": "Kind"
@@ -5098,6 +5103,9 @@
                   },
                   "leave-days-owed": {
                     "en-US": "leave-days-owed"
+                  },
+                  "records-expiring": {
+                    "en-US": "records-expiring"
                   }
                 }
               }
@@ -5267,6 +5275,15 @@
             "maxLength": 64,
             "label": {
               "en-US": "Resend key"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "was",
+            "type": "text",
+            "maxLength": 1000,
+            "label": {
+              "en-US": "Counted"
             },
             "nullable": true
           },
@@ -7083,6 +7100,27 @@
             "answer",
             "state"
           ]
+        },
+        "outbox": {
+          "readable": [
+            "id",
+            "kind",
+            "status",
+            "to_address",
+            "language",
+            "notice_id",
+            "request_id",
+            "expiry_id",
+            "employee_id",
+            "due_at",
+            "created_at",
+            "sent_at",
+            "relay_accepted_at",
+            "body_override",
+            "error",
+            "repeat_key",
+            "skip_reason"
+          ]
         }
       },
       "tables": [
@@ -7475,7 +7513,8 @@
       "skipReason": "skip_reason",
       "bodyOverride": "body_override",
       "relayAcceptedAt": "relay_accepted_at",
-      "repeatKey": "repeat_key"
+      "repeatKey": "repeat_key",
+      "was": "was"
     },
     "links": {
       "notice": "notice_id",
@@ -7510,7 +7549,8 @@
       "leave-waited": "hr-leave-waited",
       "leave-still-off": "hr-leave-still-off",
       "leave-covering": "hr-leave-covering",
-      "leave-days-owed": "hr-leave-days-owed"
+      "leave-days-owed": "hr-leave-days-owed",
+      "records-expiring": "hr-records-expiring"
     },
     "classes": {
       "leave-asked": "service",
@@ -7528,7 +7568,8 @@
       "leave-waited": "service",
       "leave-still-off": "service",
       "leave-covering": "service",
-      "leave-days-owed": "service"
+      "leave-days-owed": "service",
+      "records-expiring": "service"
     }
   },
   "emailTemplates": [
@@ -16366,6 +16407,677 @@
               "data": {
                 "paras": [
                   "您收到此郵件的原因：這與您本人的休假有關。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        }
+      }
+    },
+    {
+      "key": "hr-records-expiring",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Confidential documents expiring",
+        "de-DE": "Vertrauliche Dokumente laufen ab",
+        "fr-FR": "Documents confidentiels qui expirent",
+        "da-DK": "Fortrolige dokumenter udløber",
+        "cs-CZ": "Důvěrné dokumenty, kterým končí platnost",
+        "ar-EG": "مستندات سرية تنتهي صلاحيتها",
+        "zh-CN": "即将到期的机密文档",
+        "zh-TW": "即將到期的機密文件"
+      },
+      "vars": [
+        "appName",
+        "expiring.count",
+        "expiring.first",
+        "expiring.many",
+        "expiring.one",
+        "recipient.first_name",
+        "staff_url"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Confidential documents expiring: {{expiring.count}}, the first on {{expiring.first}}",
+          "preheader": "Sign in to see which.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "1 confidential document expires on {{expiring.first}}"
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "heading-many",
+              "data": {
+                "text": "{{expiring.count}} confidential documents expire soon, the first on {{expiring.first}}"
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hello {{recipient.first_name}}, to see which one, sign in and open Documents."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro-many",
+              "data": {
+                "paras": [
+                  "Hello {{recipient.first_name}}, to see which ones, sign in and open Documents."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "leaves-out",
+              "data": {
+                "paras": [
+                  "This e-mail leaves out names and kinds on purpose."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Open Documents",
+                "url": "{{staff_url}}documents"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Why you got this: you may read confidential documents in {{appName}}."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "de-DE": {
+          "subject": "Vertrauliche Dokumente laufen ab: {{expiring.count}}, das erste am {{expiring.first}}",
+          "preheader": "Melde dich an, um zu sehen, welche.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "1 vertrauliches Dokument läuft am {{expiring.first}} ab"
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "heading-many",
+              "data": {
+                "text": "{{expiring.count}} vertrauliche Dokumente laufen bald ab, das erste am {{expiring.first}}"
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hallo {{recipient.first_name}}, um zu sehen, welches, melde dich an und öffne Dokumente."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro-many",
+              "data": {
+                "paras": [
+                  "Hallo {{recipient.first_name}}, um zu sehen, welche, melde dich an und öffne Dokumente."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "leaves-out",
+              "data": {
+                "paras": [
+                  "Diese E-Mail nennt absichtlich keine Namen und keine Arten."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Dokumente öffnen",
+                "url": "{{staff_url}}documents"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Warum du das bekommst: Du darfst in {{appName}} vertrauliche Dokumente lesen."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "fr-FR": {
+          "subject": "Documents confidentiels qui expirent : {{expiring.count}}, le premier le {{expiring.first}}",
+          "preheader": "Connectez-vous pour voir lesquels.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "1 document confidentiel expire le {{expiring.first}}"
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "heading-many",
+              "data": {
+                "text": "{{expiring.count}} documents confidentiels expirent bientôt, le premier le {{expiring.first}}"
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Bonjour {{recipient.first_name}}, pour voir lequel, connectez-vous et ouvrez Documents."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro-many",
+              "data": {
+                "paras": [
+                  "Bonjour {{recipient.first_name}}, pour voir lesquels, connectez-vous et ouvrez Documents."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "leaves-out",
+              "data": {
+                "paras": [
+                  "Cet e-mail ne donne volontairement ni noms ni types."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Ouvrir Documents",
+                "url": "{{staff_url}}documents"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Pourquoi vous recevez ceci : vous pouvez lire les documents confidentiels dans {{appName}}."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "da-DK": {
+          "subject": "Fortrolige dokumenter udløber: {{expiring.count}}, det første {{expiring.first}}",
+          "preheader": "Log ind for at se hvilke.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "1 fortroligt dokument udløber {{expiring.first}}"
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "heading-many",
+              "data": {
+                "text": "{{expiring.count}} fortrolige dokumenter udløber snart, det første {{expiring.first}}"
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hej {{recipient.first_name}}, log ind og åbn Dokumenter for at se hvilket."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro-many",
+              "data": {
+                "paras": [
+                  "Hej {{recipient.first_name}}, log ind og åbn Dokumenter for at se hvilke."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "leaves-out",
+              "data": {
+                "paras": [
+                  "Denne e-mail udelader med vilje navne og typer."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Åbn Dokumenter",
+                "url": "{{staff_url}}documents"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Hvorfor du får dette: Du må læse fortrolige dokumenter i {{appName}}."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "cs-CZ": {
+          "subject": "Důvěrným dokumentům končí platnost: {{expiring.count}}, prvnímu {{expiring.first}}",
+          "preheader": "Přihlaste se a uvidíte kterým.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Platnost 1 důvěrného dokumentu končí {{expiring.first}}"
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "heading-many",
+              "data": {
+                "text": "Brzy končí platnost důvěrných dokumentů: {{expiring.count}}, prvnímu {{expiring.first}}"
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Dobrý den, {{recipient.first_name}}, chcete-li vidět který, přihlaste se a otevřete Dokumenty."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro-many",
+              "data": {
+                "paras": [
+                  "Dobrý den, {{recipient.first_name}}, chcete-li vidět které, přihlaste se a otevřete Dokumenty."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "leaves-out",
+              "data": {
+                "paras": [
+                  "Tento e-mail záměrně neuvádí jména ani druhy."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Otevřít Dokumenty",
+                "url": "{{staff_url}}documents"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Proč vám to přišlo: v {{appName}} smíte číst důvěrné dokumenty."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "ar-EG": {
+          "subject": "مستندات سرية تنتهي صلاحيتها: {{expiring.count}}، أولها في {{expiring.first}}",
+          "preheader": "سجّل الدخول لترى أيّها.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "تنتهي صلاحية مستند سري واحد في {{expiring.first}}"
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "heading-many",
+              "data": {
+                "text": "تنتهي صلاحية {{expiring.count}} من المستندات السرية قريبًا، أولها في {{expiring.first}}"
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "مرحبًا {{recipient.first_name}}، لترى أيّ مستند هو، سجّل الدخول وافتح المستندات."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro-many",
+              "data": {
+                "paras": [
+                  "مرحبًا {{recipient.first_name}}، لترى أيّها، سجّل الدخول وافتح المستندات."
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "leaves-out",
+              "data": {
+                "paras": [
+                  "لا يذكر هذا البريد الأسماء ولا الأنواع عن قصد."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "فتح المستندات",
+                "url": "{{staff_url}}documents"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "سبب وصول هذا إليك: يحق لك قراءة المستندات السرية في {{appName}}."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-CN": {
+          "subject": "即将到期的机密文档：{{expiring.count}} 份，最早一份于 {{expiring.first}} 到期",
+          "preheader": "登录后查看是哪些。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "1 份机密文档将于 {{expiring.first}} 到期"
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "heading-many",
+              "data": {
+                "text": "{{expiring.count}} 份机密文档即将到期，最早一份于 {{expiring.first}} 到期"
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：登录并打开“文档”即可查看是哪一份。"
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro-many",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：登录并打开“文档”即可查看是哪些。"
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "leaves-out",
+              "data": {
+                "paras": [
+                  "本邮件有意不写名称和类别。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "打开文档",
+                "url": "{{staff_url}}documents"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此邮件的原因：您可以在 {{appName}} 中查看机密文档。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-TW": {
+          "subject": "即將到期的機密文件：{{expiring.count}} 份，最早一份於 {{expiring.first}} 到期",
+          "preheader": "登入後查看是哪些。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "1 份機密文件將於 {{expiring.first}} 到期"
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.heading",
+              "id": "heading-many",
+              "data": {
+                "text": "{{expiring.count}} 份機密文件即將到期，最早一份於 {{expiring.first}} 到期"
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：登入並開啟「文件」即可查看是哪一份。"
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.one"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro-many",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：登入並開啟「文件」即可查看是哪些。"
+                ]
+              },
+              "showWhen": {
+                "var": "expiring.many"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "leaves-out",
+              "data": {
+                "paras": [
+                  "本郵件刻意不寫名稱和類別。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "開啟文件",
+                "url": "{{staff_url}}documents"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此郵件的原因：您可以在 {{appName}} 中查看機密文件。"
                 ]
               }
             }

@@ -293,3 +293,40 @@ describe("the go-live day (lane F's Found 27)", () => {
     }
   });
 });
+
+describe("the expiry notice of confidential documents (S39, M16)", () => {
+  const manifest = buildManifest() as {
+    outbox: { kinds: Record<string, string>; classes: Record<string, string>; columns: Record<string, string> };
+    emailTemplates: { key: string; locales: { "en-US": { subject: string; blocks: { data: { paras: string[] } }[] } } }[];
+    roles: { key: string; permissions?: string[]; limits?: Record<string, { readable?: string[] }> }[];
+  };
+
+  it("is on the one read-logged table, by its expiry date, over the Overview's 90 days", () => {
+    expect(TABLES.filter((t) => t.expiryNotice !== undefined).map((t) => [t.ref, t.expiryNotice])).toEqual([["confidential_documents", { column: "expires_on", days: 90 }]]);
+    const table = TABLES.find((t) => t.ref === "confidential_documents")!;
+    expect(table.readLog).toBeDefined();
+    expect(table.columns.find((c) => c.ref === "expires_on")?.type).toBe("date");
+  });
+
+  it("goes out as records-expiring, once per count and date, the count kept in a text column wide enough", () => {
+    expect(manifest.outbox.kinds["records-expiring"]).toBe("hr-records-expiring");
+    expect(manifest.outbox.classes["records-expiring"]).toBe("service");
+    expect([manifest.outbox.columns["repeatKey"], manifest.outbox.columns["was"]]).toEqual(["repeat_key", "was"]);
+    const was = TABLES.find((t) => t.ref === "outbox")!.columns.find((c) => c.ref === "was")!;
+    expect([was.type, was.nullable]).toEqual(["text", true]);
+    expect(was.maxLength).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("says no name, title or kind, and keeps the count from HR, who reads no confidential document", () => {
+    const mail = manifest.emailTemplates.find((t) => t.key === "hr-records-expiring")!;
+    const words = `${mail.locales["en-US"].subject} ${mail.locales["en-US"].blocks.flatMap((b) => b.data.paras).join(" ")}`;
+    expect(words).not.toMatch(/right to work|medical|passport|visa/i);
+    // T08's template reads the two figures and the reader's own first name, and nothing of a document.
+    for (const [, name] of words.matchAll(/\{\{([^}]*)\}\}/g)) expect(["expiring.count", "expiring.first", "recipient.first_name", "appName"]).toContain(name);
+    const hr = manifest.roles.find((r) => r.key === "hr")!;
+    expect(hr.permissions).toContain("table:@outbox:read");
+    expect(hr.limits?.["outbox"]?.readable).not.toContain("was");
+    expect(hr.limits?.["outbox"]?.readable).toContain("repeat_key");
+    expect(hr.permissions).not.toContain("table:@confidential_documents:read");
+  });
+});

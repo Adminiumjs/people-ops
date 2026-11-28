@@ -6,15 +6,15 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { EMAIL_EN, emailTemplates, emailWords, layoutOf, MINE_LINK, NOT_ONE_REQUEST, QUEUE_LINK, REQUEST_LINK, TO_THE_PERSON } from "./emails.ts";
+import { ABOUT_RECORDS, DOCUMENTS_LINK, EMAIL_EN, emailTemplates, emailWords, layoutOf, MINE_LINK, NOT_ONE_REQUEST, QUEUE_LINK, REQUEST_LINK, TO_THE_PERSON } from "./emails.ts";
 import { LOCALES } from "./labels.ts";
 import { KINDS, templateKey } from "./outbox.ts";
 import { RECORD_ADDRESSES, RULE_MAILS } from "./rule-mails.ts";
 
 type Template = { key: string; vars: string[]; name: Record<string, string>; locales: Record<string, { subject: string; preheader: string; blocks: { block: string; id: string; data: Record<string, unknown> }[]; footer: string }> };
 const all = emailTemplates() as Template[];
-/** The leave notices' templates, one per outbox kind; the rules' mails are held below. */
-const templates = all.filter((t) => t.key.startsWith("hr-leave-"));
+/** The notices' templates, one per outbox kind; the rules' mails are held below. */
+const templates = all.filter((t) => (KINDS as readonly string[]).map(templateKey as (kind: string) => string).includes(t.key));
 const ruleTemplates = all.filter((t) => (RULE_MAILS as readonly string[]).includes(t.key));
 const text = (value: unknown) => JSON.stringify(value);
 
@@ -52,7 +52,7 @@ describe("the e-mails", () => {
   it("links a request's mail to that request's own desk address, and the rest to the person's time off (S31)", () => {
     for (const kind of KINDS) {
       const buttons = layoutOf(kind, "en-US").blocks.filter((b) => b.block === "email.button");
-      expect(buttons.map((b) => b.data["url"]), kind).toEqual([kind === "leave-covering" ? QUEUE_LINK : NOT_ONE_REQUEST.has(kind) ? MINE_LINK : REQUEST_LINK]);
+      expect(buttons.map((b) => b.data["url"]), kind).toEqual([kind === "leave-covering" ? QUEUE_LINK : ABOUT_RECORDS.has(kind) ? DOCUMENTS_LINK : NOT_ONE_REQUEST.has(kind) ? MINE_LINK : REQUEST_LINK]);
       // Left out where the install has no public address, never sent dead.
       expect(buttons.map((b) => b.showWhen), kind).toEqual([{ var: "staff_url" }]);
       expect(REQUEST_LINK).toBe("{{staff_url}}time-off/{{request.id}}");
@@ -63,7 +63,7 @@ describe("the e-mails", () => {
     const en = EMAIL_EN;
     for (const kind of KINDS) {
       const all = text(layoutOf(kind, "en-US"));
-      expect(all, kind).toContain(TO_THE_PERSON.has(kind) ? en.whyYours : en.whyDecide);
+      expect(all, kind).toContain(ABOUT_RECORDS.has(kind) ? en.expiring.why.replace("{APP}", "{{appName}}") : TO_THE_PERSON.has(kind) ? en.whyYours : en.whyDecide);
       if (["leave-asked", "leave-step", "leave-change-asked", "leave-waited"].includes(kind)) expect(all, kind).toContain("The link only opens the request.");
     }
   });
@@ -144,5 +144,32 @@ describe("the rules' mails (M14, M15)", () => {
       expect(buttons.map((b) => [b.data.url, b.showWhen]), t.key).toEqual([["{{recordUrl}}", { var: "recordUrl" }]]);
     }
     expect(Object.keys(RECORD_ADDRESSES).sort()).toEqual(["checklist_tasks", "checklists", "handbook_versions"]);
+  });
+});
+
+describe("the confidential holders' expiry notice (M16, S39)", () => {
+  const all16 = (tag: string) => layoutOf("records-expiring", tag as never);
+
+  it("reads the count and the first date, and nothing of a document or a request", () => {
+    const vars = templates.find((t) => t.key === templateKey("records-expiring"))!.vars;
+    expect(vars).toEqual(["appName", "expiring.count", "expiring.first", "expiring.many", "expiring.one", "recipient.first_name", "staff_url"]);
+    expect(text(all16("en-US"))).not.toMatch(/\{\{(request|notice|expiry)\./);
+  });
+
+  it("draws one heading and one intro for a count of one, the others for more", () => {
+    const shown = all16("en-US").blocks.map((b) => [b.id, b.showWhen?.var ?? null]);
+    expect(shown).toEqual([["heading", "expiring.one"], ["heading-many", "expiring.many"], ["intro", "expiring.one"], ["intro-many", "expiring.many"], ["leaves-out", null], ["open", "staff_url"], ["why", null]]);
+  });
+
+  it("says, in every language, that it leaves names and kinds out on purpose, and opens Documents", () => {
+    expect(text(all16("en-US"))).toContain("This e-mail leaves out names and kinds on purpose.");
+    expect(all16("en-US").subject).toBe("Confidential documents expiring: {{expiring.count}}, the first on {{expiring.first}}");
+    for (const tag of LOCALES) {
+      const layout = all16(tag);
+      expect(text(layout), tag).toContain(emailWords()[tag].expiring.leavesOut);
+      expect(layout.subject, tag).toContain("{{expiring.count}}");
+      expect(layout.subject, tag).toContain("{{expiring.first}}");
+      expect(layout.blocks.find((b) => b.block === "email.button")?.data["url"], tag).toBe(DOCUMENTS_LINK);
+    }
   });
 });

@@ -35,6 +35,9 @@ const MARKS: Record<string, string> = {
   "{NTO}": "{{request.proposal_last_day}}",
   "{STATE}": "{{request.status.label}}",
   "{APP}": "{{appName}}",
+  // M16's two figures (S39): how many confidential documents run out, and the first date. Never which.
+  "{C}": "{{expiring.count}}",
+  "{D}": "{{expiring.first}}",
 };
 const fill = (text: string) => text.replace(/\{[A-Z]+\}/g, (mark) => MARKS[mark] ?? mark);
 
@@ -44,13 +47,17 @@ export const REQUEST_LINK = "{{staff_url}}time-off/{{request.id}}";
 export const MINE_LINK = "{{staff_url}}time-off";
 /** The requests a person decides: where a cover's mail sends them (M12). */
 export const QUEUE_LINK = "{{staff_url}}approvals";
+/** Documents on the desk: where M16 sends a Confidential holder to see which documents run out. */
+export const DOCUMENTS_LINK = "{{staff_url}}documents";
 
 type Block = { block: string; id: string; data: Record<string, unknown>; showWhen?: { var: string }; otherwise?: string };
 
 const para = (id: string, ...paras: string[]): Block => ({ block: "email.text", id, data: { paras: paras.map(fill) } });
 const when = (variable: string, block: Block, otherwise?: string): Block => ({ ...block, showWhen: { var: variable }, ...(otherwise === undefined ? {} : { otherwise: fill(otherwise) }) });
-const heading = (text: string): Block => ({ block: "email.heading", id: "heading", data: { text: fill(text) } });
+const heading = (text: string, id = "heading"): Block => ({ block: "email.heading", id, data: { text: fill(text) } });
 const button = (label: string, url: string): Block => ({ block: "email.button", id: "open", data: { label: fill(label), url } });
+/** The engine fills `expiring.one` for a count of one and `expiring.many` for more: one of each pair is drawn. */
+const ofCount = (one: Block, many: Block): Block[] => [when("expiring.one", one), when("expiring.many", many)];
 const lines = (id: string, ...rows: { label: string; amount: string }[]): Block => ({ block: "email.tax-breakdown", id, data: { lines: rows.map((row) => ({ label: fill(row.label), amount: fill(row.amount) })) } });
 
 /** Who and when: the request's own days. */
@@ -60,12 +67,14 @@ const days = (w: Words, withWho: boolean): Block =>
 /** The kinds told to the person the request is about; every other kind goes to whoever decides it. */
 export const TO_THE_PERSON: ReadonlySet<Kind> = new Set(["leave-decided", "leave-withdrawn", "leave-recorded", "leave-returned", "leave-expiry", "leave-adjusted", "leave-still-off", "leave-days-owed"]);
 /** The kinds about no one request: they link to the person's own time off. */
-export const NOT_ONE_REQUEST: ReadonlySet<Kind> = new Set(["leave-returned", "leave-expiry", "leave-adjusted", "leave-covering", "leave-days-owed"]);
+export const NOT_ONE_REQUEST: ReadonlySet<Kind> = new Set(["leave-returned", "leave-expiry", "leave-adjusted", "leave-covering", "leave-days-owed", "records-expiring"]);
+/** The kinds about no one's time off: their reader holds a role, not a request (M16). */
+export const ABOUT_RECORDS: ReadonlySet<Kind> = new Set(["records-expiring"]);
 
 function blocks(kind: Kind, w: Words): Block[] {
   const k = w.kinds[kind];
   // An install with no public address has no link to give: the button is left out, never sent dead.
-  const open = when("staff_url", kind === "leave-covering" ? button(w.openQueue, QUEUE_LINK) : NOT_ONE_REQUEST.has(kind) ? button(w.openMine, MINE_LINK) : button(w.open, REQUEST_LINK));
+  const open = when("staff_url", kind === "leave-covering" ? button(w.openQueue, QUEUE_LINK) : ABOUT_RECORDS.has(kind) ? button(w.expiring.open, DOCUMENTS_LINK) : NOT_ONE_REQUEST.has(kind) ? button(w.openMine, MINE_LINK) : button(w.open, REQUEST_LINK));
   const why = para("why", TO_THE_PERSON.has(kind) ? w.whyYours : w.whyDecide);
   const deciding = [when("staff_url", para("link-only", w.linkOnly))];
   switch (kind) {
@@ -113,6 +122,15 @@ function blocks(kind: Kind, w: Words): Block[] {
     case "leave-days-owed":
       // To the leaver on their last day (M17): no figure, which the notice doesn't carry.
       return [heading(k.heading), para("intro", k.intro), open, why];
+    case "records-expiring":
+      // To each Confidential holder (M16, S39): a count and the first date, never a name, title or kind.
+      return [
+        ...ofCount(heading(k.heading, "heading"), heading(w.expiring.headingMany, "heading-many")),
+        ...ofCount(para("intro", k.intro), para("intro-many", w.expiring.introMany)),
+        para("leaves-out", w.expiring.leavesOut),
+        open,
+        para("why", w.expiring.why),
+      ];
   }
 }
 
@@ -134,10 +152,12 @@ export function emailWords(): Record<Tag, Words> {
   };
 }
 
-/** Every `{{name}}` a template reads. */
+/** Every `{{name}}` a template reads, and every value a block is drawn on. */
 export function varsOf(content: unknown): string[] {
   const found = new Set<string>();
   for (const [, name] of JSON.stringify(content).matchAll(/\{\{([A-Za-z_][A-Za-z0-9_.]*)\}\}/g)) found.add(name!);
+  // A block drawn only with a value reads it too (M16's `expiring.one` / `expiring.many`).
+  for (const [, name] of JSON.stringify(content).matchAll(/"showWhen":\{"var":"([A-Za-z_][A-Za-z0-9_.]*)"\}/g)) found.add(name!);
   return [...found].filter((name) => /^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$/.test(name) || name === "appName").sort();
 }
 

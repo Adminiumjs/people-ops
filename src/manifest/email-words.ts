@@ -27,6 +27,7 @@ export const EMAIL_DE: Words = {
     "leave-still-off": { name: "Noch abwesend?", subject: "Bist du noch abwesend?", preheader: "Der letzte gemeldete Tag war {TO}.", heading: "Bist du noch abwesend?", intro: "Hallo {N}, der letzte Tag, an dem du abwesend sein wolltest, war {TO}. Wenn du zurück bist, sag es; wenn du noch abwesend bist, sag bis wann." },
     "leave-covering": { name: "Du entscheidest für jemanden", subject: "Ab heute entscheidest du über Abwesenheiten für jemanden", preheader: "Ihre Anträge kommen zu deinen Genehmigungen.", heading: "Ab heute entscheidest du über Abwesenheiten für jemanden", intro: "Hallo {N}, ab heute entscheidest du über Abwesenheiten für eine Führungskraft, die abwesend ist. Die Anträge ihres Teams kommen bis zum Ende der Vertretung zu deinen Genehmigungen." },
     "leave-days-owed": { name: "Tage beim Ausscheiden", subject: "Tage beim Ausscheiden", preheader: "Öffne deine Abwesenheiten, um sie zu sehen.", heading: "Tage beim Ausscheiden", intro: "Hallo {N}, heute ist dein letzter Tag, und die Urlaubstage beim Ausscheiden wurden ermittelt. Öffne deine Abwesenheiten, um sie zu sehen." },
+    "records-expiring": { name: "Vertrauliche Dokumente laufen ab", subject: "Vertrauliche Dokumente laufen ab: {C}, das erste am {D}", preheader: "Melde dich an, um zu sehen, welche.", heading: "1 vertrauliches Dokument läuft am {D} ab", intro: "Hallo {N}, um zu sehen, welches, melde dich an und öffne Dokumente." },
   },
   who: "Wer", firstDay: "Erster Tag", lastDay: "Letzter Tag", now: "Jetzt", askedFor: "Stattdessen angefragt",
   open: "Antrag öffnen", openMine: "Meine Abwesenheiten öffnen", openQueue: "Meine Genehmigungen öffnen",
@@ -37,6 +38,7 @@ export const EMAIL_DE: Words = {
   stays: "Bis du entscheidest, bleiben die zugesagten Tage gebucht.", nothingToDo: "Für dich ist nichts zu tun.",
   readWhy: "Öffne den Antrag, um zu sehen, wer entschieden hat und was geschrieben wurde.",
   noDetail: "Diese E-Mail nennt die Art der Abwesenheit absichtlich nicht.", footer: "{APP} · People Ops",
+  expiring: { headingMany: "{C} vertrauliche Dokumente laufen bald ab, das erste am {D}", introMany: "Hallo {N}, um zu sehen, welche, melde dich an und öffne Dokumente.", leavesOut: "Diese E-Mail nennt absichtlich keine Namen und keine Arten.", why: "Warum du das bekommst: Du darfst in {APP} vertrauliche Dokumente lesen.", open: "Dokumente öffnen" },
 };
 
 export const EMAIL_FR: Words = {
@@ -57,6 +59,7 @@ export const EMAIL_FR: Words = {
     "leave-still-off": { name: "Toujours absent·e ?", subject: "Êtes-vous toujours absent·e ?", preheader: "Le dernier jour indiqué était le {TO}.", heading: "Êtes-vous toujours absent·e ?", intro: "Bonjour {N}, le dernier jour d'absence que vous aviez indiqué était le {TO}. Si vous êtes de retour, dites-le ; sinon, dites jusqu'à quand." },
     "leave-covering": { name: "Vous décidez pour quelqu'un", subject: "À partir d'aujourd'hui, vous décidez des congés pour quelqu'un", preheader: "Ses demandes arrivent dans vos validations.", heading: "À partir d'aujourd'hui, vous décidez des congés pour quelqu'un", intro: "Bonjour {N}, à partir d'aujourd'hui vous décidez des congés pour un·e responsable absent·e. Les demandes de son équipe arrivent dans vos validations jusqu'à la fin du remplacement." },
     "leave-days-owed": { name: "Jours dus à votre départ", subject: "Jours dus à votre départ", preheader: "Ouvrez vos congés pour les voir.", heading: "Jours dus à votre départ", intro: "Bonjour {N}, c'est votre dernier jour, et les jours de congé dus à votre départ ont été calculés. Ouvrez vos congés pour les voir." },
+    "records-expiring": { name: "Documents confidentiels qui expirent", subject: "Documents confidentiels qui expirent : {C}, le premier le {D}", preheader: "Connectez-vous pour voir lesquels.", heading: "1 document confidentiel expire le {D}", intro: "Bonjour {N}, pour voir lequel, connectez-vous et ouvrez Documents." },
   },
   who: "Qui", firstDay: "Premier jour", lastDay: "Dernier jour", now: "Maintenant", askedFor: "Demandé à la place",
   open: "Ouvrir la demande", openMine: "Ouvrir mes congés", openQueue: "Ouvrir mes validations",
@@ -67,6 +70,7 @@ export const EMAIL_FR: Words = {
   stays: "Jusqu'à votre décision, les jours approuvés restent réservés.", nothingToDo: "Vous n'avez rien à faire.",
   readWhy: "Ouvrez la demande pour voir qui a décidé et ce qui a été écrit.",
   noDetail: "Cet e-mail ne précise volontairement pas le type de congé.", footer: "{APP} · People Ops",
+  expiring: { headingMany: "{C} documents confidentiels expirent bientôt, le premier le {D}", introMany: "Bonjour {N}, pour voir lesquels, connectez-vous et ouvrez Documents.", leavesOut: "Cet e-mail ne donne volontairement ni noms ni types.", why: "Pourquoi vous recevez ceci : vous pouvez lire les documents confidentiels dans {APP}.", open: "Ouvrir Documents" },
 };
 
 export const EMAIL_DA: Words = {
@@ -87,6 +91,7 @@ export const EMAIL_DA: Words = {
     "leave-still-off": { name: "Stadig væk?", subject: "Er du stadig væk?", preheader: "Den sidste dag, du meldte, var {TO}.", heading: "Er du stadig væk?", intro: "Hej {N}, den sidste dag, du sagde, du ville være væk, var {TO}. Er du tilbage, så sig det; er du stadig væk, så sig hvor længe." },
     "leave-covering": { name: "Du beslutter for en anden", subject: "Fra i dag beslutter du fri for en anden", preheader: "Deres anmodninger kommer til dine godkendelser.", heading: "Fra i dag beslutter du fri for en anden", intro: "Hej {N}, fra i dag beslutter du fri for en leder, der er væk. Teamets anmodninger kommer til dine godkendelser, indtil stedfortrædningen slutter." },
     "leave-days-owed": { name: "Dage til gode ved fratræden", subject: "Dage til gode ved fratræden", preheader: "Åbn din fri for at se dem.", heading: "Dage til gode ved fratræden", intro: "Hej {N}, i dag er din sidste dag, og de feriedage, du har til gode ved fratræden, er gjort op. Åbn din fri for at se dem." },
+    "records-expiring": { name: "Fortrolige dokumenter udløber", subject: "Fortrolige dokumenter udløber: {C}, det første {D}", preheader: "Log ind for at se hvilke.", heading: "1 fortroligt dokument udløber {D}", intro: "Hej {N}, log ind og åbn Dokumenter for at se hvilket." },
   },
   who: "Hvem", firstDay: "Første dag", lastDay: "Sidste dag", now: "Nu", askedFor: "Ønsket i stedet",
   open: "Åbn anmodningen", openMine: "Åbn min fri", openQueue: "Åbn mine godkendelser",
@@ -97,6 +102,7 @@ export const EMAIL_DA: Words = {
   stays: "Indtil du beslutter, forbliver de godkendte dage booket.", nothingToDo: "Du skal ikke gøre noget.",
   readWhy: "Åbn anmodningen for at se, hvem der besluttede, og hvad der blev skrevet.",
   noDetail: "Denne e-mail nævner bevidst ikke typen af fravær.", footer: "{APP} · People Ops",
+  expiring: { headingMany: "{C} fortrolige dokumenter udløber snart, det første {D}", introMany: "Hej {N}, log ind og åbn Dokumenter for at se hvilke.", leavesOut: "Denne e-mail udelader med vilje navne og typer.", why: "Hvorfor du får dette: Du må læse fortrolige dokumenter i {APP}.", open: "Åbn Dokumenter" },
 };
 
 export const EMAIL_CS: Words = {
@@ -117,6 +123,7 @@ export const EMAIL_CS: Words = {
     "leave-still-off": { name: "Stále mimo?", subject: "Jste stále mimo?", preheader: "Poslední ohlášený den byl {TO}.", heading: "Jste stále mimo?", intro: "Dobrý den, {N}, poslední den, kdy jste měli být mimo, byl {TO}. Pokud jste zpět, dejte vědět; pokud jste stále mimo, napište do kdy." },
     "leave-covering": { name: "Rozhodujete za někoho", subject: "Ode dneška rozhodujete o volnu za někoho", preheader: "Žádosti jeho týmu přicházejí do vašich schválení.", heading: "Ode dneška rozhodujete o volnu za někoho", intro: "Dobrý den, {N}, ode dneška rozhodujete o volnu za vedoucího, který je pryč. Žádosti jeho týmu přicházejí do vašich schválení až do konce zastoupení." },
     "leave-days-owed": { name: "Dny k vyrovnání při odchodu", subject: "Dny k vyrovnání při odchodu", preheader: "Otevřete své volno a podívejte se.", heading: "Dny k vyrovnání při odchodu", intro: "Dobrý den, {N}, dnes je váš poslední den a dny volna k vyrovnání při odchodu jsou spočítané. Otevřete své volno a podívejte se." },
+    "records-expiring": { name: "Důvěrné dokumenty, kterým končí platnost", subject: "Důvěrným dokumentům končí platnost: {C}, prvnímu {D}", preheader: "Přihlaste se a uvidíte kterým.", heading: "Platnost 1 důvěrného dokumentu končí {D}", intro: "Dobrý den, {N}, chcete-li vidět který, přihlaste se a otevřete Dokumenty." },
   },
   who: "Kdo", firstDay: "První den", lastDay: "Poslední den", now: "Nyní", askedFor: "Požadováno místo toho",
   open: "Otevřít žádost", openMine: "Otevřít moje volno", openQueue: "Otevřít moje schválení",
@@ -127,6 +134,7 @@ export const EMAIL_CS: Words = {
   stays: "Dokud nerozhodnete, schválené dny zůstávají zarezervované.", nothingToDo: "Nemusíte nic dělat.",
   readWhy: "Otevřete žádost a uvidíte, kdo rozhodl a co napsal.",
   noDetail: "Tento e-mail záměrně neuvádí druh volna.", footer: "{APP} · People Ops",
+  expiring: { headingMany: "Brzy končí platnost důvěrných dokumentů: {C}, prvnímu {D}", introMany: "Dobrý den, {N}, chcete-li vidět které, přihlaste se a otevřete Dokumenty.", leavesOut: "Tento e-mail záměrně neuvádí jména ani druhy.", why: "Proč vám to přišlo: v {APP} smíte číst důvěrné dokumenty.", open: "Otevřít Dokumenty" },
 };
 
 export const EMAIL_AR: Words = {
@@ -147,6 +155,7 @@ export const EMAIL_AR: Words = {
     "leave-still-off": { name: "ما زلت غائبًا؟", subject: "هل ما زلت غائبًا؟", preheader: "آخر يوم أبلغت عنه كان {TO}.", heading: "هل ما زلت غائبًا؟", intro: "مرحبًا {N}، آخر يوم قلت إنك ستغيب فيه كان {TO}. إن عدت فأخبرنا، وإن كنت ما زلت غائبًا فأخبرنا حتى متى." },
     "leave-covering": { name: "أنت تقرر نيابة عن أحد", subject: "من اليوم تقرر الإجازات نيابة عن أحد", preheader: "تصل طلبات فريقه إلى موافقاتك.", heading: "من اليوم تقرر الإجازات نيابة عن أحد", intro: "مرحبًا {N}، من اليوم تقرر الإجازات نيابة عن مدير غائب. تصل طلبات فريقه إلى موافقاتك حتى تنتهي النيابة." },
     "leave-days-owed": { name: "الأيام المستحقة عند المغادرة", subject: "الأيام المستحقة عند المغادرة", preheader: "افتح إجازاتك لتراها.", heading: "الأيام المستحقة عند المغادرة", intro: "مرحبًا {N}، اليوم هو يومك الأخير، وقد حُسبت أيام الإجازة المستحقة عند مغادرتك. افتح إجازاتك لتراها." },
+    "records-expiring": { name: "مستندات سرية تنتهي صلاحيتها", subject: "مستندات سرية تنتهي صلاحيتها: {C}، أولها في {D}", preheader: "سجّل الدخول لترى أيّها.", heading: "تنتهي صلاحية مستند سري واحد في {D}", intro: "مرحبًا {N}، لترى أيّ مستند هو، سجّل الدخول وافتح المستندات." },
   },
   who: "من", firstDay: "اليوم الأول", lastDay: "اليوم الأخير", now: "الآن", askedFor: "المطلوب بدلًا من ذلك",
   open: "افتح الطلب", openMine: "افتح إجازاتي", openQueue: "افتح موافقاتي",
@@ -157,6 +166,7 @@ export const EMAIL_AR: Words = {
   stays: "حتى تقرر، تبقى الأيام الموافق عليها محجوزة.", nothingToDo: "لا شيء عليك فعله.",
   readWhy: "افتح الطلب لترى من قرر وما كُتب.",
   noDetail: "لا تذكر هذه الرسالة نوع الإجازة عن قصد.", footer: "{APP} · People Ops",
+  expiring: { headingMany: "تنتهي صلاحية {C} من المستندات السرية قريبًا، أولها في {D}", introMany: "مرحبًا {N}، لترى أيّها، سجّل الدخول وافتح المستندات.", leavesOut: "لا يذكر هذا البريد الأسماء ولا الأنواع عن قصد.", why: "سبب وصول هذا إليك: يحق لك قراءة المستندات السرية في {APP}.", open: "فتح المستندات" },
 };
 
 export const EMAIL_ZH_CN: Words = {
@@ -177,6 +187,7 @@ export const EMAIL_ZH_CN: Words = {
     "leave-still-off": { name: "仍未返岗？", subject: "您仍未返岗吗？", preheader: "您报告的最后一天是 {TO}。", heading: "您仍未返岗吗？", intro: "{N}，您好：您说的离岗最后一天是 {TO}。如果已返岗，请告知；如果仍未返岗，请说明到何时。" },
     "leave-covering": { name: "您在代为决定", subject: "从今天起，您代为决定某人的休假", preheader: "其团队的申请会进入您的审批。", heading: "从今天起，您代为决定某人的休假", intro: "{N}，您好：从今天起，您代一位不在岗的经理决定休假。在代理结束前，其团队的申请会进入您的审批。" },
     "leave-days-owed": { name: "离职时应得的天数", subject: "离职时应得的天数", preheader: "打开您的休假查看。", heading: "离职时应得的天数", intro: "{N}，您好：今天是您的最后一天，离职时应得的休假天数已算出。请打开您的休假查看。" },
+    "records-expiring": { name: "即将到期的机密文档", subject: "即将到期的机密文档：{C} 份，最早一份于 {D} 到期", preheader: "登录后查看是哪些。", heading: "1 份机密文档将于 {D} 到期", intro: "{N}，您好：登录并打开“文档”即可查看是哪一份。" },
   },
   who: "谁", firstDay: "第一天", lastDay: "最后一天", now: "现在", askedFor: "改为申请",
   open: "打开申请", openMine: "打开我的休假", openQueue: "打开我的审批",
@@ -187,6 +198,7 @@ export const EMAIL_ZH_CN: Words = {
   stays: "在您决定之前，已批准的日期保持预订。", nothingToDo: "您无需做任何事。",
   readWhy: "打开申请，查看谁做了决定以及写了什么。",
   noDetail: "此邮件有意不注明休假类型。", footer: "{APP} · People Ops",
+  expiring: { headingMany: "{C} 份机密文档即将到期，最早一份于 {D} 到期", introMany: "{N}，您好：登录并打开“文档”即可查看是哪些。", leavesOut: "本邮件有意不写名称和类别。", why: "您收到此邮件的原因：您可以在 {APP} 中查看机密文档。", open: "打开文档" },
 };
 
 export const EMAIL_ZH_TW: Words = {
@@ -207,6 +219,7 @@ export const EMAIL_ZH_TW: Words = {
     "leave-still-off": { name: "仍未返崗？", subject: "您仍未返崗嗎？", preheader: "您回報的最後一天是 {TO}。", heading: "您仍未返崗嗎？", intro: "{N}，您好：您說的離崗最後一天是 {TO}。如果已返崗，請告知；如果仍未返崗，請說明到何時。" },
     "leave-covering": { name: "您在代為決定", subject: "從今天起，您代為決定某人的休假", preheader: "其團隊的申請會進入您的審核。", heading: "從今天起，您代為決定某人的休假", intro: "{N}，您好：從今天起，您代一位不在崗的主管決定休假。在代理結束前，其團隊的申請會進入您的審核。" },
     "leave-days-owed": { name: "離職時應得的天數", subject: "離職時應得的天數", preheader: "開啟您的休假查看。", heading: "離職時應得的天數", intro: "{N}，您好：今天是您的最後一天，離職時應得的休假天數已算出。請開啟您的休假查看。" },
+    "records-expiring": { name: "即將到期的機密文件", subject: "即將到期的機密文件：{C} 份，最早一份於 {D} 到期", preheader: "登入後查看是哪些。", heading: "1 份機密文件將於 {D} 到期", intro: "{N}，您好：登入並開啟「文件」即可查看是哪一份。" },
   },
   who: "誰", firstDay: "第一天", lastDay: "最後一天", now: "現在", askedFor: "改為申請",
   open: "開啟申請", openMine: "開啟我的休假", openQueue: "開啟我的審核",
@@ -217,4 +230,5 @@ export const EMAIL_ZH_TW: Words = {
   stays: "在您決定之前，已核准的日期保持預訂。", nothingToDo: "您無需做任何事。",
   readWhy: "開啟申請，查看誰做了決定以及寫了什麼。",
   noDetail: "此郵件有意不註明休假類型。", footer: "{APP} · People Ops",
+  expiring: { headingMany: "{C} 份機密文件即將到期，最早一份於 {D} 到期", introMany: "{N}，您好：登入並開啟「文件」即可查看是哪些。", leavesOut: "本郵件刻意不寫名稱和類別。", why: "您收到此郵件的原因：您可以在 {APP} 中查看機密文件。", open: "開啟文件" },
 };

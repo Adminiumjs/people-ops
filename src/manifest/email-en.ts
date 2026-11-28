@@ -53,6 +53,16 @@ export interface Words {
   readWhy: string;
   noDetail: string;
   footer: string;
+  /** M16: confidential documents running out, told as a count and the first date only (S39). */
+  expiring: {
+    /** The heading and intro for more than one; the kind's own `heading` and `intro` are for one. */
+    headingMany: string;
+    introMany: string;
+    /** Says the mail names no document and no kind, on purpose. */
+    leavesOut: string;
+    why: string;
+    open: string;
+  };
 }
 
 export const EMAIL_EN: Words = {
@@ -169,6 +179,13 @@ export const EMAIL_EN: Words = {
       heading: "Days owed when you leave",
       intro: "Hello {N}, today is your last day, and the days of time off owed when you leave have been worked out. Open your time off to see them.",
     },
+    "records-expiring": {
+      name: "Confidential documents expiring",
+      subject: "Confidential documents expiring: {C}, the first on {D}",
+      preheader: "Sign in to see which.",
+      heading: "1 confidential document expires on {D}",
+      intro: "Hello {N}, to see which one, sign in and open Documents.",
+    },
   },
   who: "Who",
   firstDay: "First day",
@@ -188,4 +205,5 @@ export const EMAIL_EN: Words = {
   readWhy: "Open the request to see who decided and what they wrote.",
   noDetail: "This e-mail leaves out the kind of time off on purpose.",
   footer: "{APP} · People Ops",
+  expiring: { headingMany: "{C} confidential documents expire soon, the first on {D}", introMany: "Hello {N}, to see which ones, sign in and open Documents.", leavesOut: "This e-mail leaves out names and kinds on purpose.", why: "Why you got this: you may read confidential documents in {APP}.", open: "Open Documents" },
 };

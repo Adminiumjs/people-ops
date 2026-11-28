@@ -31,6 +31,8 @@ export const KINDS = [
   "leave-covering",
   // A leaver's last day: what they are owed is worked out, and no notice carries a figure (M17).
   "leave-days-owed",
+  // How many confidential documents run out soon, and the first date (S39, M16); told to each Confidential holder.
+  "records-expiring",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -51,6 +53,7 @@ export const OUTBOX = {
     bodyOverride: "body_override",
     relayAcceptedAt: "relay_accepted_at",
     repeatKey: "repeat_key",
+    was: "was",
   },
   links: { notice: "notice_id", request: "request_id", expiry: "expiry_id" },
   recipient: { via: "employee_id", table: "employees", email: "work_email", name: "name", language: "language" },
