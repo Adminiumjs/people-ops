@@ -107,7 +107,7 @@ export function Recount() {
     cells: [
       { text: <Latin>{l.name}</Latin>, bold: true, person: { name: l.name }, ...(l.outcome === "done" ? { sub: t("close.done") } : l.outcome === "undone" ? { sub: t("close.undo.undone") } : l.outcome === "changed" ? { sub: t("close.changed") } : {}) },
       kind === "recount"
-        ? { text: l.changes.length === 0 ? "—" : l.changes.map((c) => `${fmt.day(c.day)} ${c.part === "am" ? t("recount.am") : t("recount.pm")}`).join(", ") }
+        ? { text: l.changes.length === 0 ? "—" : wholeDays(l.changes).map((c) => (c.part === null ? fmt.day(c.day) : `${fmt.day(c.day)} ${c.part === "am" ? t("recount.am") : t("recount.pm")}`)).join(", ") }
         : { text: l.tiers.map((tier) => t(tier.tier === "statutory" ? "recount.tier.statutory" : tier.tier === "extra" ? "recount.tier.extra" : "recount.tier.all")).join(", "), ...(l.closed && l.into !== null ? { sub: t("recount.into", { year: l.into }) } : {}) },
       { text: fig(l.before), mono: true },
       { text: fig(l.after), mono: true, bold: true, ...(l.shortBy > 0 ? { sub: t("recount.short", { days: fig(l.shortBy) }), tone: "warn" as const } : {}) },
@@ -194,6 +194,17 @@ export function Recount() {
       }
     />
   );
+}
+
+/** Both halves of a day become the day alone. */
+function wholeDays(changes: readonly { day: string; part: "am" | "pm" }[]): { day: string; part: "am" | "pm" | null }[] {
+  const out: { day: string; part: "am" | "pm" | null }[] = [];
+  for (const c of changes) {
+    const twin = out.find((o) => o.day === c.day && o.part !== null && o.part !== c.part);
+    if (twin !== undefined) twin.part = null;
+    else if (!out.some((o) => o.day === c.day && o.part === null)) out.push({ day: c.day, part: c.part });
+  }
+  return out;
 }
 
 export function RecountSub() {

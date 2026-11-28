@@ -7,7 +7,7 @@
  * Setup screens are for a computer (comp 812): under the desk's phone width
  * they say "Open this on a computer" and draw nothing else.
  */
-import { ArchiveRestore, CalendarCheck, CircleAlert, CircleStop, Contact, FileUp, KeyRound, ListTodo, MapPin, Monitor, Play, Plus, Printer, Rocket, Scale, Settings, ShieldX, Trash2, TriangleAlert, Undo, UserPlus, UserX, type LucideIcon } from "lucide-react";
+import { ArchiveRestore, BarChart3, CalendarCheck, CircleAlert, CircleStop, Contact, Copy, FileBarChart, FilePen, FileSpreadsheet, FileUp, KeyRound, ListTodo, Loader, MapPin, Monitor, Play, Plus, Printer, RefreshCw, Repeat, Rocket, Scale, ScrollText, Server, Settings, ShieldX, Trash2, TriangleAlert, Undo, Undo2, UserPlus, UserX, type LucideIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { useDeskT } from "../i18n/index.ts";
@@ -17,6 +17,17 @@ import "./hr.css";
 /** The icons the HR screens add to the desk's own, by the comp's lucide names. */
 const HR_ICONS: Record<string, LucideIcon> = {
   "archive-restore": ArchiveRestore,
+  "bar-chart-3": BarChart3,
+  copy: Copy,
+  "file-bar-chart": FileBarChart,
+  "file-pen": FilePen,
+  "file-spreadsheet": FileSpreadsheet,
+  loader: Loader,
+  "refresh-cw": RefreshCw,
+  repeat: Repeat,
+  "scroll-text": ScrollText,
+  server: Server,
+  "undo-2": Undo2,
   "calendar-check": CalendarCheck,
   "circle-alert": CircleAlert,
   "circle-stop": CircleStop,
