@@ -24,6 +24,7 @@ import { Documents, FirstWeeks, Records } from "./Documents.tsx";
 import { MeScreen } from "./Me.tsx";
 import { TimeOff } from "./TimeOff.tsx";
 import { Approvals, ApprovalsSub } from "./manager/Approvals.tsx";
+import { Contested } from "./manager/Contested.tsx";
 import { Decide } from "./manager/Decide.tsx";
 import { Team } from "./manager/Team.tsx";
 
@@ -87,7 +88,7 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   people: { render: () => <People /> },
   approvals: { render: () => <Approvals />, sub: () => <ApprovalsSub /> },
   decide: { render: () => <Decide />, back: "approvals" },
-  contested: { render: () => null },
+  contested: { render: () => <Contested />, back: "approvals" },
   team: { render: () => <Team />, sub: ({ t }) => t("mgr.t.title") },
   cover: { render: () => null },
   me: { render: () => <MeScreen />, sub: ({ me }) => <Latin>{text(me.employee["name"]) ?? ""}</Latin> },
