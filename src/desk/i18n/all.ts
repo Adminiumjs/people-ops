@@ -14,7 +14,9 @@ import { hr } from "./groups/hr.ts";
 import { importing } from "./groups/import.ts";
 import { leaving } from "./groups/leaving.ts";
 import { opening } from "./groups/opening.ts";
+import { org } from "./groups/org.ts";
 import { patterns } from "./groups/patterns.ts";
+import { places } from "./groups/places.ts";
 import { people } from "./groups/people.ts";
 import { recount } from "./groups/recount.ts";
 import { reports } from "./groups/reports.ts";
@@ -53,4 +55,6 @@ export const GROUPS = {
   start,
   follow,
   team,
+  places,
+  org,
 } as const;

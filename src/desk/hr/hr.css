@@ -780,3 +780,10 @@
 
 /* A row with its own control under it (Company closure's short people). */
 .pd-x-stack { display: grid; gap: 8px; padding-block: 4px; }
+
+/* Places and days (comp D44 1518-1528): each place's month side by side, read only. */
+.pd-pl-cals { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-block-start: 12px; }
+.pd-pl-cal-h { margin: 0; font-size: 13px; font-weight: 800; }
+.pd-root .pd-pl-day { display: flex; align-items: center; justify-content: center; min-block-size: 34px; border-radius: 8px; font-family: var(--pd-mono); font-size: 12.5px; font-weight: 500; color: var(--fg); }
+.pd-root .pd-pl-day--company { background: var(--lt-volunteer-soft); font-weight: 700; }
+.pd-pl-lg-company { inline-size: 14px; block-size: 14px; border-radius: 4px; background: var(--lt-volunteer-soft); }

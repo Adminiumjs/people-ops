@@ -99,8 +99,8 @@ function StartBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
       desktopOnly
       main={
         <Card title={t("start.steps")} sub={t("start.stepsSub")}>
-          {/* D38: a small team does the first five steps in one go. Offered until people are on the books. */}
-          {!done.people && (
+          {/* D38: a small team does the first five steps in one go. Offered until those five are done. */}
+          {!(done.you && done.places && done.hol && done.week && done.rules) && (
             <Banner tone="info" icon="users" title={t("team.link")} act={t("team.title")} onAct={() => go("team")}>
               {t("team.linkBody")}
             </Banner>
@@ -294,6 +294,12 @@ function HolidaysPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }
           }),
         )}
       </Rows>
+      {/* Places and days fills each place's year from Holiday Calendars, and lists the days before a year is confirmed (D44, D45). */}
+      <Btns layout="end">
+        <Btn icon="calendar-days" onClick={() => go("places")}>
+          {t("places.title")}
+        </Btn>
+      </Btns>
     </>
   );
 }

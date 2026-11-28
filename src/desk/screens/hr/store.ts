@@ -30,11 +30,15 @@ export interface HrState {
   goLive: string | null;
   /** Get started's steps done, for its top line. */
   startDone: number | null;
+  /** Places and days' places, counted, for its top line. */
+  places: number | null;
+  /** Organisation's departments and positions, counted, for its top line. */
+  org: { departments: number; positions: number } | null;
   /** Follow-ups' lines that want a look, for its top line. */
   followUps: number | null;
 }
 
-export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null, recountAsk: null, docs: null, confidential: null, leaving: null, importStep: 1, bringBack: null, goLive: null, startDone: null, followUps: null }));
+export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null, recountAsk: null, docs: null, confidential: null, leaving: null, importStep: 1, bringBack: null, goLive: null, startDone: null, places: null, org: null, followUps: null }));
 
 /** A slip for a person replaces any earlier one of theirs: only the newest code works. */
 export function keepSlip(slip: SlipCard): void {

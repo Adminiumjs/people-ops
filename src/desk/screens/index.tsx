@@ -29,6 +29,8 @@ import { Rules, RulesSub } from "./hr/Rules.tsx";
 import { Settings } from "./hr/Settings.tsx";
 import { CloseSub, CloseYear, NoticesLog, NoticesSub } from "./hr/Close.tsx";
 import { Closure, ClosureSub } from "./hr/Closure.tsx";
+import { Places, PlacesSub } from "./hr/Places.tsx";
+import { Organisation, OrganisationSub } from "./hr/Organisation.tsx";
 import { Slips } from "./hr/Slips.tsx";
 import { GetStarted, Invite, StartSub } from "./hr/Start.tsx";
 import { SmallTeam } from "./hr/SmallTeam.tsx";
@@ -109,7 +111,9 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   rules: { render: () => <Rules />, sub: () => <RulesSub /> },
   patterns: { render: () => <Patterns />, sub: () => <PatternsSub /> },
   recount: { render: () => <Recount />, sub: () => <RecountSub />, back: "patterns" },
-  closure: { render: () => <Closure />, sub: () => <ClosureSub /> },
+  closure: { render: () => <Closure />, sub: () => <ClosureSub />, back: "places" },
+  places: { render: () => <Places />, sub: () => <PlacesSub /> },
+  org: { render: () => <Organisation />, sub: () => <OrganisationSub /> },
   close: { render: () => <CloseYear />, sub: () => <CloseSub /> },
   notices: { render: () => <NoticesLog />, sub: () => <NoticesSub />, back: "close" },
   settings: { render: () => <Settings />, sub: ({ me, t }) => me.company ?? t("shell.product") },
