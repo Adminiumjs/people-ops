@@ -45,6 +45,7 @@ export const DESK_NAV = [
   { id: "close", path: "setup/close-year", view: "close", side: "staff", icon: "calendar-check", labelKey: "hr.nav.close", opens: ["hr"] },
   { id: "notices", path: "setup/close-year/notices", view: "notices", side: "staff", icon: "mail", labelKey: "hr.nav.notices", opens: ["hr"], lights: "close" },
   { id: "settings", path: "setup/settings", view: "settings", side: "staff", icon: "settings", labelKey: "hr.nav.settings", opens: ["hr"] },
+  { id: "import", path: "people/import", view: "import", side: "staff", icon: "file-up", labelKey: "hr.nav.import", opens: ["hr"] },
   { id: "reports", path: "people/reports", view: "reports", side: "staff", icon: "file-bar-chart", labelKey: "hr.nav.reports", opens: ["hr"] },
   { id: "checklists", path: "people/checklists", view: "checklists", side: "staff", icon: "list-checks", labelKey: "checklists.nav", opens: ["hr"] },
   { id: "running", path: "people/checklists/running", view: "running", side: "staff", icon: "list-checks", labelKey: "checklists.running", opens: ["hr"], lights: "checklists" },
@@ -89,7 +90,7 @@ const SIDEBARS: Record<NavKind, readonly NavGroup[]> = {
   hr: [
     { labelKey: "shell.group.me", views: MINE },
     { labelKey: "shell.group.team", views: ["approvals"] },
-    { labelKey: "shell.group.ops", views: ["addperson", "checklists", "reports"] },
+    { labelKey: "shell.group.ops", views: ["addperson", "import", "checklists", "reports"] },
     { labelKey: "shell.group.setup", views: ["rules", "patterns", "close", "settings"] },
   ],
 };

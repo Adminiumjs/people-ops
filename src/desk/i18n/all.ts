@@ -8,6 +8,7 @@ import { checklists } from "./groups/checklists.ts";
 import { close } from "./groups/close.ts";
 import { home } from "./groups/home.ts";
 import { hr } from "./groups/hr.ts";
+import { importing } from "./groups/import.ts";
 import { patterns } from "./groups/patterns.ts";
 import { people } from "./groups/people.ts";
 import { recount } from "./groups/recount.ts";
@@ -37,4 +38,5 @@ export const GROUPS = {
   patterns,
   recount,
   reports,
+  import: importing,
 } as const;

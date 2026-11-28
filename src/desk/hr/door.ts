@@ -143,6 +143,46 @@ export interface ReportState {
   expiresAt: number | null;
 }
 
+/** A file as uploaded: its headers and first rows. */
+export interface Uploaded {
+  fileId: string;
+  filename: string;
+  columns: string[];
+  sampleRows: string[][];
+  totalRows: number;
+}
+
+export interface ImportCounts {
+  new: number;
+  here: number;
+  refused: number;
+  waiting: number;
+}
+
+/** One line of the file, as the people door judged it. `waiting`: its manager is on a later line. */
+export interface ImportLine {
+  line: number;
+  outcome: "new" | "here" | "refused" | "waiting";
+  reason?: string;
+  column?: string;
+  detail?: string;
+  lines?: number[];
+  waitingOn?: number;
+  key?: string;
+  row?: string;
+  manager?: { line: number } | { row: string };
+  changesManager?: true;
+}
+
+export interface ImportPreview {
+  total: number;
+  counts: ImportCounts;
+  lines: ImportLine[];
+  /** The rows a run would make in each looked-up table, by name (new departments and positions). */
+  willCreate: Record<string, { name: string; within?: string }[]>;
+  needsUpdate: number[];
+}
+
 /** A period a record is kept for. */
 export interface KeepFor {
   n: number;
@@ -209,6 +249,16 @@ export interface HrDoor {
     downloadUrl(id: string): Promise<string>;
   };
 
+  /** Bringing people in from a file (A6): upload, judge every line, then run it as a job. */
+  importing: {
+    upload(text: string): Promise<HrResult<Uploaded>>;
+    /** Each header of the file to `<table>.<column>`, or null to leave it out. Refused whole when a header names a column no line may fill. */
+    open(fileId: string, mapping: Readonly<Record<string, string | null>>): Promise<HrResult<{ id: string; report: { total: number; counts: ImportCounts } }>>;
+    preview(id: string): Promise<HrResult<ImportPreview>>;
+    run(id: string): Promise<HrResult<{ jobId: string }>>;
+    job(jobId: string): Promise<HrResult<{ status: string; lastError: string | null }>>;
+  };
+
   /** What the app records, who reads it and for how long, worked out when asked, in `locale` (A3, D39). */
   recordsStatement(locale: string): Promise<HrResult<RecordsStatement>>;
 
@@ -231,6 +281,8 @@ export interface HrWire {
   shaped(table: Table, row: Row): Row;
   /** What this desk keeps of a table is dropped, so the next read is fresh. */
   forget(table: Table): void;
+  /** A raw CSV body, which `send` (JSON) cannot carry. */
+  upload<T>(path: string, text: string): Promise<T>;
 }
 
 /** The install's key in the people door's routes. */
@@ -314,6 +366,17 @@ export function makeHr(wire: HrWire): HrDoor {
         return (await wire.send<{ data: FreshNotice }>("POST", `/api/v1/leave/${seg(await wire.connection())}/expiry/${seg(String(lot))}/fresh`)).data;
       }),
 
+    importing: {
+      upload: (text) => refusable(async () => (await wire.upload<{ data: Uploaded }>("/api/v1/imports/upload", text)).data),
+      open: (fileId, mapping) => refusable(() => wire.send<{ id: string; report: { total: number; counts: ImportCounts } }>("POST", people("/import"), { fileId, mapping })),
+      preview: (id) => refusable(() => wire.get<ImportPreview>(people(`/import/${seg(id)}/preview`))),
+      run: (id) =>
+        refusable(async () => {
+          for (const table of ["employees", "employment", "employment_terms", "positions", "departments"] as const) wire.forget(table);
+          return wire.send<{ jobId: string }>("POST", people(`/import/${seg(id)}/run`));
+        }),
+      job: (jobId) => refusable(async () => (await wire.get<{ data: { status: string; lastError: string | null } }>(`/api/v1/jobs/${seg(jobId)}`)).data),
+    },
     recordsStatement: (locale) => refusable(async () => (await wire.get<{ data: RecordsStatement }>(`/api/v1/apps/${APP}/records-statement?locale=${seg(locale)}`)).data),
     report: {
       ask: (from, to, locationIds) => refusable(async () => (await wire.send<{ data: { id: string; status: string } }>("POST", await report(), { from, to, ...(locationIds === undefined || locationIds.length === 0 ? {} : { locationIds }) })).data),

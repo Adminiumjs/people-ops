@@ -18,6 +18,7 @@ import { Home, JoinerHome } from "./Home.tsx";
 import { AddPerson } from "./hr/AddPerson.tsx";
 import { Checklists, ChecklistsSub, Running } from "./hr/Checklists.tsx";
 import { PeopleScreen, PeopleSub } from "./hr/People.tsx";
+import { Import } from "./hr/Import.tsx";
 import { Patterns, PatternsSub } from "./hr/Patterns.tsx";
 import { Recount, RecountSub } from "./hr/Recount.tsx";
 import { Reports } from "./hr/Reports.tsx";
@@ -104,6 +105,7 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   close: { render: () => <CloseYear />, sub: () => <CloseSub /> },
   notices: { render: () => <NoticesLog />, sub: () => <NoticesSub />, back: "close" },
   settings: { render: () => <Settings />, sub: ({ me, t }) => me.company ?? t("shell.product") },
+  import: { render: () => <Import />, sub: ({ t }) => t("import.sub") },
   reports: { render: () => <Reports />, sub: ({ t }) => t("reports.sub") },
   checklists: { render: () => <Checklists />, sub: () => <ChecklistsSub /> },
   running: { render: () => <Running />, titleKey: "checklists.nav", sub: ({ t }) => t("checklists.running"), back: "checklists" },
