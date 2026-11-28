@@ -31,6 +31,7 @@ import { CloseSub, CloseYear, NoticesLog, NoticesSub } from "./hr/Close.tsx";
 import { Closure, ClosureSub } from "./hr/Closure.tsx";
 import { Slips } from "./hr/Slips.tsx";
 import { GetStarted, Invite, StartSub } from "./hr/Start.tsx";
+import { SmallTeam } from "./hr/SmallTeam.tsx";
 import { FollowUps, FollowUpsSub } from "./hr/FollowUps.tsx";
 import { requestCode } from "./home/model.ts";
 import { Request } from "./Request.tsx";
@@ -121,6 +122,7 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   followups: { render: () => <FollowUps />, sub: () => <FollowUpsSub /> },
   start: { render: () => <GetStarted />, sub: () => <StartSub /> },
   invite: { render: () => <Invite />, sub: ({ t }) => t("start.iv.sub"), back: "start" },
+  team: { render: () => <SmallTeam />, sub: ({ t }) => t("team.sub"), back: "start" },
   slips: { render: () => <Slips />, sub: () => <SlipsSub />, back: "addperson" },
   leaving: { render: () => <Leaving />, sub: () => <LeavingSub />, back: "people" },
   statement: { render: () => <LeavingStatement />, sub: () => <LeavingSub />, back: "leaving" },

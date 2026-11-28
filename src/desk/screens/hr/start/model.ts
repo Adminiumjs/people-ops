@@ -133,10 +133,14 @@ export function placeProblems(form: PlaceForm, taken: readonly string[], zones: 
   return out;
 }
 
-/** The `locations` row a place form makes. England & Wales is `GB` with region `ENG` (Scotland and Northern Ireland differ). */
+/**
+ * The `locations` row a place form makes. England & Wales is `GB` with region
+ * `england-and-wales` (Scotland and Northern Ireland differ), the word Holiday
+ * Calendars and the sample use, so the place's public holidays are found.
+ */
 export function placeRow(form: PlaceForm): Record<string, unknown> {
   const country = form.country === "other" ? form.code.trim().toUpperCase() : form.country;
-  const region = form.country === "GB" ? "ENG" : form.country === "DE" ? form.region : form.region.trim() === "" ? null : form.region.trim();
+  const region = form.country === "GB" ? "england-and-wales" : form.country === "DE" ? form.region : form.region.trim() === "" ? null : form.region.trim();
   return { name: form.name.trim(), country, region, time_zone: form.zone, ...(form.groupId === "" ? {} : { policy_group_id: form.groupId }) };
 }
 

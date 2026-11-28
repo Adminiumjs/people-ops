@@ -2,7 +2,7 @@
 import type { DeskDoor } from "../../../door.ts";
 import type { FreshNotice, HrResult, RunApplied, RunPage, RunUndone, RunView } from "../../../hr/door.ts";
 import { hrOf } from "../people/reads.ts";
-import { batches, latestRun, noticesFrom, viewOf, type CloseView, type NoticeView } from "./model.ts";
+import { batches, latestRun, noticesFrom, viewOf, yearLeftOpen, type CloseView, type NoticeView } from "./model.ts";
 
 export interface CloseRead {
   run: RunView;
@@ -33,6 +33,17 @@ export async function readLatestClose(door: DeskDoor, year: number): Promise<Clo
   const run = latestRun(await door.rows("period_runs"), year);
   if (run === null) return null;
   return allOf(door, await hrOf(door).runs.read(String(run.id)));
+}
+
+/** D51: the year that has ended and is not closed yet, or null. Reads one lot of it, the close runs and the newest close's lines. */
+export async function readYearLeftOpen(door: DeskDoor, today: string): Promise<number | null> {
+  const year = Number(today.slice(0, 4)) - 1;
+  const lots = await door.rows("leave_lots", { where: { column: "source_year", op: "eq", value: year }, limit: 1 });
+  if (lots.length === 0) return null;
+  const runs = await door.rows("period_runs", { where: { column: "kind", op: "eq", value: "close" } });
+  const run = latestRun(runs, year);
+  const lines = run === null ? [] : await door.rows("period_run_lines", { where: { column: "run_id", op: "eq", value: run.id } });
+  return yearLeftOpen(today, true, runs, lines);
 }
 
 /** A fresh preview: every person's line as of now. Nothing is posted. */

@@ -306,6 +306,13 @@ export interface HrDoor {
   /** Get started's checks (A10): the four gaps, each place's confirmed years, each group of rules. */
   setup(): Promise<HrResult<SetupFacts>>;
 
+  /**
+   * Every row of an attached add-on's table that HR's role reads (a `tables`
+   * grant): Holiday Calendars' public holidays. Null when the add-on is not
+   * attached here, or the server names no table for it.
+   */
+  addOnRows(addOn: string, table: string): Promise<HrResult<Row[]> | null>;
+
   /** What the app records, who reads it and for how long, worked out when asked, in `locale` (A3, D39). */
   recordsStatement(locale: string): Promise<HrResult<RecordsStatement>>;
 
@@ -330,6 +337,8 @@ export interface HrWire {
   forget(table: Table): void;
   /** A raw body, which `send` (JSON) cannot carry: a CSV by default, or a file of its own type. */
   upload<T>(path: string, body: string | Blob, contentType?: string): Promise<T>;
+  /** An attached add-on's table's real name here, or null when the add-on is not attached or names none. */
+  addOnTable(addOn: string, table: string): string | null;
 }
 
 /** The install's key in the people door's routes. */
@@ -446,6 +455,21 @@ export function makeHr(wire: HrWire): HrDoor {
       job: (jobId) => refusable(async () => (await wire.get<{ data: { status: string; lastError: string | null } }>(`/api/v1/jobs/${seg(jobId)}`)).data),
     },
     setup: () => refusable(async () => (await wire.get<{ data: SetupFacts }>(`/api/v1/leave/${seg(await wire.connection())}/setup`)).data),
+    addOnRows: async (addOn, table) => {
+      const real = wire.addOnTable(addOn, table);
+      if (real === null) return null;
+      return refusable(async () => {
+        const rows: Row[] = [];
+        const base = `/api/v1/data/${seg(await wire.connection())}/${seg(real)}`;
+        // Pages of a hundred, as the desk reads its own tables, to a ceiling no calendar reaches.
+        for (let offset = 0; offset < 50 * PAGE; offset += PAGE) {
+          const got = await wire.get<{ data: Row[] }>(`${base}?limit=${String(PAGE)}&offset=${String(offset)}`);
+          rows.push(...got.data);
+          if (got.data.length < PAGE) break;
+        }
+        return rows;
+      });
+    },
     recordsStatement: (locale) => refusable(async () => (await wire.get<{ data: RecordsStatement }>(`/api/v1/apps/${APP}/records-statement?locale=${seg(locale)}`)).data),
     report: {
       ask: (from, to, locationIds) => refusable(async () => (await wire.send<{ data: { id: string; status: string } }>("POST", await report(), { from, to, ...(locationIds === undefined || locationIds.length === 0 ? {} : { locationIds }) })).data),

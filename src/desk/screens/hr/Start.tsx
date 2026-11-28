@@ -99,6 +99,12 @@ function StartBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
       desktopOnly
       main={
         <Card title={t("start.steps")} sub={t("start.stepsSub")}>
+          {/* D38: a small team does the first five steps in one go. Offered until people are on the books. */}
+          {!done.people && (
+            <Banner tone="info" icon="users" title={t("team.link")} act={t("team.title")} onAct={() => go("team")}>
+              {t("team.linkBody")}
+            </Banner>
+          )}
           <Rows>
             {STEPS.map((k, i) => {
               const st = states[k];
@@ -191,7 +197,7 @@ function YouPanel({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   );
 }
 
-const ZONES: readonly string[] = (() => {
+export const ZONES: readonly string[] = (() => {
   try {
     return (Intl as unknown as { supportedValuesOf(kind: string): string[] }).supportedValuesOf("timeZone");
   } catch {

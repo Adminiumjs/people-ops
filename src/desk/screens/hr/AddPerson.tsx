@@ -18,7 +18,7 @@ import { dayIn } from "../../time.ts";
 import { Latin, Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Field, KV, Page, Row, Rows, Switch } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
-import { addedOf, EMPTY_PERSON, missingOf, slipOf, suggestSignInName, type HrPerson, type NewPerson, type NewPersonField } from "./people/model.ts";
+import { addedOf, EMPTY_PERSON, leadOf, missingOf, slipOf, suggestSignInName, type HrPerson, type NewPerson, type NewPersonField } from "./people/model.ts";
 import { addPerson, pastMatches, readPeople } from "./people/reads.ts";
 import { keepSlip, useHr } from "./store.ts";
 
@@ -82,6 +82,8 @@ export function AddPerson() {
     setP((was) => {
       const next = { ...was, [key]: value };
       if (!nameTouched && (key === "first" || key === "last")) next.signInName = suggestSignInName(next.first, next.last);
+      // A position's team lead is offered as the manager, until HR picks one of their own.
+      if (key === "positionId" && (was.managerId === "" || was.managerId === leadOf(was.positionId, org, people))) next.managerId = leadOf(String(value), org, people);
       return next;
     });
   };

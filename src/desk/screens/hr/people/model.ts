@@ -27,6 +27,8 @@ export interface HrPerson {
   leftOn: string | null;
   /** Null until the people door has answered for this row. */
   access: PersonAccess | null;
+  /** Their Adminium account, when the row names one (a team's `lead` names an account). */
+  userId?: string | null;
 }
 
 export interface Org {
@@ -64,6 +66,7 @@ export function peopleFrom(employees: readonly Row[], employment: readonly Row[]
         started: text(job?.["start_date"]),
         leftOn: text(e["left_on"]),
         access: access.find((a) => a.row === String(e.id)) ?? null,
+        userId: text(e["user_id"]),
       } satisfies HrPerson;
     })
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -192,6 +195,20 @@ export const EMPTY_PERSON: NewPerson = { first: "", last: "", noMailbox: false, 
 export type NewPersonField = "first" | "last" | "email" | "signInName" | "start" | "positionId" | "locationId" | "patternId";
 
 /** What the form still needs before it can be sent. Whether a value is acceptable is the server's to say. */
+/**
+ * The manager Add a person offers first for a position: the person who leads
+ * its team (a team's `lead` names an account), never the new person. D38's
+ * "Everyone reports to me" makes the person setting up the team's lead, so
+ * everyone added after reports to them.
+ */
+export function leadOf(positionId: string, org: Org, people: readonly HrPerson[]): string {
+  const position = org.positions.find((p) => same(p.id, positionId));
+  const team = org.departments.find((d) => same(d.id, position?.["department_id"]));
+  const lead = text(team?.["lead"]);
+  if (lead === null) return "";
+  return people.find((p) => p.userId === lead && p.status !== "left")?.id ?? "";
+}
+
 export function missingOf(p: NewPerson): NewPersonField[] {
   const out: NewPersonField[] = [];
   if (p.first.trim() === "") out.push("first");

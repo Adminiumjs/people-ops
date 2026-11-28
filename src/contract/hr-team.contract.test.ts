@@ -1,0 +1,168 @@
+/**
+ * "SET UP IN ONE GO", FOR A SMALL TEAM (T07 D38; P2b-F8, F9; Q15).
+ *
+ * A new company, no sample: the owner, Pia, holds HR and her own row, and one
+ * colleague, Ola, is on the books with no manager. Pia's one tap
+ * (`screens/hr/start/teamReads.ts`, the screen's own function) names the
+ * company, makes England and Wales' rules, a place in Sheffield, fills its
+ * public holidays from Holiday Calendars (attached beside People on every
+ * stand) for this year and next, confirms this year, makes a Monday-to-Friday
+ * week, one team she leads with one position, and makes everyone report to
+ * her. Get started then reads the first five steps done, from the server. A
+ * second tap writes nothing twice. Add a person then offers Pia as a new
+ * person's manager. A second country (the US) asks its own figure.
+ * SOURCE engines; the meta store (accounts) is the harness's SQLite.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
+import { leadOf } from "../desk/screens/hr/people/model.ts";
+import { readPeople } from "../desk/screens/hr/people/reads.ts";
+import { doneOf } from "../desk/screens/hr/start/model.ts";
+import { readStart } from "../desk/screens/hr/start/reads.ts";
+import { EMPTY_TEAM, type TeamForm } from "../desk/screens/hr/start/team.ts";
+import { setUpTeam } from "../desk/screens/hr/start/teamReads.ts";
+import { deskOf, meOf } from "./desk.ts";
+import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
+import { ADMIN, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
+
+const why = missing();
+if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the small team's contract must run here, and cannot: ${why}`);
+
+const DB = "lane_f_team";
+const TODAY = "2026-11-17";
+const NAMES = { group: "England and Wales", pattern: "Monday to Friday", position: "Team member" };
+const day = (value: unknown) => String(value).slice(0, 10);
+const key = (value: unknown) => String(value);
+
+describe.skipIf(why !== null)(`a small team, set up in one go${why === null ? "" : ` — skipped: ${why}`}`, () => {
+  ENGINES.forEach(([engine, available], index) => {
+    describe.skipIf(!available)(`on ${engine}`, () => {
+      let stand: Stand;
+      let staff: Caller;
+      let pia: AdminiumDesk;
+      let piaRow: string;
+      let piaUser: string;
+      let olaRow: string;
+      const form: TeamForm = { ...EMPTY_TEAM, company: "Kiln & Co", country: "GB", place: "Sheffield", reportsToMe: true };
+      const count = async (ref: string) => (await stand.rows(ref)).length;
+
+      beforeAll(async () => {
+        stand = await standUp(engine as Engine, PORT_BASE + 250 + index * PORTS_PER_ENGINE, DB, { sample: false });
+        staff = new Caller(stand.server.base, { origin: stand.server.base });
+        await staff.signIn(ADMIN.email, ADMIN.password);
+        // Pia and Ola, as an operator puts a new company's first people in: no place, no position, nothing else yet.
+        const made = async (name: string, start: string) => ok(await staff.post<{ data: Row }>(stand.data("employees"), { values: { name, listed: true }, children: { employment: [{ values: { start_date: start, status: "active" } }] } }), 201).data;
+        const piaMade = await made(`Pia Owner ${engine}`, "2024-03-01");
+        olaRow = key((await made(`Ola First ${engine}`, "2025-06-02")).id);
+        piaRow = key(piaMade.id);
+        const invited = ok(await staff.post<{ results: { userId?: string; slip?: { token: string } }[] }>("/api/v1/apps/hr/people/invite", { rows: [{ row: piaRow, signInName: `pia-${engine}`, deliver: "slip" }] })).results[0]!;
+        piaUser = invited.userId!;
+        const secret = "Pia-small-team-password-1!";
+        ok(await new Caller(stand.server.base, { origin: stand.server.base }).post("/api/v1/auth/password/reset", { token: invited.slip!.token, newPassword: secret }));
+        const roles = ok(await staff.get<{ roles: { id: string; name: string }[] }>("/api/v1/roles")).roles;
+        const held = ok(await staff.get<{ roles?: { id: string }[]; user?: { roles?: { id: string }[] } }>(`/api/v1/users/${piaUser}`));
+        const current = (held.user?.roles ?? held.roles ?? []).map((r) => r.id);
+        ok(await staff.put(`/api/v1/users/${piaUser}/roles`, { roleIds: [...current, roles.find((r) => /^hr$/i.test(r.name))!.id] }));
+        const caller = new Caller(stand.server.base, { origin: stand.server.base });
+        await caller.signInToScreens(`pia-${engine}`, secret, "hr");
+        pia = (await deskOf(caller)).desk;
+        await meOf(pia);
+      }, 900_000);
+      afterAll(async () => {
+        await stand?.server.stop();
+      });
+
+      it("starts with nothing set up, and Holiday Calendars' table named to HR's desk", async () => {
+        const r = await readStart(pia);
+        if (!r.ok) throw new Error(JSON.stringify(r.refusal));
+        const done = doneOf(r.value.facts);
+        expect([done.you, done.places, done.hol, done.week, done.rules]).toEqual([false, false, false, false, false]);
+        expect(await count("locations")).toBe(0);
+        expect(pia.facts().addOns).toContain("holiday-calendars");
+      });
+
+      it("does Get started's first five steps in one tap, from the server's own figures (D38)", async () => {
+        const out = await setUpTeam(pia, form, NAMES, TODAY, piaRow);
+        if (!out.ok) throw new Error(JSON.stringify(out));
+        expect(out.value.steps).toEqual(["company", "rules", "place", "holidays", "week", "team", "managers"]);
+        // England and Wales' public holidays, 2026 and 2027: eight each.
+        expect(out.value.holidays).toBe(16);
+        // Ola reports to Pia now.
+        expect(out.value.reporting).toBe(1);
+
+        const [settings] = await stand.rows("settings");
+        expect(settings!["company_name"]).toBe("Kiln & Co");
+        const [group, ...moreGroups] = await stand.rows("policy_groups");
+        expect(moreGroups).toEqual([]);
+        expect(group!["preset"]).toBe("england-wales");
+        expect((await stand.rows("leave_policies")).filter((p) => key(p["policy_group_id"]) === key(group!.id))).toHaveLength(1);
+        const [place] = await stand.rows("locations");
+        expect([place!["name"], place!["country"], place!["region"], place!["time_zone"], key(place!["policy_group_id"])]).toEqual(["Sheffield", "GB", "england-and-wales", "Europe/London", key(group!.id)]);
+        const days = (await stand.rows("days")).filter((d) => key(d["location_id"]) === key(place!.id));
+        expect(days).toHaveLength(16);
+        // Each day names the holiday it came from; Christmas is the add-on's own row.
+        expect(days.every((d) => d["kind"] === "holiday" && d["source"] === "holiday-calendars" && d["holiday_id"] !== null)).toBe(true);
+        const holidays = ok(await staff.get<{ data: Row[] }>(`/api/v1/data/${stand.connectionId}/holiday_calendars_holidays?limit=200`)).data;
+        const christmas = holidays.find((h) => h["country"] === "GB" && day(h["day"]) === "2026-12-25")!;
+        expect(key(days.find((d) => day(d["day"]) === "2026-12-25")?.["holiday_id"])).toBe(key(christmas.id));
+        // 2026 confirmed by Pia; 2027 waits for HR (D45).
+        const years = (await stand.rows("calendar_years")).filter((y) => key(y["location_id"]) === key(place!.id));
+        expect(years.map((y) => [Number(y["year"]), y["confirmed_by"]])).toEqual([[2026, piaUser]]);
+        // A Monday-to-Friday week, full time.
+        const [pattern] = await stand.rows("work_patterns");
+        expect([pattern!["name"], Number(pattern!["share"]), Number(pattern!["weeks"])]).toEqual(["Monday to Friday", 1000, 1]);
+        expect((await stand.rows("pattern_days")).filter((d) => key(d["pattern_id"]) === key(pattern!.id)).map((d) => d["weekday"]).sort()).toEqual(["fri", "mon", "thu", "tue", "wed"]);
+        // One team, the company's, led by Pia, with one position.
+        const [team] = await stand.rows("departments");
+        expect([team!["name"], team!["lead"]]).toEqual(["Kiln & Co", piaUser]);
+        const [position] = await stand.rows("positions");
+        expect([position!["name"], key(position!["department_id"])]).toEqual(["Team member", key(team!.id)]);
+        // Pia is one of the team: at the place, in the position, on the week, with nobody above her (Q15: hers are recorded).
+        const piaNow = (await stand.rows("employees")).find((e) => key(e.id) === piaRow)!;
+        expect([key(piaNow["location_id"]), key(piaNow["position_id"]), piaNow["manager_id"]]).toEqual([key(place!.id), key(position!.id), null]);
+        const terms = (await stand.rows("employment_terms")).filter((t) => key(t["employee_id"]) === piaRow);
+        expect(terms.map((t) => [day(t["valid_from"]), key(t["pattern_id"]), Number(t["share"])])).toEqual([["2024-03-01", key(pattern!.id), 1000]]);
+        const ola = (await stand.rows("employees")).find((e) => key(e.id) === olaRow)!;
+        expect([key(ola["manager_id"]), key(ola["location_id"]), ola["position_id"]]).toEqual([piaRow, key(place!.id), null]);
+        // Ola works the week too, from her first day.
+        expect((await stand.rows("employment_terms")).filter((t) => key(t["employee_id"]) === olaRow).map((t) => [day(t["valid_from"]), key(t["pattern_id"])])).toEqual([["2025-06-02", key(pattern!.id)]]);
+
+        // Get started reads the five steps done, from the server.
+        const r = await readStart(pia);
+        if (!r.ok) throw new Error(JSON.stringify(r.refusal));
+        const done = doneOf(r.value.facts);
+        expect([done.you, done.places, done.hol, done.week, done.rules]).toEqual([true, true, true, true, true]);
+      });
+
+      it("writes nothing twice when tapped again", async () => {
+        const before = await Promise.all(["policy_groups", "leave_policies", "locations", "days", "calendar_years", "work_patterns", "pattern_days", "departments", "positions", "employment_terms"].map(count));
+        const out = await setUpTeam(pia, form, NAMES, TODAY, piaRow);
+        if (!out.ok) throw new Error(JSON.stringify(out));
+        expect(out.value.steps).toEqual(["holidays", "managers"]);
+        expect([out.value.holidays, out.value.reporting]).toEqual([0, 0]);
+        expect(await Promise.all(["policy_groups", "leave_policies", "locations", "days", "calendar_years", "work_patterns", "pattern_days", "departments", "positions", "employment_terms"].map(count))).toEqual(before);
+      });
+
+      it("offers Pia as a new person's manager on Add a person, as the lead of the position's team", async () => {
+        const read = await readPeople(pia);
+        const [position] = await stand.rows("positions");
+        expect(leadOf(key(position!.id), read.org, read.people)).toBe(piaRow);
+      });
+
+      it("asks the US its own figure, and makes its rules with it (S15g)", async () => {
+        const us: TeamForm = { ...form, country: "US", place: "Austin", zone: "America/Chicago", days: "15" };
+        const out = await setUpTeam(pia, us, { ...NAMES, group: "United States" }, TODAY, piaRow);
+        if (!out.ok) throw new Error(JSON.stringify(out));
+        expect(out.value.steps).toEqual(["rules", "usDays", "place", "holidays", "managers"]);
+        const group = (await stand.rows("policy_groups")).find((g) => g["preset"] === "us")!;
+        expect(Number(group["days_per_year"])).toBe(15);
+        const austin = (await stand.rows("locations")).find((l) => l["name"] === "Austin")!;
+        expect([austin["country"], austin["time_zone"], key(austin["policy_group_id"])]).toEqual(["US", "America/Chicago", key(group.id)]);
+        const days = (await stand.rows("days")).filter((d) => key(d["location_id"]) === key(austin.id));
+        expect(days.length).toBe(out.value.holidays);
+        expect(days.some((d) => day(d["day"]) === "2026-11-26")).toBe(true);
+      });
+    });
+  });
+});

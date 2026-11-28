@@ -90,7 +90,7 @@ describe("Get started", () => {
     expect(placeProblems({ name: "sheffield", country: "GB", code: "", region: "", zone: "Europe/London", groupId: "" }, ["Sheffield"], zones)).toEqual(["taken"]);
     expect(placeProblems({ name: "Hamburg", country: "DE", code: "", region: "", zone: "Europe/Berlin", groupId: "" }, [], zones)).toEqual(["region"]);
     expect(placeProblems({ name: "Lyon", country: "other", code: "F", region: "", zone: "Europe/Paris", groupId: "" }, [], zones)).toEqual(["code", "zone"]);
-    expect(placeRow({ name: " Leeds ", country: "GB", code: "", region: "", zone: "Europe/London", groupId: "4" })).toEqual({ name: "Leeds", country: "GB", region: "ENG", time_zone: "Europe/London", policy_group_id: "4" });
+    expect(placeRow({ name: " Leeds ", country: "GB", code: "", region: "", zone: "Europe/London", groupId: "4" })).toEqual({ name: "Leeds", country: "GB", region: "england-and-wales", time_zone: "Europe/London", policy_group_id: "4" });
     expect(placeRow({ name: "Hamburg", country: "DE", code: "", region: "HH", zone: "Europe/Berlin", groupId: "" })).toEqual({ name: "Hamburg", country: "DE", region: "HH", time_zone: "Europe/Berlin" });
     expect(placeRow({ name: "Lyon", country: "other", code: "fr", region: "", zone: "Europe/Paris", groupId: "" })).toEqual({ name: "Lyon", country: "FR", region: null, time_zone: "Europe/Paris" });
   });

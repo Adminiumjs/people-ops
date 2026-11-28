@@ -88,6 +88,7 @@ export class AdminiumDesk implements DeskDoor {
       shaped: (table, row) => this.shaped(table, row),
       forget: (table) => this.forget(table),
       upload: (path, body, type) => this.run(() => this.uploadRaw(options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init)), path, body, type ?? "text/csv")),
+      addOnTable: (addOn, table) => this.cfg.addOns[addOn]?.tables?.[table] ?? null,
     });
   }
 

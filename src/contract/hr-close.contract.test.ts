@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
 import { groupsOf, heldLots, toApply, toUndo } from "../desk/screens/hr/close/model.ts";
-import { applyClose, freshNotices, previewClose, readLatestClose, readNotices, skippedOf, undoClose, type CloseRead } from "../desk/screens/hr/close/reads.ts";
+import { applyClose, freshNotices, previewClose, readLatestClose, readNotices, readYearLeftOpen, skippedOf, undoClose, type CloseRead } from "../desk/screens/hr/close/reads.ts";
 import { hrOf } from "../desk/screens/hr/people/reads.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
@@ -115,8 +115,12 @@ describe.skipIf(why !== null)(`HR's close the year on the real routes${why === n
       });
 
       it("applies a few people at a time after New Year, stops cleanly between them, and carries the days (D49)", async () => {
+        // Before New Year Home says nothing of 2026, the year still running; nor of 2025, which nobody holds days of.
+        expect(await readYearLeftOpen(hana, "2026-11-17")).toBeNull();
         await stand.server.setClock(Date.parse("2027-01-04T10:00:00Z"));
         hana = await hrAfterNewYear();
+        // D51: once 2026 has ended, HR's Home names it until the close is posted.
+        expect(await readYearLeftOpen(hana, "2027-01-04")).toBe(2026);
         const fresh = await previewClose(hana, 2026);
         if (!fresh.ok) throw new Error(JSON.stringify(fresh.refusal));
         const lines = toApply(fresh.value.lines);
@@ -127,6 +131,8 @@ describe.skipIf(why !== null)(`HR's close the year on the real routes${why === n
         expect(first).toMatchObject({ ok: true, value: { done: 1, of: lines.length } });
         const midway = (await readLatestClose(hana, 2026))!;
         expect(midway.lines.filter((l) => l.outcome === "done")).toHaveLength(1);
+        // Stopped part way: still open.
+        expect(await readYearLeftOpen(hana, "2027-01-04")).toBe(2026);
         const rest = toApply(midway.lines);
         expect(rest).toHaveLength(lines.length - 1);
         const second = await applyClose(hana, fresh.value.run.id, rest, (p) => steps.push(p.done), () => false, 1);
@@ -134,6 +140,8 @@ describe.skipIf(why !== null)(`HR's close the year on the real routes${why === n
         expect(steps).toEqual([1, ...rest.map((_, i) => i + 1)]);
         const after = (await readLatestClose(hana, 2026))!;
         expect(after.lines.every((l) => l.outcome === "done")).toBe(true);
+        // Every line posted: Home's banner goes.
+        expect(await readYearLeftOpen(hana, "2027-01-04")).toBeNull();
         // Alice's five days now sit in a lot of 2027's, usable until 31 March.
         const lots = ok(await staffNow.get<{ data: Record<string, unknown>[] }>(`${stand.data("leave_lots")}?limit=200&where=${encodeURIComponent(JSON.stringify({ column: "employee_id", op: "eq", value: Number(co.alice.employeeId) }))}`)).data.filter((l) => String(l["employee_id"]) === co.alice.employeeId);
         expect(lots.some((l) => Number(l["amount"]) === 5000 && String(l["post_key"]).startsWith("carry:"))).toBe(true);
@@ -216,7 +224,8 @@ describe.skipIf(why !== null)(`HR's close the year on the real routes${why === n
       it("says how many sample people a preview left out (S27 d)", async () => {
         const out = await hrOf(hana).runs.preview({ kind: "close", year: 2026 });
         if (!out.ok) throw new Error(JSON.stringify(out.refusal));
-        expect(skippedOf(out.value)).toBe(48);
+        // 47 of the 48: Callum has left (S41 43 gives him his `left_on`), so the close has no line of his to skip.
+        expect(skippedOf(out.value)).toBe(47);
       });
 
       it("logs every yearly notice with its state, text and seen time, and sends nothing to a sample person (D50)", async () => {
@@ -230,8 +239,9 @@ describe.skipIf(why !== null)(`HR's close the year on the real routes${why === n
         const sent = await hrOf(hana).sendNotice(due!.id);
         expect(sent.ok).toBe(false);
         if (!sent.ok) expect(sent.refusal.code).toBe("LEAVE_SAMPLE_PERSON");
-        // The comp's D50 figures (S29, lane D's 3df0ce8): each sent notice has its mail row, Gethin's bounced. Maya's is due.
-        expect({ seen: count("seen"), sent: count("sent"), failed: count("failed"), due: count("due") }).toEqual({ seen: 30, sent: 13, failed: 1, due: 1 });
+        // Each sent notice has its mail row, Gethin's bounced (S29), and Maya's is due. Since S42 the four notices the close
+        // reads as seen carry their `seen_at`, so the log reads 34 seen and 9 sent where the comp's D50 draws 30 and 13 (F-D60).
+        expect({ seen: count("seen"), sent: count("sent"), failed: count("failed"), due: count("due") }).toEqual({ seen: 34, sent: 9, failed: 1, due: 1 });
         expect(due!.name).toBe("Maya Torres");
       });
 

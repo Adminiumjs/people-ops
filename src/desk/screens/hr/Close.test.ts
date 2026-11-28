@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { RunLine } from "../../hr/door.ts";
 import type { Row } from "../../wire.ts";
-import { batches, groupsOf, heldLots, isMissing, latestRun, noticesFrom, toApply, toUndo, viewOf } from "./close/model.ts";
+import { batches, groupsOf, heldLots, isMissing, latestRun, noticesFrom, toApply, toUndo, viewOf, yearLeftOpen } from "./close/model.ts";
 import { skippedOf } from "./close/reads.ts";
 
 const line = (id: string, figures: Record<string, unknown>, outcome = "previewed"): RunLine => ({ id, employee_id: id, name: `P${id}`, leave_type_id: "1", outcome, figures, applied_at: null, undone_at: null, error: null });
@@ -97,5 +97,31 @@ describe("after the close: undo, fresh notices, and what is left out (B6-B8, S27
     expect(skippedOf({ run, lines: [], nextCursor: null, sampleSkipped: 48 })).toBe(48);
     expect(skippedOf({ run: { ...run, sampleSkipped: 3 } as typeof run, lines: [], nextCursor: null })).toBe(3);
     expect(skippedOf({ run, lines: [], nextCursor: null })).toBeNull();
+  });
+});
+
+describe("Home's banner, last year still open (D51)", () => {
+  const runs = [row(1, { kind: "close", year: 2026 }), row(2, { kind: "recount", year: 2026 }), row(3, { kind: "close", year: 2025 })];
+  const of = (run: number, ...outcomes: string[]) => outcomes.map((outcome, i) => row(`${String(run)}-${String(i)}`, { run_id: run, outcome }));
+
+  it("says nothing while the year runs, and names the year once it has ended with no close", () => {
+    expect(yearLeftOpen("2026-12-31", true, [], [])).toBe(2025);
+    // Nobody holds days of the year: a company that started after it has nothing to close.
+    expect(yearLeftOpen("2027-01-01", false, [], [])).toBeNull();
+    expect(yearLeftOpen("2027-01-01", true, [], [])).toBe(2026);
+    // Only a close counts: a recount of 2026 closes nothing.
+    expect(yearLeftOpen("2027-01-01", true, [runs[1]!], of(2, "done"))).toBe(2026);
+  });
+
+  it("is open until the newest close has every line posted", () => {
+    expect(yearLeftOpen("2027-01-04", true, runs, of(1, "previewed", "previewed"))).toBe(2026);
+    expect(yearLeftOpen("2027-01-04", true, runs, of(1, "done", "previewed"))).toBe(2026);
+    expect(yearLeftOpen("2027-01-04", true, runs, of(1, "done", "changed"))).toBe(2026);
+    expect(yearLeftOpen("2027-01-04", true, runs, of(1, "done", "error"))).toBe(2026);
+    // Everything undone is as never closed.
+    expect(yearLeftOpen("2027-01-04", true, runs, of(1, "undone", "undone"))).toBe(2026);
+    expect(yearLeftOpen("2027-01-04", true, runs, of(1, "done", "done", "undone"))).toBeNull();
+    // A close with no lines (a company of sample people only) leaves nothing to lapse.
+    expect(yearLeftOpen("2027-01-04", true, runs, [])).toBeNull();
   });
 });

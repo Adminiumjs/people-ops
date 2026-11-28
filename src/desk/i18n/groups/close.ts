@@ -2,6 +2,17 @@
 import { group } from "../group.ts";
 
 export const close = group({
+  "close.open.title": ["{year} isn't closed yet", "{year} ist noch nicht abgeschlossen", "{year} n'est pas encore clôturé", "Rok {year} ještě není uzavřen", "{year} er ikke lukket endnu", "{year} 年尚未结算", "{year} 年尚未結算", "لم تُغلق سنة {year} بعد"],
+  "close.open.body": [
+    "The year has ended. Until you close it, nothing lapses and everyone's {year} days stay usable.",
+    "Das Jahr ist vorbei. Bis du es abschließt, verfällt nichts, und alle Tage {year} bleiben nutzbar.",
+    "L'année est terminée. Tant que vous ne la clôturez pas, rien n'expire et les jours {year} de chacun restent utilisables.",
+    "Rok skončil. Dokud ho neuzavřete, nic nepropadne a dny z roku {year} zůstávají všem k dispozici.",
+    "Året er slut. Indtil du lukker det, bortfalder intet, og alles dage fra {year} kan stadig bruges.",
+    "这一年已经结束。在你结算之前，什么都不会失效，每个人 {year} 年的假期仍可使用。",
+    "這一年已經結束。在你結算之前，什麼都不會失效，每個人 {year} 年的假期仍可使用。",
+    "انتهت السنة. إلى أن تغلقها لا يسقط شيء، وتبقى أيام {year} للجميع قابلة للاستخدام.",
+  ],
   "close.sub": ["{year} · leave year", "{year} · Urlaubsjahr", "{year} · année de congé", "{year} · dovolenkový rok", "{year} · ferieår", "{year} · 假期年度", "{year} · 假期年度", "{year} · سنة الإجازة"],
   "close.year": ["Year", "Jahr", "Année", "Rok", "År", "年度", "年度", "السنة"],
   "close.none": ["{year} has no preview yet", "Für {year} gibt es noch keine Vorschau", "{year} n'a pas encore d'aperçu", "Rok {year} zatím nemá náhled", "{year} har ingen forhåndsvisning endnu", "{year} 年尚无预览", "{year} 年尚無預覽", "لا توجد معاينة لعام {year} بعد"],

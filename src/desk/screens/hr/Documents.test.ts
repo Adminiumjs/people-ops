@@ -103,6 +103,7 @@ describe("HR's door for documents", () => {
     shaped: (_t, r) => r,
     forget: () => {},
     upload: async <T,>(path: string, body: string | Blob, type?: string) => (calls.push({ method: "UPLOAD", path, body, type }), answer(path, body) as T),
+    addOnTable: () => null,
   });
 
   it("makes many rows one by one, 500 a call, and says which were refused", async () => {

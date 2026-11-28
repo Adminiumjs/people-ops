@@ -157,3 +157,26 @@ export function noticesFrom(notices: readonly Row[], people: readonly Row[], out
     })
     .sort((a, b) => NOTICE_ORDER[a.state] - NOTICE_ORDER[b.state] || a.name.localeCompare(b.name));
 }
+
+// ── D51: last year still open, on HR's Home ─────────────────────────────────
+
+/** Line outcomes that leave a close still to apply: never posted, moved since the preview, or failed. */
+const STILL_TO_APPLY = new Set(["previewed", "changed", "error"]);
+
+/**
+ * The year HR has not closed yet, once it has ended (comp D51), or null. The
+ * year before today's is open while anyone holds days of it (`hasLots`: a
+ * company that started here after it ends has nothing to close) and until its
+ * newest close run has every line posted (a line undone counts as not
+ * posted). A run with no lines closes nothing, so it leaves nothing open.
+ */
+export function yearLeftOpen(today: string, hasLots: boolean, runs: readonly Row[], lines: readonly Row[]): number | null {
+  const year = Number(today.slice(0, 4)) - 1;
+  if (!Number.isFinite(year) || !hasLots) return null;
+  const run = latestRun(runs, year);
+  if (run === null) return year;
+  const mine = lines.filter((l) => same(l["run_id"], run.id));
+  if (mine.length === 0) return null;
+  const posted = mine.filter((l) => l["outcome"] === "done").length;
+  return posted === 0 || mine.some((l) => STILL_TO_APPLY.has(String(l["outcome"]))) ? year : null;
+}

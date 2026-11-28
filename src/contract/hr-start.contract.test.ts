@@ -102,7 +102,7 @@ describe.skipIf(why !== null)(`get started, on the real routes${why === null ? "
         const out = await addPlace(hana, { name: "Leeds", country: "GB", code: "", region: "", zone: "Europe/London", groupId: england });
         if (!out.ok) throw new Error(JSON.stringify(out.refusal));
         const row = (await stand.rows("locations")).find((l) => l["name"] === "Leeds")!;
-        expect([row["country"], row["region"], row["time_zone"], String(row["policy_group_id"])]).toEqual(["GB", "ENG", "Europe/London", england]);
+        expect([row["country"], row["region"], row["time_zone"], String(row["policy_group_id"])]).toEqual(["GB", "england-and-wales", "Europe/London", england]);
         const de = await addPlace(hana, { name: "Leipzig", country: "DE", code: "", region: "SN", zone: "Europe/Berlin", groupId: "" });
         if (!de.ok) throw new Error(JSON.stringify(de.refusal));
         const r = await read();

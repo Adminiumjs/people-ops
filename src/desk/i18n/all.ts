@@ -26,6 +26,7 @@ import { sick } from "./groups/sick.ts";
 import { slips } from "./groups/slips.ts";
 import { start } from "./groups/start.ts";
 import { status } from "./groups/status.ts";
+import { team } from "./groups/team.ts";
 
 export const GROUPS = {
   shell,
@@ -51,4 +52,5 @@ export const GROUPS = {
   opening,
   start,
   follow,
+  team,
 } as const;
