@@ -5001,7 +5001,11 @@
               "leave-recorded",
               "leave-returned",
               "leave-expiry",
-              "leave-adjusted"
+              "leave-adjusted",
+              "leave-waited",
+              "leave-still-off",
+              "leave-covering",
+              "leave-days-owed"
             ],
             "label": {
               "en-US": "Kind"
@@ -5044,6 +5048,18 @@
                   },
                   "leave-adjusted": {
                     "en-US": "leave-adjusted"
+                  },
+                  "leave-waited": {
+                    "en-US": "leave-waited"
+                  },
+                  "leave-still-off": {
+                    "en-US": "leave-still-off"
+                  },
+                  "leave-covering": {
+                    "en-US": "leave-covering"
+                  },
+                  "leave-days-owed": {
+                    "en-US": "leave-days-owed"
                   }
                 }
               }
@@ -6608,7 +6624,11 @@
       "leave-recorded": "hr-leave-recorded",
       "leave-returned": "hr-leave-returned",
       "leave-expiry": "hr-leave-expiry",
-      "leave-adjusted": "hr-leave-adjusted"
+      "leave-adjusted": "hr-leave-adjusted",
+      "leave-waited": "hr-leave-waited",
+      "leave-still-off": "hr-leave-still-off",
+      "leave-covering": "hr-leave-covering",
+      "leave-days-owed": "hr-leave-days-owed"
     },
     "classes": {
       "leave-asked": "service",
@@ -6622,7 +6642,11 @@
       "leave-recorded": "service",
       "leave-returned": "service",
       "leave-expiry": "service",
-      "leave-adjusted": "service"
+      "leave-adjusted": "service",
+      "leave-waited": "service",
+      "leave-still-off": "service",
+      "leave-covering": "service",
+      "leave-days-owed": "service"
     }
   },
   "emailTemplates": [
@@ -13550,6 +13574,1896 @@
               "data": {
                 "paras": [
                   "{{recipient.first_name}}，您好：您的工作日或條件有變，因此您的休假已重新計算。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "開啟我的休假",
+                "url": "{{staff_url}}time-off"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此郵件的原因：這與您本人的休假有關。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        }
+      }
+    },
+    {
+      "key": "hr-leave-waited",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Time off that has waited",
+        "de-DE": "Abwesenheit, die gewartet hat",
+        "fr-FR": "Congé en attente",
+        "da-DK": "Fravær, der har ventet",
+        "cs-CZ": "Volno, které čeká",
+        "ar-EG": "إجازة طال انتظارها",
+        "zh-CN": "已等待的休假",
+        "zh-TW": "已等待的休假"
+      },
+      "vars": [
+        "appName",
+        "recipient.first_name",
+        "request.first_day",
+        "request.id",
+        "request.last_day",
+        "request.person_user_id.name",
+        "staff_url"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "{{request.person_user_id.name}}'s time off has waited for an answer",
+          "preheader": "You can decide it now too.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{request.person_user_id.name}}'s time off has waited for an answer"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hello {{recipient.first_name}}, {{request.person_user_id.name}}'s request for time off has waited, so you can decide it now too. Whoever decides first, decides."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "request",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Who",
+                    "amount": "{{request.person_user_id.name}}"
+                  },
+                  {
+                    "label": "First day",
+                    "amount": "{{request.first_day}}"
+                  },
+                  {
+                    "label": "Last day",
+                    "amount": "{{request.last_day}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Open the request",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "link-only",
+              "data": {
+                "paras": [
+                  "The link only opens the request. Nothing is decided until you choose in {{appName}}."
+                ]
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "This e-mail leaves out the kind of time off on purpose."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Why you got this: you decide this request, or you are covering for someone who does."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "de-DE": {
+          "subject": "Die Abwesenheit von {{request.person_user_id.name}} wartet auf eine Antwort",
+          "preheader": "Du kannst jetzt auch darüber entscheiden.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Die Abwesenheit von {{request.person_user_id.name}} wartet auf eine Antwort"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hallo {{recipient.first_name}}, der Abwesenheitsantrag von {{request.person_user_id.name}} hat gewartet, deshalb kannst jetzt auch du darüber entscheiden. Wer zuerst entscheidet, entscheidet."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "request",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Wer",
+                    "amount": "{{request.person_user_id.name}}"
+                  },
+                  {
+                    "label": "Erster Tag",
+                    "amount": "{{request.first_day}}"
+                  },
+                  {
+                    "label": "Letzter Tag",
+                    "amount": "{{request.last_day}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Antrag öffnen",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "link-only",
+              "data": {
+                "paras": [
+                  "Der Link öffnet nur den Antrag. Entschieden wird erst, wenn du in {{appName}} wählst."
+                ]
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "Diese E-Mail nennt die Art der Abwesenheit absichtlich nicht."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Warum du das bekommst: Du entscheidest über diesen Antrag oder vertrittst jemanden, der es tut."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "fr-FR": {
+          "subject": "Le congé de {{request.person_user_id.name}} attend une réponse",
+          "preheader": "Vous pouvez maintenant en décider aussi.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Le congé de {{request.person_user_id.name}} attend une réponse"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Bonjour {{recipient.first_name}}, la demande de congé de {{request.person_user_id.name}} attend depuis un moment : vous pouvez maintenant en décider aussi. La première décision prise compte."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "request",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Qui",
+                    "amount": "{{request.person_user_id.name}}"
+                  },
+                  {
+                    "label": "Premier jour",
+                    "amount": "{{request.first_day}}"
+                  },
+                  {
+                    "label": "Dernier jour",
+                    "amount": "{{request.last_day}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Ouvrir la demande",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "link-only",
+              "data": {
+                "paras": [
+                  "Le lien ouvre seulement la demande. Rien n'est décidé avant votre choix dans {{appName}}."
+                ]
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "Cet e-mail ne précise volontairement pas le type de congé."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Pourquoi vous recevez ceci : vous décidez de cette demande, ou vous remplacez la personne qui en décide."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "da-DK": {
+          "subject": "{{request.person_user_id.name}}s fravær har ventet på svar",
+          "preheader": "Du kan nu også beslutte det.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{request.person_user_id.name}}s fravær har ventet på svar"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hej {{recipient.first_name}}, {{request.person_user_id.name}}s anmodning om fri har ventet, så nu kan du også beslutte den. Den, der beslutter først, beslutter."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "request",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Hvem",
+                    "amount": "{{request.person_user_id.name}}"
+                  },
+                  {
+                    "label": "Første dag",
+                    "amount": "{{request.first_day}}"
+                  },
+                  {
+                    "label": "Sidste dag",
+                    "amount": "{{request.last_day}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Åbn anmodningen",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "link-only",
+              "data": {
+                "paras": [
+                  "Linket åbner kun anmodningen. Intet besluttes, før du vælger i {{appName}}."
+                ]
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "Denne e-mail nævner bevidst ikke typen af fravær."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Hvorfor du får dette: du beslutter denne anmodning eller dækker for den, der gør."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "cs-CZ": {
+          "subject": "Volno pro {{request.person_user_id.name}} čeká na odpověď",
+          "preheader": "Teď o něm můžete rozhodnout i vy.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Volno pro {{request.person_user_id.name}} čeká na odpověď"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Dobrý den, {{recipient.first_name}}, žádost o volno ({{request.person_user_id.name}}) čeká, a tak o ní teď můžete rozhodnout i vy. Platí rozhodnutí toho, kdo rozhodne první."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "request",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Kdo",
+                    "amount": "{{request.person_user_id.name}}"
+                  },
+                  {
+                    "label": "První den",
+                    "amount": "{{request.first_day}}"
+                  },
+                  {
+                    "label": "Poslední den",
+                    "amount": "{{request.last_day}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Otevřít žádost",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "link-only",
+              "data": {
+                "paras": [
+                  "Odkaz žádost jen otevře. Nic se nerozhodne, dokud nevyberete v {{appName}}."
+                ]
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "Tento e-mail záměrně neuvádí druh volna."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Proč vám to přišlo: o této žádosti rozhodujete, nebo zastupujete toho, kdo rozhoduje."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "ar-EG": {
+          "subject": "طال انتظار إجازة {{request.person_user_id.name}} للرد",
+          "preheader": "يمكنك الآن أن تقرر فيها أيضًا.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "طال انتظار إجازة {{request.person_user_id.name}} للرد"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "مرحبًا {{recipient.first_name}}، طال انتظار طلب إجازة {{request.person_user_id.name}}، لذا يمكنك الآن أن تقرر فيه أيضًا. القرار لمن يقرر أولًا."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "request",
+              "data": {
+                "lines": [
+                  {
+                    "label": "من",
+                    "amount": "{{request.person_user_id.name}}"
+                  },
+                  {
+                    "label": "اليوم الأول",
+                    "amount": "{{request.first_day}}"
+                  },
+                  {
+                    "label": "اليوم الأخير",
+                    "amount": "{{request.last_day}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "افتح الطلب",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "link-only",
+              "data": {
+                "paras": [
+                  "الرابط يفتح الطلب فقط. لا يُتخذ أي قرار حتى تختار في {{appName}}."
+                ]
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "لا تذكر هذه الرسالة نوع الإجازة عن قصد."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "لماذا وصلتك هذه الرسالة: أنت من يقرر هذا الطلب، أو تنوب عمّن يقرره."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-CN": {
+          "subject": "{{request.person_user_id.name}} 的休假已等待答复",
+          "preheader": "现在您也可以决定。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{request.person_user_id.name}} 的休假已等待答复"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：{{request.person_user_id.name}} 的休假申请已等待一段时间，现在您也可以决定。以先做出的决定为准。"
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "request",
+              "data": {
+                "lines": [
+                  {
+                    "label": "谁",
+                    "amount": "{{request.person_user_id.name}}"
+                  },
+                  {
+                    "label": "第一天",
+                    "amount": "{{request.first_day}}"
+                  },
+                  {
+                    "label": "最后一天",
+                    "amount": "{{request.last_day}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "打开申请",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "link-only",
+              "data": {
+                "paras": [
+                  "此链接只会打开申请。在您于 {{appName}} 中选择之前，不会做出任何决定。"
+                ]
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "此邮件有意不注明休假类型。"
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此邮件的原因：您负责决定此申请，或正在代理负责的人。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-TW": {
+          "subject": "{{request.person_user_id.name}} 的休假已等待答覆",
+          "preheader": "現在您也可以決定。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{request.person_user_id.name}} 的休假已等待答覆"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：{{request.person_user_id.name}} 的休假申請已等待一段時間，現在您也可以決定。以先做出的決定為準。"
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "request",
+              "data": {
+                "lines": [
+                  {
+                    "label": "誰",
+                    "amount": "{{request.person_user_id.name}}"
+                  },
+                  {
+                    "label": "第一天",
+                    "amount": "{{request.first_day}}"
+                  },
+                  {
+                    "label": "最後一天",
+                    "amount": "{{request.last_day}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "開啟申請",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "link-only",
+              "data": {
+                "paras": [
+                  "此連結只會開啟申請。在您於 {{appName}} 中選擇之前，不會做出任何決定。"
+                ]
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "此郵件有意不註明休假類型。"
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此郵件的原因：您負責決定此申請，或正在代理負責的人。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        }
+      }
+    },
+    {
+      "key": "hr-leave-still-off",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Still away?",
+        "de-DE": "Noch abwesend?",
+        "fr-FR": "Toujours absent·e ?",
+        "da-DK": "Stadig væk?",
+        "cs-CZ": "Stále mimo?",
+        "ar-EG": "ما زلت غائبًا؟",
+        "zh-CN": "仍未返岗？",
+        "zh-TW": "仍未返崗？"
+      },
+      "vars": [
+        "appName",
+        "recipient.first_name",
+        "request.id",
+        "request.last_day",
+        "staff_url"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Are you still away?",
+          "preheader": "Your report's last day was {{request.last_day}}.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Are you still away?"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hello {{recipient.first_name}}, the last day you said you'd be away was {{request.last_day}}. If you're back, say so; if you're still away, say until when."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Open the request",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "This e-mail leaves out the kind of time off on purpose."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Why you got this: it is about your own time off."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "de-DE": {
+          "subject": "Bist du noch abwesend?",
+          "preheader": "Der letzte gemeldete Tag war {{request.last_day}}.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Bist du noch abwesend?"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hallo {{recipient.first_name}}, der letzte Tag, an dem du abwesend sein wolltest, war {{request.last_day}}. Wenn du zurück bist, sag es; wenn du noch abwesend bist, sag bis wann."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Antrag öffnen",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "Diese E-Mail nennt die Art der Abwesenheit absichtlich nicht."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Warum du das bekommst: Es geht um deine eigene Abwesenheit."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "fr-FR": {
+          "subject": "Êtes-vous toujours absent·e ?",
+          "preheader": "Le dernier jour indiqué était le {{request.last_day}}.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Êtes-vous toujours absent·e ?"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Bonjour {{recipient.first_name}}, le dernier jour d'absence que vous aviez indiqué était le {{request.last_day}}. Si vous êtes de retour, dites-le ; sinon, dites jusqu'à quand."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Ouvrir la demande",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "Cet e-mail ne précise volontairement pas le type de congé."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Pourquoi vous recevez ceci : il s'agit de votre propre congé."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "da-DK": {
+          "subject": "Er du stadig væk?",
+          "preheader": "Den sidste dag, du meldte, var {{request.last_day}}.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Er du stadig væk?"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hej {{recipient.first_name}}, den sidste dag, du sagde, du ville være væk, var {{request.last_day}}. Er du tilbage, så sig det; er du stadig væk, så sig hvor længe."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Åbn anmodningen",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "Denne e-mail nævner bevidst ikke typen af fravær."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Hvorfor du får dette: det handler om din egen fri."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "cs-CZ": {
+          "subject": "Jste stále mimo?",
+          "preheader": "Poslední ohlášený den byl {{request.last_day}}.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Jste stále mimo?"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Dobrý den, {{recipient.first_name}}, poslední den, kdy jste měli být mimo, byl {{request.last_day}}. Pokud jste zpět, dejte vědět; pokud jste stále mimo, napište do kdy."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Otevřít žádost",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "Tento e-mail záměrně neuvádí druh volna."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Proč vám to přišlo: jde o vaše vlastní volno."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "ar-EG": {
+          "subject": "هل ما زلت غائبًا؟",
+          "preheader": "آخر يوم أبلغت عنه كان {{request.last_day}}.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "هل ما زلت غائبًا؟"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "مرحبًا {{recipient.first_name}}، آخر يوم قلت إنك ستغيب فيه كان {{request.last_day}}. إن عدت فأخبرنا، وإن كنت ما زلت غائبًا فأخبرنا حتى متى."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "افتح الطلب",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "لا تذكر هذه الرسالة نوع الإجازة عن قصد."
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "لماذا وصلتك هذه الرسالة: تتعلق بإجازتك أنت."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-CN": {
+          "subject": "您仍未返岗吗？",
+          "preheader": "您报告的最后一天是 {{request.last_day}}。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "您仍未返岗吗？"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：您说的离岗最后一天是 {{request.last_day}}。如果已返岗，请告知；如果仍未返岗，请说明到何时。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "打开申请",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "此邮件有意不注明休假类型。"
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此邮件的原因：这与您本人的休假有关。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-TW": {
+          "subject": "您仍未返崗嗎？",
+          "preheader": "您回報的最後一天是 {{request.last_day}}。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "您仍未返崗嗎？"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：您說的離崗最後一天是 {{request.last_day}}。如果已返崗，請告知；如果仍未返崗，請說明到何時。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "開啟申請",
+                "url": "{{staff_url}}time-off/{{request.id}}"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "no-detail",
+              "data": {
+                "paras": [
+                  "此郵件有意不註明休假類型。"
+                ]
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此郵件的原因：這與您本人的休假有關。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        }
+      }
+    },
+    {
+      "key": "hr-leave-covering",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "You're deciding for someone",
+        "de-DE": "Du entscheidest für jemanden",
+        "fr-FR": "Vous décidez pour quelqu'un",
+        "da-DK": "Du beslutter for en anden",
+        "cs-CZ": "Rozhodujete za někoho",
+        "ar-EG": "أنت تقرر نيابة عن أحد",
+        "zh-CN": "您在代为决定",
+        "zh-TW": "您在代為決定"
+      },
+      "vars": [
+        "appName",
+        "recipient.first_name",
+        "staff_url"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "From today, you decide time off for someone",
+          "preheader": "Their requests come to your approvals.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "From today, you decide time off for someone"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hello {{recipient.first_name}}, from today you decide time off for a manager who is away. Their people's requests come to your approvals until the cover ends."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Open my approvals",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Why you got this: you decide this request, or you are covering for someone who does."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "de-DE": {
+          "subject": "Ab heute entscheidest du über Abwesenheiten für jemanden",
+          "preheader": "Ihre Anträge kommen zu deinen Genehmigungen.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Ab heute entscheidest du über Abwesenheiten für jemanden"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hallo {{recipient.first_name}}, ab heute entscheidest du über Abwesenheiten für eine Führungskraft, die abwesend ist. Die Anträge ihres Teams kommen bis zum Ende der Vertretung zu deinen Genehmigungen."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Meine Genehmigungen öffnen",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Warum du das bekommst: Du entscheidest über diesen Antrag oder vertrittst jemanden, der es tut."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "fr-FR": {
+          "subject": "À partir d'aujourd'hui, vous décidez des congés pour quelqu'un",
+          "preheader": "Ses demandes arrivent dans vos validations.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "À partir d'aujourd'hui, vous décidez des congés pour quelqu'un"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Bonjour {{recipient.first_name}}, à partir d'aujourd'hui vous décidez des congés pour un·e responsable absent·e. Les demandes de son équipe arrivent dans vos validations jusqu'à la fin du remplacement."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Ouvrir mes validations",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Pourquoi vous recevez ceci : vous décidez de cette demande, ou vous remplacez la personne qui en décide."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "da-DK": {
+          "subject": "Fra i dag beslutter du fri for en anden",
+          "preheader": "Deres anmodninger kommer til dine godkendelser.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Fra i dag beslutter du fri for en anden"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hej {{recipient.first_name}}, fra i dag beslutter du fri for en leder, der er væk. Teamets anmodninger kommer til dine godkendelser, indtil stedfortrædningen slutter."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Åbn mine godkendelser",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Hvorfor du får dette: du beslutter denne anmodning eller dækker for den, der gør."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "cs-CZ": {
+          "subject": "Ode dneška rozhodujete o volnu za někoho",
+          "preheader": "Žádosti jeho týmu přicházejí do vašich schválení.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Ode dneška rozhodujete o volnu za někoho"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Dobrý den, {{recipient.first_name}}, ode dneška rozhodujete o volnu za vedoucího, který je pryč. Žádosti jeho týmu přicházejí do vašich schválení až do konce zastoupení."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Otevřít moje schválení",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Proč vám to přišlo: o této žádosti rozhodujete, nebo zastupujete toho, kdo rozhoduje."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "ar-EG": {
+          "subject": "من اليوم تقرر الإجازات نيابة عن أحد",
+          "preheader": "تصل طلبات فريقه إلى موافقاتك.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "من اليوم تقرر الإجازات نيابة عن أحد"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "مرحبًا {{recipient.first_name}}، من اليوم تقرر الإجازات نيابة عن مدير غائب. تصل طلبات فريقه إلى موافقاتك حتى تنتهي النيابة."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "افتح موافقاتي",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "لماذا وصلتك هذه الرسالة: أنت من يقرر هذا الطلب، أو تنوب عمّن يقرره."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-CN": {
+          "subject": "从今天起，您代为决定某人的休假",
+          "preheader": "其团队的申请会进入您的审批。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "从今天起，您代为决定某人的休假"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：从今天起，您代一位不在岗的经理决定休假。在代理结束前，其团队的申请会进入您的审批。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "打开我的审批",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此邮件的原因：您负责决定此申请，或正在代理负责的人。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-TW": {
+          "subject": "從今天起，您代為決定某人的休假",
+          "preheader": "其團隊的申請會進入您的審核。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "從今天起，您代為決定某人的休假"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：從今天起，您代一位不在崗的主管決定休假。在代理結束前，其團隊的申請會進入您的審核。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "開啟我的審核",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此郵件的原因：您負責決定此申請，或正在代理負責的人。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        }
+      }
+    },
+    {
+      "key": "hr-leave-days-owed",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Days owed when you leave",
+        "de-DE": "Tage beim Ausscheiden",
+        "fr-FR": "Jours dus à votre départ",
+        "da-DK": "Dage til gode ved fratræden",
+        "cs-CZ": "Dny k vyrovnání při odchodu",
+        "ar-EG": "الأيام المستحقة عند المغادرة",
+        "zh-CN": "离职时应得的天数",
+        "zh-TW": "離職時應得的天數"
+      },
+      "vars": [
+        "appName",
+        "recipient.first_name",
+        "staff_url"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Days owed when you leave",
+          "preheader": "Open your time off to see them.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Days owed when you leave"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hello {{recipient.first_name}}, today is your last day, and the days of time off owed when you leave have been worked out. Open your time off to see them."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Open my time off",
+                "url": "{{staff_url}}time-off"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Why you got this: it is about your own time off."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "de-DE": {
+          "subject": "Tage beim Ausscheiden",
+          "preheader": "Öffne deine Abwesenheiten, um sie zu sehen.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Tage beim Ausscheiden"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hallo {{recipient.first_name}}, heute ist dein letzter Tag, und die Urlaubstage beim Ausscheiden wurden ermittelt. Öffne deine Abwesenheiten, um sie zu sehen."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Meine Abwesenheiten öffnen",
+                "url": "{{staff_url}}time-off"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Warum du das bekommst: Es geht um deine eigene Abwesenheit."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "fr-FR": {
+          "subject": "Jours dus à votre départ",
+          "preheader": "Ouvrez vos congés pour les voir.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Jours dus à votre départ"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Bonjour {{recipient.first_name}}, c'est votre dernier jour, et les jours de congé dus à votre départ ont été calculés. Ouvrez vos congés pour les voir."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Ouvrir mes congés",
+                "url": "{{staff_url}}time-off"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Pourquoi vous recevez ceci : il s'agit de votre propre congé."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "da-DK": {
+          "subject": "Dage til gode ved fratræden",
+          "preheader": "Åbn din fri for at se dem.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Dage til gode ved fratræden"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hej {{recipient.first_name}}, i dag er din sidste dag, og de feriedage, du har til gode ved fratræden, er gjort op. Åbn din fri for at se dem."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Åbn min fri",
+                "url": "{{staff_url}}time-off"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Hvorfor du får dette: det handler om din egen fri."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "cs-CZ": {
+          "subject": "Dny k vyrovnání při odchodu",
+          "preheader": "Otevřete své volno a podívejte se.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Dny k vyrovnání při odchodu"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Dobrý den, {{recipient.first_name}}, dnes je váš poslední den a dny volna k vyrovnání při odchodu jsou spočítané. Otevřete své volno a podívejte se."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Otevřít moje volno",
+                "url": "{{staff_url}}time-off"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Proč vám to přišlo: jde o vaše vlastní volno."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "ar-EG": {
+          "subject": "الأيام المستحقة عند المغادرة",
+          "preheader": "افتح إجازاتك لتراها.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "الأيام المستحقة عند المغادرة"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "مرحبًا {{recipient.first_name}}، اليوم هو يومك الأخير، وقد حُسبت أيام الإجازة المستحقة عند مغادرتك. افتح إجازاتك لتراها."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "افتح إجازاتي",
+                "url": "{{staff_url}}time-off"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "لماذا وصلتك هذه الرسالة: تتعلق بإجازتك أنت."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-CN": {
+          "subject": "离职时应得的天数",
+          "preheader": "打开您的休假查看。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "离职时应得的天数"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：今天是您的最后一天，离职时应得的休假天数已算出。请打开您的休假查看。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "打开我的休假",
+                "url": "{{staff_url}}time-off"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此邮件的原因：这与您本人的休假有关。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-TW": {
+          "subject": "離職時應得的天數",
+          "preheader": "開啟您的休假查看。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "離職時應得的天數"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好：今天是您的最後一天，離職時應得的休假天數已算出。請開啟您的休假查看。"
                 ]
               }
             },

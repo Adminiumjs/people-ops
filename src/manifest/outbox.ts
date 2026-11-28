@@ -23,6 +23,14 @@ export const KINDS = [
   "leave-expiry",
   // HR's recount or change of terms moved the person's days (lane A's B10); told to the person.
   "leave-adjusted",
+  // The daily job (lane A's B14-B16): a request has waited, so the next person up may decide it too (M03).
+  "leave-waited",
+  // A sick report's last day has gone by: the person is asked whether they are still off (M11).
+  "leave-still-off",
+  // A cover's days have begun: the cover is told, and no notice names whom they cover for (M12).
+  "leave-covering",
+  // A leaver's last day: what they are owed is worked out, and no notice carries a figure (M17).
+  "leave-days-owed",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 

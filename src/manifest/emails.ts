@@ -5,8 +5,9 @@
  *
  * Who reads which: a notice the leave engine writes goes to the people it
  * tells (`whoIsTold`). The person hears of their own request (`decided`,
- * `withdrawn`, `recorded`, `returned`, `adjusted`, the expiry notice); whoever
- * decides it hears the rest. Either way:
+ * `withdrawn`, `recorded`, `returned`, `adjusted`, the expiry notice) and,
+ * from the daily job, `still-off` and `days-owed`; a cover hears `covering`;
+ * whoever decides hears the rest, `waited` included. Either way:
  *
  *  - every mail about one request links to that request's own desk address
  *    (`time-off/<id>`, S31), which opens it as the reader stands to it: their
@@ -41,6 +42,8 @@ const fill = (text: string) => text.replace(/\{[A-Z]+\}/g, (mark) => MARKS[mark]
 export const REQUEST_LINK = "{{staff_url}}time-off/{{request.id}}";
 /** The person's own time off, for a mail about their days rather than one request. */
 export const MINE_LINK = "{{staff_url}}time-off";
+/** The requests a person decides: where a cover's mail sends them (M12). */
+export const QUEUE_LINK = "{{staff_url}}approvals";
 
 type Block = { block: string; id: string; data: Record<string, unknown>; showWhen?: { var: string }; otherwise?: string };
 
@@ -55,14 +58,14 @@ const days = (w: Words, withWho: boolean): Block =>
   lines("request", ...(withWho ? [{ label: w.who, amount: "{P}" }] : []), { label: w.firstDay, amount: "{FROM}" }, { label: w.lastDay, amount: "{TO}" });
 
 /** The kinds told to the person the request is about; every other kind goes to whoever decides it. */
-export const TO_THE_PERSON: ReadonlySet<Kind> = new Set(["leave-decided", "leave-withdrawn", "leave-recorded", "leave-returned", "leave-expiry", "leave-adjusted"]);
+export const TO_THE_PERSON: ReadonlySet<Kind> = new Set(["leave-decided", "leave-withdrawn", "leave-recorded", "leave-returned", "leave-expiry", "leave-adjusted", "leave-still-off", "leave-days-owed"]);
 /** The kinds about no one request: they link to the person's own time off. */
-export const NOT_ONE_REQUEST: ReadonlySet<Kind> = new Set(["leave-returned", "leave-expiry", "leave-adjusted"]);
+export const NOT_ONE_REQUEST: ReadonlySet<Kind> = new Set(["leave-returned", "leave-expiry", "leave-adjusted", "leave-covering", "leave-days-owed"]);
 
 function blocks(kind: Kind, w: Words): Block[] {
   const k = w.kinds[kind];
   // An install with no public address has no link to give: the button is left out, never sent dead.
-  const open = when("staff_url", NOT_ONE_REQUEST.has(kind) ? button(w.openMine, MINE_LINK) : button(w.open, REQUEST_LINK));
+  const open = when("staff_url", kind === "leave-covering" ? button(w.openQueue, QUEUE_LINK) : NOT_ONE_REQUEST.has(kind) ? button(w.openMine, MINE_LINK) : button(w.open, REQUEST_LINK));
   const why = para("why", TO_THE_PERSON.has(kind) ? w.whyYours : w.whyDecide);
   const deciding = [when("staff_url", para("link-only", w.linkOnly))];
   switch (kind) {
@@ -97,6 +100,18 @@ function blocks(kind: Kind, w: Words): Block[] {
     case "leave-returned":
     case "leave-adjusted":
     case "leave-expiry":
+      return [heading(k.heading), para("intro", k.intro), open, why];
+    case "leave-waited":
+      // The next person up, once the wait has run out (M03): who and when, then the decision.
+      return [heading(k.heading), para("intro", k.intro), days(w, true), open, ...deciding, para("no-detail", w.noDetail), why];
+    case "leave-still-off":
+      // To the person (M11): never why, never what kind.
+      return [heading(k.heading), para("intro", k.intro), open, para("no-detail", w.noDetail), why];
+    case "leave-covering":
+      // To the cover (M12): the notice names only them, so the mail names nobody else and counts nothing.
+      return [heading(k.heading), para("intro", k.intro), open, why];
+    case "leave-days-owed":
+      // To the leaver on their last day (M17): no figure, which the notice doesn't carry.
       return [heading(k.heading), para("intro", k.intro), open, why];
   }
 }

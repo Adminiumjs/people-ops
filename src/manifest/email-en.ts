@@ -37,6 +37,8 @@ export interface Words {
   open: string;
   /** The button on a mail about the person's days, not one request. */
   openMine: string;
+  /** The button on the cover's mail: the requests they now decide. */
+  openQueue: string;
   /** Under the button: the link opens, it never decides. */
   linkOnly: string;
   /** Why the reader got it: they decide it, or it is theirs. */
@@ -139,6 +141,34 @@ export const EMAIL_EN: Words = {
       heading: "Your time off has been updated",
       intro: "Hello {N}, your working days or terms changed, so your time off was worked out again.",
     },
+    "leave-waited": {
+      name: "Time off that has waited",
+      subject: "{P}'s time off has waited for an answer",
+      preheader: "You can decide it now too.",
+      heading: "{P}'s time off has waited for an answer",
+      intro: "Hello {N}, {P}'s request for time off has waited, so you can decide it now too. Whoever decides first, decides.",
+    },
+    "leave-still-off": {
+      name: "Still away?",
+      subject: "Are you still away?",
+      preheader: "Your report's last day was {TO}.",
+      heading: "Are you still away?",
+      intro: "Hello {N}, the last day you said you'd be away was {TO}. If you're back, say so; if you're still away, say until when.",
+    },
+    "leave-covering": {
+      name: "You're deciding for someone",
+      subject: "From today, you decide time off for someone",
+      preheader: "Their requests come to your approvals.",
+      heading: "From today, you decide time off for someone",
+      intro: "Hello {N}, from today you decide time off for a manager who is away. Their people's requests come to your approvals until the cover ends.",
+    },
+    "leave-days-owed": {
+      name: "Days owed when you leave",
+      subject: "Days owed when you leave",
+      preheader: "Open your time off to see them.",
+      heading: "Days owed when you leave",
+      intro: "Hello {N}, today is your last day, and the days of time off owed when you leave have been worked out. Open your time off to see them.",
+    },
   },
   who: "Who",
   firstDay: "First day",
@@ -147,6 +177,7 @@ export const EMAIL_EN: Words = {
   askedFor: "Asked for instead",
   open: "Open the request",
   openMine: "Open my time off",
+  openQueue: "Open my approvals",
   linkOnly: "The link only opens the request. Nothing is decided until you choose in {APP}.",
   whyDecide: "Why you got this: you decide this request, or you are covering for someone who does.",
   whyYours: "Why you got this: it is about your own time off.",

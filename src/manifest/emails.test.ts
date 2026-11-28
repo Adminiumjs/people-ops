@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { EMAIL_EN, emailTemplates, emailWords, layoutOf, MINE_LINK, NOT_ONE_REQUEST, REQUEST_LINK, TO_THE_PERSON } from "./emails.ts";
+import { EMAIL_EN, emailTemplates, emailWords, layoutOf, MINE_LINK, NOT_ONE_REQUEST, QUEUE_LINK, REQUEST_LINK, TO_THE_PERSON } from "./emails.ts";
 import { LOCALES } from "./labels.ts";
 import { KINDS, templateKey } from "./outbox.ts";
 import { RECORD_ADDRESSES, RULE_MAILS } from "./rule-mails.ts";
@@ -52,7 +52,7 @@ describe("the e-mails", () => {
   it("links a request's mail to that request's own desk address, and the rest to the person's time off (S31)", () => {
     for (const kind of KINDS) {
       const buttons = layoutOf(kind, "en-US").blocks.filter((b) => b.block === "email.button");
-      expect(buttons.map((b) => b.data["url"]), kind).toEqual([NOT_ONE_REQUEST.has(kind) ? MINE_LINK : REQUEST_LINK]);
+      expect(buttons.map((b) => b.data["url"]), kind).toEqual([kind === "leave-covering" ? QUEUE_LINK : NOT_ONE_REQUEST.has(kind) ? MINE_LINK : REQUEST_LINK]);
       // Left out where the install has no public address, never sent dead.
       expect(buttons.map((b) => b.showWhen), kind).toEqual([{ var: "staff_url" }]);
       expect(REQUEST_LINK).toBe("{{staff_url}}time-off/{{request.id}}");
@@ -64,7 +64,7 @@ describe("the e-mails", () => {
     for (const kind of KINDS) {
       const all = text(layoutOf(kind, "en-US"));
       expect(all, kind).toContain(TO_THE_PERSON.has(kind) ? en.whyYours : en.whyDecide);
-      if (["leave-asked", "leave-step", "leave-change-asked"].includes(kind)) expect(all, kind).toContain("The link only opens the request.");
+      if (["leave-asked", "leave-step", "leave-change-asked", "leave-waited"].includes(kind)) expect(all, kind).toContain("The link only opens the request.");
     }
   });
 
@@ -82,6 +82,36 @@ describe("the e-mails", () => {
       };
       walk(words, "");
     }
+  });
+});
+
+describe("the daily job's mails (M03, M11, M12, M17)", () => {
+  it("are declared as the engine queues them: leave-<kind>, service mail", () => {
+    for (const kind of ["waited", "still-off", "covering", "days-owed"]) expect(KINDS, kind).toContain(`leave-${kind}`);
+  });
+
+  it("send the cover to their approvals and name nobody they cover for (M12)", () => {
+    const covering = text(layoutOf("leave-covering", "en-US"));
+    expect(covering).toContain(QUEUE_LINK);
+    expect(covering).not.toContain("{{request.");
+  });
+
+  it("ask the person whether they are still away without saying why (M11), and give the leaver no figure (M17)", () => {
+    const still = layoutOf("leave-still-off", "en-US");
+    expect(still.subject).toBe("Are you still away?");
+    expect(text(still)).toContain("{{request.last_day}}");
+    expect(text(still)).toContain(REQUEST_LINK);
+    const owed = layoutOf("leave-days-owed", "en-US");
+    expect(owed.subject).toBe("Days owed when you leave");
+    expect(text(owed)).not.toMatch(/\{\{(request|units|balance|figure)/);
+    expect(text(owed)).not.toMatch(/\bowes\b/);
+  });
+
+  it("tell the next person up who and when, and that the link decides nothing (M03)", () => {
+    const waited = text(layoutOf("leave-waited", "en-US"));
+    expect(waited).toContain("{{request.person_user_id.name}}");
+    expect(waited).toContain(REQUEST_LINK);
+    expect(waited).toContain(EMAIL_EN.whyDecide);
   });
 });
 

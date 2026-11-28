@@ -349,6 +349,8 @@
   "leave-asked",
   "leave-cancelled",
   "leave-change-asked",
+  "leave-covering",
+  "leave-days-owed",
   "leave-decided",
   "leave-expiry",
   "leave-recorded",
@@ -356,6 +358,8 @@
   "leave-sick-ended",
   "leave-sick-reported",
   "leave-step",
+  "leave-still-off",
+  "leave-waited",
   "leave-withdrawn",
   "zh-CN",
   "zh-TW"
