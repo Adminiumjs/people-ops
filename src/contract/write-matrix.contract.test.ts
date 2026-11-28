@@ -104,6 +104,32 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect((await stand.rows("settings"))[0]!["reply_to"]).toBe(`hr.${engine}@foundry-staff.dev`);
       }, 60_000);
 
+      it("refuses a blank name, title or note on every write (S30)", async () => {
+        const refused = async (reply: Promise<{ status: number; body: unknown }>, field: string) => {
+          const r = await reply;
+          expect([400, 422], field).toContain(r.status);
+          expect(JSON.stringify(r.body), field).toContain(field);
+        };
+        const person = `${stand.data("employees")}/${co.carl.employeeId}`;
+        const before = (await stand.rows("employees")).find((e) => String(e["id"]) === co.carl.employeeId)!;
+        const template = ok(await co.hana.caller.post<{ data: Row }>(stand.data("checklist_templates"), { values: { name: `Joining ${engine}`, kind: "joining" } }), 201).data;
+        for (const blank of ["", "   "]) {
+          await refused(co.hana.caller.patch(person, { values: { name: blank } }), "name");
+          await refused(co.hana.caller.post(stand.data("employees"), { values: { name: blank, listed: false } }), "name");
+          await refused(co.hana.caller.post(stand.data("departments"), { values: { name: blank } }), "name");
+          await refused(co.hana.caller.post(stand.data("checklist_templates"), { values: { name: blank, kind: "leaving" } }), "name");
+          await refused(co.hana.caller.post(stand.data("template_tasks"), { values: { template_id: template["id"], group_name: "Day 1", title: blank } }), "title");
+          await refused(co.alice.caller.post(stand.data("asks"), { values: { employee_id: co.alice.employeeId, about: "Name", body: blank } }), "body");
+          await refused(co.alice.caller.post(stand.data("request_notes"), { values: { request_id: request["id"], body: blank } }), "body");
+        }
+        expect((await stand.rows("employees")).find((e) => String(e["id"]) === co.carl.employeeId)!["name"]).toBe(before["name"]);
+        expect((await stand.rows("template_tasks")).filter((t) => String(t["template_id"]) === String(template["id"]))).toEqual([]);
+        expect((await stand.rows("checklist_templates")).filter((t) => t["kind"] === "leaving" && String(t["name"]).trim() === "")).toEqual([]);
+        // A real word saves, spaces round it and all.
+        ok(await co.hana.caller.post(stand.data("template_tasks"), { values: { template_id: template["id"], group_name: "Day 1", title: " Tour " } }), 201);
+        ok(await co.hana.caller.patch(person, { values: { name: before["name"] } }));
+      }, 120_000);
+
       it("keeps a person's own employment from them but for the welcome", async () => {
         const row = (await stand.rows("employment")).find((e) => String(e["employee_id"]) === co.alice.employeeId)!;
         const path = `${stand.data("employment")}/${String(row["id"])}`;
