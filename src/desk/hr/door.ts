@@ -136,6 +136,13 @@ export interface FreshNotice {
   take_by: string;
 }
 
+/** Where a report stands: `processing`, `ready`, `failed`, `cancelled`, `expired` (the server's words). */
+export interface ReportState {
+  status: string;
+  rowCount: number | null;
+  expiresAt: number | null;
+}
+
 // ── refusals ────────────────────────────────────────────────────────────────
 
 export interface HrRefusal {
@@ -173,6 +180,14 @@ export interface HrDoor {
   sendNotice(id: Id): Promise<HrResult<{ id: string; sent_at: string }>>;
   /** A fresh notice for the days a close held (`lot` is the held lot): the person can take them until `take_by`. */
   freshNotice(lot: Id): Promise<HrResult<FreshNotice>>;
+
+  /** The accountant's leave report (A3): asked for, made by a job, opened only by whoever asked, for 24 hours. */
+  report: {
+    ask(from: string, to: string, locationIds?: readonly string[]): Promise<HrResult<{ id: string; status: string }>>;
+    state(id: string): Promise<HrResult<ReportState>>;
+    /** The file's address: the browser opens it with the session, and the server logs each download first. */
+    downloadUrl(id: string): Promise<string>;
+  };
 
   runs: {
     preview(ask: RunAsk): Promise<HrResult<RunPage>>;
@@ -216,6 +231,7 @@ export function makeHr(wire: HrWire): HrDoor {
   const seg = encodeURIComponent;
   const data = async (table: Table, rest = "") => `/api/v1/data/${seg(await wire.connection())}/${seg(wire.table(table))}${rest}`;
   const people = (rest: string) => `/api/v1/apps/${APP}/people${rest}`;
+  const report = async (rest = "") => `/api/v1/leave/${seg(await wire.connection())}/accountant-report${rest}`;
   const runs = async (rest = "") => `/api/v1/leave/${seg(await wire.connection())}/runs${rest}`;
   const writing = async <T>(table: Table, work: () => Promise<T>): Promise<T> => {
     wire.forget(table);
@@ -275,6 +291,11 @@ export function makeHr(wire: HrWire): HrDoor {
         return (await wire.send<{ data: FreshNotice }>("POST", `/api/v1/leave/${seg(await wire.connection())}/expiry/${seg(String(lot))}/fresh`)).data;
       }),
 
+    report: {
+      ask: (from, to, locationIds) => refusable(async () => (await wire.send<{ data: { id: string; status: string } }>("POST", await report(), { from, to, ...(locationIds === undefined || locationIds.length === 0 ? {} : { locationIds }) })).data),
+      state: (id) => refusable(async () => (await wire.get<{ data: ReportState }>(await report(`/${seg(id)}`))).data),
+      downloadUrl: async (id) => report(`/${seg(id)}/download`),
+    },
     runs: {
       preview: (ask) => refusable(async () => (await wire.send<{ data: RunPage }>("POST", await runs(), ask)).data),
       read: async (id, cursor) => (await wire.get<{ data: RunPage }>(await runs(`/${seg(id)}?limit=200${cursor === undefined ? "" : `&cursor=${seg(cursor)}`}`))).data,

@@ -23,4 +23,5 @@ export const hr = group({
   "hr.nav.rules": ["Leave rules", "Urlaubsregeln", "Règles de congé", "Pravidla dovolené", "Ferieregler", "假期规则", "假期規則", "قواعد الإجازات"],
   "hr.nav.patterns": ["Work patterns", "Arbeitsmuster", "Rythmes de travail", "Pracovní rozvrhy", "Arbejdsmønstre", "工作模式", "工作模式", "أنماط العمل"],
   "hr.nav.recount": ["Recount", "Neu zählen", "Recompter", "Přepočítat", "Optæl igen", "重新计算", "重新計算", "إعادة العد"],
+  "hr.nav.reports": ["Reports", "Berichte", "Rapports", "Přehledy", "Rapporter", "报告", "報告", "التقارير"],
 });

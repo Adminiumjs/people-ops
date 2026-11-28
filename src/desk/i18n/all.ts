@@ -11,6 +11,7 @@ import { hr } from "./groups/hr.ts";
 import { patterns } from "./groups/patterns.ts";
 import { people } from "./groups/people.ts";
 import { recount } from "./groups/recount.ts";
+import { reports } from "./groups/reports.ts";
 import { request } from "./groups/request.ts";
 import { rules } from "./groups/rules.ts";
 import { shell } from "./groups/shell.ts";
@@ -35,4 +36,5 @@ export const GROUPS = {
   checklists,
   patterns,
   recount,
+  reports,
 } as const;
