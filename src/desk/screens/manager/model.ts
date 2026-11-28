@@ -8,6 +8,7 @@
  * choices on Contested days would put more people on a day than it has places.
  */
 import type { CardMove, ContestedPreview, LeaveCard, LeaveDoorCard, LeaveProposal, LeaveQueueLine, LeaveSeen, LeaveTeamLine } from "../../leave.ts";
+import type { DeskKey } from "../../i18n/index.ts";
 import { addDays, type Day } from "../../time.ts";
 
 // ── the queue ───────────────────────────────────────────────────────────────
@@ -77,7 +78,22 @@ export function cardView(card: LeaveDoorCard): CardView {
   return "decided";
 }
 
-/** What a move must be held to: the state the card was read in. */
+/** Each state's word on a card. `away` (S51 M1) is a hidden type's: it says nothing of which. */
+export const STATE_KEY: Readonly<Record<string, DeskKey>> = {
+  pending: "timeoff.s.pending",
+  approved: "timeoff.s.approved",
+  declined: "timeoff.s.declined",
+  cancelled: "timeoff.s.cancelled",
+  withdrawn: "timeoff.s.withdrawn",
+  reported: "timeoff.s.reported",
+  recorded: "timeoff.s.recorded",
+  closed: "timeoff.s.taken",
+  away: "mgr.d.awayRow",
+};
+
+export const stateKeyOf = (status: string): DeskKey => STATE_KEY[status] ?? "timeoff.s.pending";
+
+/** What a move must be held to: the state the card was read in, `away` included (S51 M1). */
 export const seenOfCard = (card: Pick<LeaveDoorCard, "status" | "updated_at">): LeaveSeen => ({ status: card.status, updated_at: card.updated_at });
 
 /** What a decision came to, read from the state the server set. A first step of two stays `pending` at step 2. */

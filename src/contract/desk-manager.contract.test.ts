@@ -23,7 +23,8 @@ import type { Me } from "../desk/door.ts";
 import type { LeaveStanding } from "../desk/leave.ts";
 import { navKind } from "../desk/nav.ts";
 import { seenOf } from "../desk/screens/home/model.ts";
-import { badgeOf, cardView, cellOf, chipOf, outcomeOf, overfills, queueGroups, teamWindow } from "../desk/screens/manager/model.ts";
+import { badgeOf, cardView, cellOf, chipOf, outcomeOf, overfills, queueGroups, stateKeyOf, teamWindow } from "../desk/screens/manager/model.ts";
+import { makeDeskT } from "../desk/i18n/index.ts";
 import { applyContested, coverName, decideCard, moveKindOf, readCard, readContested, readCovers, readLimits, readQueue, readTeam, setCover, withdrawCard } from "../desk/screens/manager/reads.ts";
 import { mintKey } from "../desk/screens/request/model.ts";
 import { lightsOf, readOneRequest } from "../desk/screens/item/reads.ts";
@@ -407,6 +408,57 @@ describe.skipIf(why !== null)(`the manager's side as its people${why === null ? 
         const ended = await mia.desk.leave.coverRemove(coverId);
         expect(ended.ok).toBe(true);
         expect((await readCovers(mia.desk, mia.me.employee.id, from)).mine).toEqual([]);
+      }, 240_000);
+
+      it("a hidden type reads Away, with no sick move, and a move sends back what the card said (S51 M1)", async () => {
+        // Mia is back from the time off the cover was for.
+        await clock("2026-11-23", "10:00");
+        const types = await stand.rows("leave_types");
+        const typeOf = (code: string) => types.find((t) => t["code"] === code)!["id"];
+        const recordPast = async (code: string, first: string, last: string) =>
+          ok(await co.hana.caller.post<{ data: { id: string } }>(door(stand).leave(`${encodeURIComponent("hr_leave_requests")}/record-past`), { employee_id: co.alice.employeeId, type: typeOf(code), first_day: first, last_day: last, reason: "Recorded late" }), 201).data.id;
+        // Mia has managed Alice since 17 November. HR records Alice off sick before then, and on parental leave (discreet).
+        const ill = await recordPast("sick", "2026-11-09", "2026-11-10");
+        const parental = await recordPast("parental", "2026-11-11", "2026-11-12");
+        const en = makeDeskT("en-US");
+        const shown = [];
+        for (const id of [ill, parental]) {
+          const card = await cardOf(mia, id);
+          expect([card.as, card.status, card.may, card.type, card.label, card.updated_at, card.fits]).toEqual(["manager", "away", [], undefined, "Time off", null, true]);
+          expect(card).not.toHaveProperty("note");
+          expect(cardView(card)).toBe("decided");
+          expect(en(stateKeyOf(card.status))).toBe("Away");
+          expect(JSON.stringify(card)).not.toMatch(/sick|reported|recorded|parental/i);
+          // Who else is away is about the days, not the request.
+          const { id: _id, first_day: _f, last_day: _l, alsoAway: _a, ...rest } = card;
+          shown.push(rest);
+        }
+        // The two cards are one, but for the request, its days and who else is away on them.
+        expect(shown[0]).toEqual(shown[1]);
+        // HR still reads the report as it is.
+        const hr = await cardOf(hana, ill);
+        expect([hr.status, hr.type?.code]).toEqual(["recorded", "sick"]);
+
+        // Bob asks for parental leave and Mia approves it (the type set to need a decision here); then Bob reports to Alice,
+        // so Mia is the next person up and keeps the card to withdraw her approval.
+        await stand.patch("leave_types", typeOf("parental"), { needs_approval: true });
+        try {
+          const parentalAhead = await bob.desk.leave.request({ employee_id: bob.me.employee.id, leave_type_id: typeOf("parental") as string, first_day: "2027-08-16", last_day: "2027-08-17", first_part: "full", last_part: "full" }, mintKey());
+          if (!parentalAhead.ok) throw new Error(`refused: ${parentalAhead.refusal.wireCode} ${parentalAhead.refusal.message}`);
+          const id = String(parentalAhead.value.id);
+          const approved = await decideCard(mia.desk, await cardOf(mia, id), "approved", null, day);
+          expect(approved.ok ? approved.value.status : `${approved.refusal.wireCode} ${approved.refusal.message}`).toBe("approved");
+          await stand.patch("employees", co.bob.employeeId, { manager_id: co.alice.employeeId });
+          const card = await cardOf(mia, id);
+          expect([card.as, card.status, card.may, card.type, card.label]).toEqual(["next-up", "away", ["withdraw"], undefined, "Time off"]);
+          expect(cardView(card)).toBe("withdraw");
+          // The desk sends back `away`, as the card said it; the engine holds it to the state stored.
+          const taken = await withdrawCard(mia.desk, card, "Signed by mistake.");
+          expect(taken.ok ? taken.value.status : `${taken.refusal.wireCode} ${taken.refusal.message}`).toBe("withdrawn");
+        } finally {
+          await stand.patch("employees", co.bob.employeeId, { manager_id: co.mia.employeeId });
+          await stand.patch("leave_types", typeOf("parental"), { needs_approval: false });
+        }
       }, 240_000);
     });
   });

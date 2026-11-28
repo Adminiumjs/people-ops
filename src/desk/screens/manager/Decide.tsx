@@ -23,20 +23,9 @@ import { dayIn, type Day } from "../../time.ts";
 import { FieldError, Icon, Latin, PersonTile, Sheet, Skeleton } from "../../ui.tsx";
 import { text, type Row } from "../../wire.ts";
 import { Empty, SectionFailed } from "../home/parts.tsx";
-import { cardView, daysUntil, firstOf, movesOf, outcomeOf, type Outcome } from "./model.ts";
+import { cardView, daysUntil, firstOf, movesOf, outcomeOf, stateKeyOf, type Outcome } from "./model.ts";
 import { TypeChip, useRange } from "./parts.tsx";
 import { decideCard, moveKindOf, nextInQueue, readCard, withdrawCard, type MoveKind } from "./reads.ts";
-
-const STATE: Record<string, DeskKey> = {
-  pending: "timeoff.s.pending",
-  approved: "timeoff.s.approved",
-  declined: "timeoff.s.declined",
-  cancelled: "timeoff.s.cancelled",
-  withdrawn: "timeoff.s.withdrawn",
-  reported: "timeoff.s.reported",
-  recorded: "timeoff.s.recorded",
-  closed: "timeoff.s.taken",
-};
 
 const DONE: Record<Outcome, DeskKey> = {
   approved: "mgr.done.approved",
@@ -144,7 +133,8 @@ export function DecideCard({ id }: { id: string }) {
       <Head card={card} types={types} today={today} />
       <div className="pd-dc-side">
         <AwayCard card={card} limits={limits} blocked={blocked} />
-        <PathCard card={card} />
+        {/* An away card (S51 M1) has no path to show: asked, reported or recorded would say which. */}
+        {card.status !== "away" && <PathCard card={card} />}
       </div>
       <section className="pd-h-card pd-dc-act" aria-label={t("mgr.d.decision")}>
         <h2 className="pd-h-card-title pd-dc-act-title">{t("mgr.d.decision")}</h2>
@@ -252,7 +242,7 @@ function Head({ card, types, today }: { card: LeaveDoorCard; types: readonly Row
           </span>
           <span className="pd-ap-chips">
             <TypeChip type={card.type} types={types} />
-            <span className={`pd-to-pill pd-to-pill--${card.status}`}>{t(STATE[card.status] ?? "timeoff.s.pending")}</span>
+            <span className={`pd-to-pill pd-to-pill--${card.status}`}>{t(stateKeyOf(card.status))}</span>
             {card.step === 2 && <span className="pd-ap-chip pd-ap-chip--info">{t("mgr.chip.step2")}</span>}
           </span>
         </span>
@@ -515,7 +505,7 @@ function Decided({ card }: { card: LeaveDoorCard }) {
         <Icon name="circle-check" size={18} />
         {t("mgr.d.decided")}
       </p>
-      <p className="pd-dc-line">{t("mgr.d.decidedBody", { state: t(STATE[card.status] ?? "timeoff.s.pending") })}</p>
+      <p className="pd-dc-line">{t("mgr.d.decidedBody", { state: t(stateKeyOf(card.status)) })}</p>
       <button type="button" className="pd-dc-btn" onClick={() => go("approvals")}>
         {t("mgr.d.backTo")}
       </button>

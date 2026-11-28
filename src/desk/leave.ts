@@ -31,6 +31,13 @@ export type LeavePart = "full" | "am" | "pm";
 
 /** The states a request is stored in (CONTRACT S8). */
 export type LeaveState = "pending" | "approved" | "declined" | "cancelled" | "withdrawn" | "reported" | "recorded" | "closed";
+/**
+ * A state as a card or a queue line says it (S51 M1): to somebody the type is
+ * hidden from, a sick report, a recording and approved leave of a discreet type
+ * all read `away`, so nothing tells a sickness from leave. A move sends back
+ * whatever the card said as `seen.status`; the engine holds it to the state stored.
+ */
+export type CardState = LeaveState | "away";
 
 // ── replies ─────────────────────────────────────────────────────────────────
 
@@ -95,7 +102,7 @@ export interface LeaveQuote {
 /** What every move answers, whoever asks: the row's fixed card. It holds no type (`cardReply` in the leave routes). */
 export interface LeaveCard {
   id: string;
-  status: LeaveState;
+  status: CardState;
   step: number | null;
   first_day: string | null;
   last_day: string | null;
@@ -137,7 +144,7 @@ export type CardMove = "approve" | "decline" | "approve-change" | "decline-chang
 export interface LeaveQueueLine {
   id: string;
   as: Exclude<DoorRole, "person">;
-  status: LeaveState;
+  status: CardState;
   step: number | null;
   name: string;
   first_day: string | null;
@@ -166,7 +173,7 @@ export interface LeaveQueuePage {
 export interface LeaveDoorCard {
   id: string;
   as: DoorRole;
-  status: LeaveState;
+  status: CardState;
   step: number | null;
   name: string;
   first_day: string | null;

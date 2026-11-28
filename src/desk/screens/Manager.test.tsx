@@ -14,9 +14,10 @@ import type { DeskDoor } from "../door.ts";
 import { DeskProvider } from "../env.tsx";
 import type { ContestedApplied, ContestedDecisions, ContestedPreview, LeaveCard, LeaveDoorCard, LeaveQueueLine, LeaveTeamLine } from "../leave.ts";
 import { FakeDoor, type FakeWorld } from "../../demo/sampleDoor.ts";
-import { badgeOf, cardView, cellOf, chipOf, contestedPlan, daysUntil, limitDays, monthBand, outcomeOf, overfills, placesLeft, proposalKind, queueGroups, runsOf, teamWindow } from "./manager/model.ts";
+import { badgeOf, cardView, cellOf, chipOf, contestedPlan, daysUntil, limitDays, monthBand, outcomeOf, overfills, placesLeft, proposalKind, queueGroups, runsOf, stateKeyOf, teamWindow } from "./manager/model.ts";
+import { makeDeskT } from "../i18n/index.ts";
 import { QueueRow } from "./manager/parts.tsx";
-import { applyContested, coverName, decideCard, moveKindOf, readCovers, readQueue } from "./manager/reads.ts";
+import { applyContested, coverName, decideCard, moveKindOf, readCovers, readQueue, withdrawCard } from "./manager/reads.ts";
 
 const world = JSON.parse(readFileSync(new URL("../../sample/foundry-sample.json", import.meta.url), "utf8")) as FakeWorld;
 const TODAY = "2026-11-17";
@@ -116,6 +117,23 @@ describe("the card", () => {
       ["changeDecide", "1", "approved", null, { status: "approved", updated_at: STAMP }],
     ]);
     expect(moveKindOf(back, TODAY)).toBe("back");
+  });
+
+  it("reads a hidden type's card as Away, with nothing to do or the move it offers, sent back as it was said (S51 M1)", async () => {
+    // A sick report, a recording or a discreet type's approval, to a manager before manager_since, a cover or the next person up.
+    const away = card({ as: "next-up", status: "away", may: [], updated_at: null, label: "Time off" });
+    expect(cardView(away)).toBe("decided");
+    expect(cardView({ ...away, may: ["withdraw"], updated_at: STAMP })).toBe("withdraw");
+    for (const tag of ["en-US", "de-DE", "ar-EG"] as const) {
+      const t = makeDeskT(tag);
+      expect(t(stateKeyOf("away")), tag).toBe(t("people.away"));
+      expect(t(stateKeyOf("away")), tag).not.toBe(t(stateKeyOf("reported")));
+    }
+    expect(makeDeskT("en-US")(stateKeyOf("away"))).toBe("Away");
+    const calls: unknown[][] = [];
+    const door = { leave: { withdraw: (...args: unknown[]) => (calls.push(args), Promise.resolve({ ok: true, value: after("withdrawn") })) } } as unknown as DeskDoor;
+    await withdrawCard(door, { ...away, may: ["withdraw"], updated_at: STAMP }, " Signed by mistake ");
+    expect(calls).toEqual([["1", "Signed by mistake", { status: "away", updated_at: STAMP }]]);
   });
 
   it("counts the days until a withdrawn request would have started", () => {
