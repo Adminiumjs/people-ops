@@ -11,6 +11,7 @@ import { TABLES } from "../manifest/tables/index.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
 import { door, NOT_FOR_A_DECIDER_ONLY, type Card } from "./door.ts";
 import { Caller, ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
+import { MANIFEST_TEXT } from "./release.ts";
 import { PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
 const why = missing();
@@ -413,6 +414,29 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
           }
         }
       }, 180_000);
+
+      it("answers HR's figures, which need HR's named read of the requests, and Get started, to HR alone (A10)", async () => {
+        const hr = (JSON.parse(MANIFEST_TEXT) as { roles: { key: string; permissions: string[] }[] }).roles.find((r) => r.key === "hr")!;
+        expect(hr.permissions).toContain("table:@leave_requests:read_pii");
+        const tiles = (who: Caller) =>
+          who.post<{ result: { value?: number } }>("/api/v1/widget-data/query", {
+            descriptor: { kind: "leave-figures", connectionId: stand.connectionId, source: { name: "hr_leave_requests", type: "table" }, shape: "single-metric", leave: { figure: "tiles", metric: "people" } },
+          });
+        // HR who opens the console (Rex) reads the figures whole; the widget door is no screens-only account's.
+        const rex = await tiles(co.rex.caller);
+        expect(rex.status, JSON.stringify(rex.body).slice(0, 300)).toBe(200);
+        expect(rex.body.result.value).toBeGreaterThan(0);
+        for (const key of ["hana", "mia", "cora"]) expect([(await tiles(co.people[key]!.caller)).status], key).toEqual([403]);
+        // Get started's checks: each holder of the hr role, from the app's own screens, and nobody else.
+        const setup = (who: Caller) => who.get<{ data: { people: number; gaps: Record<string, { count: number }> } }>(`/api/v1/leave/${stand.connectionId}/setup`);
+        for (const key of ["hana", "hazel", "rex"]) {
+          const answer = await setup(co.people[key]!.caller);
+          expect(answer.status, key).toBe(200);
+          expect(answer.body.data.people, key).toBeGreaterThan(0);
+          expect(Object.keys(answer.body.data.gaps).sort(), key).toEqual(["noLocation", "noManager", "noPattern", "noSignIn"]);
+        }
+        for (const who of [co.mia.caller, co.cora.caller, co.alice.caller, ...Object.values(co.outsiders)]) expect(REFUSED).toContain((await setup(who)).status);
+      }, 120_000);
 
       // From here the leave door's own answers (A8). Each test moves the company on, so they run last and in order.
 
