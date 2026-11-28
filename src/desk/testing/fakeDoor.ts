@@ -14,7 +14,7 @@
 import { addDays, weekdayOf } from "../../leave-core/civil.ts";
 import { awayFor, type AwayFacts, type AwayPerson } from "../../leave-core/away.ts";
 import type { DeskDoor, DeskFacts, DeskRole, Me, OwnTable, OwnWrite, Person, RowQuery, Standing, Table } from "../door.ts";
-import type { LeaveDoor, LeaveQuote, LeaveRefusal, LeaveResult, LeaveStanding } from "../leave.ts";
+import type { LeaveDoor, LeaveDoorCard, LeaveQueueLine, LeaveQuote, LeaveRefusal, LeaveResult, LeaveStanding, LeaveTeamLine } from "../leave.ts";
 import type { ListCondition } from "../transport/snapshotPort.ts";
 import type { Id, Row } from "../wire.ts";
 
@@ -249,6 +249,7 @@ export class FakeDoor implements DeskDoor {
       cancel: () => refused(),
       changeAsk: () => refused(),
       backEarlyAsk: () => refused(),
+      askCancel: () => refused(),
       sick: () => refused(),
       sickExtend: () => refused(),
       sickEnd: () => refused(),
@@ -257,6 +258,54 @@ export class FakeDoor implements DeskDoor {
       away: (from, to) => Promise.resolve(awayFor(this.viewer.id, from, to, this.awayFacts())),
       coverSet: () => refused(),
       coverRemove: () => Promise.resolve(refusal("FORBIDDEN", "The preview writes nothing.")),
+      queue: () => (this.state === "offline" ? this.fail() : Promise.resolve(((data) => ({ data, nextCursor: null, badge: String(data.length) }))(this.queueLines()))),
+      card: (id) => Promise.resolve(this.cardOf(String(id))),
+      decide: () => refused(),
+      changeDecide: () => refused(),
+      backEarlyConfirm: () => refused(),
+      withdraw: () => refused(),
+      team: (from, to) => Promise.resolve(this.teamOf(from, to)),
+      // The sample's limit has no id a preview could hand the real route; it answers as somebody who decides none of them.
+      contested: () => Promise.resolve(refusal("NOT_FOUND", "Record not found.")),
+      contestedApply: () => Promise.resolve(refusal("NOT_FOUND", "Record not found.")),
     };
+  }
+
+  /**
+   * The viewer's reports' waiting requests, as a manager's queue would list
+   * them. TESTING ONLY: the real queue is the server's `decidersOf`, and this
+   * stand-in knows no cover, next person up or second step.
+   */
+  private queueLines(): LeaveQueueLine[] {
+    const w = this.world;
+    const mine = new Set(w.people.filter((p) => p.mgr === this.viewer.id).map((p) => p.id));
+    return w.requests
+      .filter((r) => mine.has(r.person) && (r.state === "pending" || r.state === "change"))
+      .map((r) => {
+        const person = w.people.find((p) => p.id === r.person)!;
+        const changing = r.state === "change";
+        return { id: r.code, as: "manager", status: changing ? "approved" : "pending", step: r.step, name: person.name, first_day: r.from, last_day: r.to, first_part: r.firstPart, last_part: r.lastPart, units: r.units, updated_at: moment(r.asked), may: changing ? ["approve-change", "decline-change"] : ["approve", "decline"], type: { id: r.type, code: r.type }, ...(changing ? { proposal: { first_day: r.from, last_day: r.to, first_part: r.firstPart, last_part: r.lastPart } } : {}) };
+      });
+  }
+
+  /** A request as its own person, their manager or HR would read its card. TESTING ONLY, as `queueLines`. */
+  private cardOf(id: string): LeaveDoorCard | null {
+    const w = this.world;
+    const r = w.requests.find((one) => one.code === id);
+    if (r === undefined) return null;
+    const person = w.people.find((p) => p.id === r.person)!;
+    const as = r.person === this.viewer.id ? "person" : person.mgr === this.viewer.id ? "manager" : this.roles.includes("hr") ? "hr" : null;
+    if (as === null) return null;
+    const line = this.queueLines().find((one) => one.id === id);
+    const status = (STORED_STATE[r.state] ?? r.state) as LeaveDoorCard["status"];
+    return { id, as, status, step: r.step, name: person.name, first_day: r.from, last_day: r.to, first_part: r.firstPart, last_part: r.lastPart, units: r.units, updated_at: moment(r.asked), fits: true, may: as === "person" ? [] : (line?.may ?? (status === "approved" ? ["withdraw"] : [])), type: { id: r.type, code: r.type }, alsoAway: [], ...(line?.proposal === undefined ? {} : { proposal: line.proposal }) };
+  }
+
+  /** The viewer's reports and their booked days. TESTING ONLY. */
+  private teamOf(from: string, to: string): LeaveTeamLine[] {
+    const w = this.world;
+    return w.people
+      .filter((p) => p.mgr === this.viewer.id)
+      .map((p) => ({ person: p.id, name: p.name, days: w.leaveDays.filter((d) => d.person === p.id && d.live && d.request !== null && d.day >= from && d.day <= to).map((d) => ({ day: d.day, parts: [d.part], state: d.state, type: { id: d.type, code: d.type } })) }));
   }
 }

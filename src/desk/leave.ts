@@ -11,10 +11,13 @@
  * `away` is the one colleague read: a name, "Away" and the days. Its type holds
  * no leave type and no return date, because the server sends neither (D5, R1).
  *
- * ON THE ENGINE (`3bedb26c7`): `state`, the dry-run, the single create and every
- * employee verb below, matched to `routes/leave/index.ts` and proved by
- * `contract/desk-verbs.contract.test.ts`. NOT ON IT YET: `away` and the covers,
- * still written to leave.md §3.4 and held by the typed fake until A8 lands.
+ * ON THE ENGINE (`59846637a`): `state`, the dry-run, the single create, every
+ * employee verb, `away`, and the manager's door (`queue`, `card`, `decide`,
+ * `change/decide`, `back-early/confirm`, `withdraw`, `team`, `contested/*`,
+ * `covers`), matched to `routes/leave/index.ts` and proved by the
+ * `contract/desk-*.contract.test.ts` files. BUILT TO, NOT ON IT YET: a cover
+ * named by their employee row (S19), every verb answering to the card's `may`
+ * (S20), and a person's proposal to give up approved leave (S23).
  *
  * A STALE `seen` IS ONE OUTCOME. The engine answers 409 with `LEAVE_MOVED` when
  * a verb judges it and `STATE_MOVE_REFUSED` when the row's state guard does, so
@@ -104,6 +107,138 @@ export interface LeaveCard {
   updated_at: string | null;
 }
 
+/** Who a card or a queue line is worked out for (`as`). A person never reads somebody else's as `person`. */
+export type DoorRole = "person" | "manager" | "cover" | "next-up" | "hr";
+
+/**
+ * The change waiting on an approved request. `cancel` (S23) is a proposal to
+ * give up the whole request, and `reason` (S24 a) what the person said; both
+ * are absent on an engine before them.
+ */
+export interface LeaveProposal {
+  first_day: string;
+  last_day: string;
+  first_part: string;
+  last_part: string;
+  cancel?: boolean;
+  reason?: string;
+}
+
+/**
+ * The moves a card offers, as `may` names them. Every verb answers to it
+ * (S20): a button is drawn only when its move is here.
+ */
+export type CardMove = "approve" | "decline" | "approve-change" | "decline-change" | "withdraw" | "cancel" | "change" | "back-early" | "ask-cancel" | "sick-extend" | "sick-end" | "confirm-return";
+
+/** One line of what waits for this person (`GET …/queue`). A hidden type reads `label: "Time off"`. */
+export interface LeaveQueueLine {
+  id: string;
+  as: Exclude<DoorRole, "person">;
+  status: LeaveState;
+  step: number | null;
+  name: string;
+  first_day: string | null;
+  last_day: string | null;
+  first_part: string | null;
+  last_part: string | null;
+  units: number;
+  updated_at: string | null;
+  may: string[];
+  proposal?: LeaveProposal;
+  type?: { id: string; code: string };
+  label?: "Time off";
+}
+
+/** A page of the queue. `badge` comes on the first page only: a count, or "99+". */
+export interface LeaveQueuePage {
+  data: LeaveQueueLine[];
+  nextCursor: string | null;
+  badge?: string;
+}
+
+/**
+ * The door's card (`GET …/:id/card`): one request, in the shape fixed by who
+ * asks. A field this person may not have is absent, never empty.
+ */
+export interface LeaveDoorCard {
+  id: string;
+  as: DoorRole;
+  status: LeaveState;
+  step: number | null;
+  name: string;
+  first_day: string | null;
+  last_day: string | null;
+  first_part: string | null;
+  last_part: string | null;
+  units: number;
+  updated_at: string | null;
+  fits: boolean;
+  may: string[];
+  proposal?: LeaveProposal;
+  note?: string;
+  /** HR stepping in: a decision needs a reason (422 without one). */
+  noteNeeded?: true;
+  type?: { id: string; code: string };
+  label?: "Time off";
+  balance?: { year: number; before: number; after: number }[];
+  alsoAway?: { name: string; days: string[] }[];
+  events?: { kind: string; at: string | null; as_role: string | null; from_state: string | null; to_state: string | null; data: Record<string, unknown> | null }[];
+}
+
+/** A manager's report, or anyone for HR, with their days in the window (`GET …/team`). A day before `manager_since` of a discreet type reads `label: "Away"`. */
+export interface LeaveTeamLine {
+  person: string;
+  name: string;
+  days: { day: string; parts: string[]; state?: string; type?: { id: string; code: string }; label?: "Away" }[];
+}
+
+/** Who competes for a limit's places (`POST …/contested/preview`). */
+export interface ContestedPreview {
+  limitId: string;
+  days: { day: string; places: number; taken: number; left: number }[];
+  rows: {
+    id: string;
+    as: Exclude<DoorRole, "person">;
+    name: string;
+    status: LeaveState;
+    step: number | null;
+    first_day: string | null;
+    last_day: string | null;
+    units: number;
+    /** The request's waiting days inside this window. */
+    days: string[];
+    updated_at: string | null;
+    fits: boolean;
+    may: string[];
+    noteNeeded?: true;
+    /** A manager's and HR's only. */
+    balanceAfter?: number;
+    hadLastYear?: boolean;
+  }[];
+  /** Requests in the group somebody else decides. */
+  others: number;
+  hrSeesMore?: true;
+}
+
+/** What `contested/apply` did, one request at a time. `notDone` was never tried. */
+export interface ContestedApplied {
+  approved: string[];
+  /** Signed at the first of two steps: it holds no place yet. */
+  advanced: string[];
+  declined: string[];
+  skipped: string[];
+  notDone: string[];
+  stopped?: { id: string; code: string; message: string };
+}
+
+export interface ContestedDecisions {
+  approve: string[];
+  decline: string[];
+  note?: string;
+  /** What each request was seen as, by id. */
+  seen: Record<string, { status: string; updated_at: string }>;
+}
+
 /** `notices/:id/read`: when it was read. Asked again, the first time. */
 export interface LeaveNoticeRead {
   id: string;
@@ -116,11 +251,12 @@ export interface LeaveExpirySeen {
   seen_at: string;
 }
 
-/** A cover, as the door stores it. */
+/** A cover, as the door stores it. `cover_employee_id` is S19's; absent on an engine before it. */
 export interface LeaveCover {
   id: Id;
   for_user_id: string;
   cover_user_id: string;
+  cover_employee_id?: string;
   from_day: string;
   to_day: string;
 }
@@ -144,6 +280,8 @@ export const REFUSALS = {
   /** Holds no days, so only the count can refuse it. Overlap, limit and balance are judged when it is decided. */
   changeAsk: [...MOVE, "VALIDATION_FAILED", "LEAVE_CALENDAR_UNCONFIRMED", "LEAVE_NOTHING_TO_BOOK"],
   backEarlyAsk: [...MOVE, "VALIDATION_FAILED"],
+  /** S23: a proposal to give up approved leave that hasn't started. Not on the engine yet. */
+  askCancel: [...MOVE, "VALIDATION_FAILED"],
   /** A report always lands, unless that day is already a sick day or hasn't come. */
   sick: [...ROUTE, "LEAVE_OVERLAP", "VALIDATION_FAILED"],
   sickExtend: [...MOVE, "LEAVE_OVERLAP", "VALIDATION_FAILED"],
@@ -151,9 +289,17 @@ export const REFUSALS = {
   noticeRead: ["NOT_FOUND", "FORBIDDEN", "LEAVE_SAMPLE_PERSON"],
   /** `seen_at` lands only on a sent notice (BN-07). */
   expirySeen: ["NOT_FOUND", "FORBIDDEN", "LEAVE_SAMPLE_PERSON", "LEAVE_NOT_SENT"],
-  /** Written to leave.md §3.4; not on the engine yet. */
-  coverSet: ["LEAVE_DOOR_ONLY", "LEAVE_SAMPLE_PERSON", "NOT_FOUND", "FORBIDDEN", "WRITE_CONFLICT"],
-  coverRemove: ["NOT_FOUND", "FORBIDDEN", "WRITE_CONFLICT"],
+  /** A field is refused by `details.fields.cover_user_id.code` (`self`, `no-account`, `own-report`, `cannot-decide`) or `cover.code` (S19). */
+  coverSet: ["LEAVE_DOOR_ONLY", "LEAVE_SAMPLE_PERSON", "LEAVE_NOT_DECIDER", "LEAVE_OVERLAP", "NOT_FOUND", "FORBIDDEN", "VALIDATION_FAILED", "WRITE_CONFLICT"],
+  coverRemove: ["NOT_FOUND", "FORBIDDEN", "LEAVE_NOT_DECIDER", "LEAVE_SAMPLE_PERSON", "WRITE_CONFLICT"],
+  /** Approving judges the days again: they may no longer fit. HR stepping in without a reason is `VALIDATION_FAILED`. */
+  decide: [...MOVE, "VALIDATION_FAILED", ...JUDGED],
+  changeDecide: [...MOVE, "VALIDATION_FAILED", ...JUDGED],
+  backEarlyConfirm: [...MOVE, "VALIDATION_FAILED"],
+  withdraw: [...MOVE, "VALIDATION_FAILED"],
+  /** `NOT_FOUND` is also somebody who decides none of these requests: they learn nothing of them. */
+  contested: ["NOT_FOUND", "FORBIDDEN", "VALIDATION_FAILED"],
+  contestedApply: ["NOT_FOUND", "FORBIDDEN", "VALIDATION_FAILED"],
 } as const;
 
 type CodesOf<V extends keyof typeof REFUSALS> = (typeof REFUSALS)[V][number];
@@ -164,6 +310,7 @@ export type AddNoteRefusalCode = CodesOf<"addNote">;
 export type CancelRefusalCode = CodesOf<"cancel">;
 export type ChangeAskRefusalCode = CodesOf<"changeAsk">;
 export type BackEarlyAskRefusalCode = CodesOf<"backEarlyAsk">;
+export type AskCancelRefusalCode = CodesOf<"askCancel">;
 export type SickRefusalCode = CodesOf<"sick">;
 export type SickExtendRefusalCode = CodesOf<"sickExtend">;
 export type SickEndRefusalCode = CodesOf<"sickEnd">;
@@ -171,6 +318,12 @@ export type NoticeReadRefusalCode = CodesOf<"noticeRead">;
 export type ExpirySeenRefusalCode = CodesOf<"expirySeen">;
 export type CoverSetRefusalCode = CodesOf<"coverSet">;
 export type CoverRemoveRefusalCode = CodesOf<"coverRemove">;
+export type DecideRefusalCode = CodesOf<"decide">;
+export type ChangeDecideRefusalCode = CodesOf<"changeDecide">;
+export type BackEarlyConfirmRefusalCode = CodesOf<"backEarlyConfirm">;
+export type WithdrawRefusalCode = CodesOf<"withdraw">;
+export type ContestedRefusalCode = CodesOf<"contested">;
+export type ContestedApplyRefusalCode = CodesOf<"contestedApply">;
 
 /**
  * A refusal, as a value. `code` is the verb's own union, or `OTHER` for a
@@ -221,12 +374,19 @@ export interface SickReport {
   client_key: string;
 }
 
+/**
+ * A cover, named by their row of the company (S19): the server finds their
+ * account, so the picker never reads an account id. `for_user_id` is the
+ * person being covered: their own account, from the session.
+ */
 export interface CoverInput {
   for_user_id: string;
-  cover_user_id: string;
+  cover: { employee: Id };
   from_day: string;
   to_day: string;
 }
+
+export type Decision = "approved" | "declined";
 
 // ── the door ────────────────────────────────────────────────────────────────
 
@@ -253,6 +413,8 @@ export interface LeaveDoor {
   cancel(id: Id, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, CancelRefusalCode>>;
   changeAsk(id: Id, change: LeaveChange, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, ChangeAskRefusalCode>>;
   backEarlyAsk(id: Id, lastDay: string, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, BackEarlyAskRefusalCode>>;
+  /** S23: ask to give up approved leave (`change/ask` with `cancel: true`), decided through `change/decide`. Holds nothing until then. */
+  askCancel(id: Id, seen: LeaveSeen, reason?: string): Promise<LeaveResult<LeaveCard, AskCancelRefusalCode>>;
   sick(report: SickReport): Promise<LeaveResult<LeaveCard, SickRefusalCode>>;
   sickExtend(id: Id, day: string, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, SickExtendRefusalCode>>;
   sickEnd(id: Id, day: string, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, SickEndRefusalCode>>;
@@ -262,6 +424,24 @@ export interface LeaveDoor {
   away(from: string, to: string): Promise<AwayAnswer>;
   coverSet(cover: CoverInput): Promise<LeaveResult<LeaveCover, CoverSetRefusalCode>>;
   coverRemove(id: Id): Promise<LeaveResult<null, CoverRemoveRefusalCode>>;
+
+  // ── the manager's door (T06) ──
+  /** What waits for this person to decide, a page at a time. The first page carries the badge. */
+  queue(cursor?: string | null): Promise<LeaveQueuePage>;
+  /** One request as this person may read it; null when it is none of their business. */
+  card(id: Id): Promise<LeaveDoorCard | null>;
+  /** Approve or decline. The server sets the state: a first step of two stays `pending` at `step: 2`. */
+  decide(id: Id, to: Decision, note: string | null, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, DecideRefusalCode>>;
+  /** A change of dates (or a proposal to give it up, S23), approved or declined. */
+  changeDecide(id: Id, to: Decision, note: string | null, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, ChangeDecideRefusalCode>>;
+  /** Back early, confirmed: the days after `lastDay` return. */
+  backEarlyConfirm(id: Id, lastDay: string, note: string | null, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, BackEarlyConfirmRefusalCode>>;
+  /** Approval taken back, with a reason the person reads. */
+  withdraw(id: Id, reason: string, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, WithdrawRefusalCode>>;
+  /** A manager's direct reports with their days (HR: anyone). At most 92 days. */
+  team(from: string, to: string, person?: Id): Promise<LeaveTeamLine[]>;
+  contested(limitId: Id, days: readonly string[]): Promise<LeaveResult<ContestedPreview, ContestedRefusalCode>>;
+  contestedApply(decisions: ContestedDecisions): Promise<LeaveResult<ContestedApplied, ContestedApplyRefusalCode>>;
 }
 
 /** The little the client needs from the transport. A failure is an `ApiError`. */
@@ -334,6 +514,7 @@ export function makeLeave(wire: LeaveWire): LeaveDoor {
     cancel: (id, seen) => refusable("cancel", async () => card(await onRow(id, "cancel"), { seen })),
     changeAsk: (id, change, seen) => refusable("changeAsk", async () => card(await onRow(id, "change/ask"), { ...change, seen })),
     backEarlyAsk: (id, lastDay, seen) => refusable("backEarlyAsk", async () => card(await onRow(id, "back-early/ask"), { last_day: lastDay, seen })),
+    askCancel: (id, seen, reason) => refusable("askCancel", async () => card(await onRow(id, "change/ask"), { cancel: true, seen, ...((reason?.trim() ?? "") === "" ? {} : { reason: reason!.trim() }) })),
     sick: (report) => refusable("sick", async () => card(await onTable("/sick"), { ...report })),
     sickExtend: (id, day, seen) => refusable("sickExtend", async () => card(await onRow(id, "sick/extend"), { day, seen })),
     sickEnd: (id, day, seen) => refusable("sickEnd", async () => card(await onRow(id, "sick/end"), { day, seen })),
@@ -345,11 +526,40 @@ export function makeLeave(wire: LeaveWire): LeaveDoor {
       return (await wire.get<{ data: AwayAnswer }>(await onTable(`/away?from=${seg(from)}&to=${seg(to)}`))).data;
     },
 
-    coverSet: (cover) => refusable("coverSet", async () => (await wire.send<{ data: LeaveCover }>("POST", `${await base()}/covers`, { ...cover })).data),
+    coverSet: (cover) => refusable("coverSet", async () => (await wire.send<{ data: LeaveCover }>("POST", `${await base()}/covers`, { ...cover, cover: { employee: cover.cover.employee } })).data),
     coverRemove: (id) =>
       refusable("coverRemove", async () => {
         await wire.send("DELETE", `${await base()}/covers/${seg(String(id))}`);
         return null;
       }),
+
+    async queue(cursor) {
+      const query = cursor === undefined || cursor === null ? "" : `?cursor=${seg(cursor)}`;
+      return await wire.get<LeaveQueuePage>(await onTable(`/queue${query}`));
+    },
+    async card(id) {
+      try {
+        return (await wire.get<{ data: LeaveDoorCard }>(await onTable(`/${seg(String(id))}/card`))).data;
+      } catch (error) {
+        if (isApiError(error) && error.status === 404) return null;
+        throw error;
+      }
+    },
+    decide: (id, to, note, seen) => refusable("decide", async () => card(await onRow(id, "decide"), { to, ...noteOf(note), seen: { status: seen.status, updated_at: seen.updated_at ?? "" } })),
+    changeDecide: (id, to, note, seen) => refusable("changeDecide", async () => card(await onRow(id, "change/decide"), { to, ...noteOf(note), seen })),
+    backEarlyConfirm: (id, lastDay, note, seen) => refusable("backEarlyConfirm", async () => card(await onRow(id, "back-early/confirm"), { last_day: lastDay, ...noteOf(note), seen })),
+    withdraw: (id, reason, seen) => refusable("withdraw", async () => card(await onRow(id, "withdraw"), { reason, seen })),
+    async team(from, to, person) {
+      const who = person === undefined ? "" : `&person=${seg(String(person))}`;
+      return (await wire.get<{ data: LeaveTeamLine[] }>(await onTable(`/team?from=${seg(from)}&to=${seg(to)}${who}`))).data;
+    },
+    contested: (limitId, days) => refusable("contested", async () => (await wire.send<{ data: ContestedPreview }>("POST", await onTable("/contested/preview"), { limitId: String(limitId), days: [...days] })).data),
+    contestedApply: (decisions) => refusable("contestedApply", async () => (await wire.send<{ data: ContestedApplied }>("POST", await onTable("/contested/apply"), { approve: decisions.approve, decline: decisions.decline, ...noteOf(decisions.note ?? null), seen: decisions.seen })).data),
   };
+}
+
+/** A note is sent only when there is one: the routes take none rather than an empty one. */
+function noteOf(note: string | null): { note?: string } {
+  const said = note?.trim() ?? "";
+  return said === "" ? {} : { note: said };
 }
