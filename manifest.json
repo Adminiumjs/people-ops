@@ -5501,7 +5501,7 @@
                 "titles": {
                   "en-US": "Away today"
                 },
-                "subtitle": "Everyone away today, whatever the reason",
+                "subtitle": "Whatever the reason",
                 "subtitles": {},
                 "metricFormat": "plain",
                 "deltaMode": "none",
@@ -5964,7 +5964,7 @@
                 "titles": {
                   "en-US": "By team"
                 },
-                "subtitle": "Annual leave taken this year, days. A team under 5 people is not shown",
+                "subtitle": "Days taken; teams under 5 not shown",
                 "subtitles": {},
                 "emptyState": {
                   "titleKey": "No team of 5 or more yet",
@@ -6053,7 +6053,7 @@
                 "titles": {
                   "en-US": "Closing this year"
                 },
-                "subtitle": "What happens to unused days, as things stand. A reason HR records at the close can carry days that would lapse",
+                "subtitle": "A reason HR records can carry lapsing days",
                 "subtitles": {},
                 "emptyState": {
                   "titleKey": "No year to close yet",

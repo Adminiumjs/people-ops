@@ -96,7 +96,7 @@ export const OVERVIEW_LAYOUT = {
   items: [
     // ── the four tiles ───────────────────────────────────────────────────────
     kpi("people", [0, 0, 3, 3], "People", "people", "users"),
-    kpi("away-today", [3, 0, 3, 3], "Away today", "awayToday", "calendar-x", {}, { subtitle: "Everyone away today, whatever the reason" }),
+    kpi("away-today", [3, 0, 3, 3], "Away today", "awayToday", "calendar-x", {}, { subtitle: "Whatever the reason" }),
     kpi("waiting", [6, 0, 3, 3], "Waiting for a decision", "waiting", "inbox", { iconTone: "warn", href: "@staff/approvals" }),
     kpi("taken", [9, 0, 3, 3], "Annual leave taken", "taken", "calendar-check", {}, { subtitle: "This year, in days" }),
 
@@ -135,7 +135,7 @@ export const OVERVIEW_LAYOUT = {
     card("by-team", "chart-bar", [4, 13, 4, 6], "By team", {
       highlight: "none",
       binding: figures("by-team", "categorical"),
-    }, { subtitle: "Annual leave taken this year, days. A team under 5 people is not shown", empty: "No team of 5 or more yet" }),
+    }, { subtitle: "Days taken; teams under 5 not shown", empty: "No team of 5 or more yet" }),
     card("where", "chart-ranking-bars", [8, 13, 4, 6], "Where people are", {
       n: 8,
       metricFormat: "plain",
@@ -148,7 +148,7 @@ export const OVERVIEW_LAYOUT = {
       highlight: "none",
       href: "@staff/setup/close-year",
       binding: figures("closing", "categorical"),
-    }, { subtitle: "What happens to unused days, as things stand. A reason HR records at the close can carry days that would lapse", empty: "No year to close yet" }),
+    }, { subtitle: "A reason HR records can carry lapsing days", empty: "No year to close yet" }),
     card("policy-unread", "kpi-stat-card", [4, 19, 4, 3], "Policies not read yet", {
       ...COUNT,
       iconName: "clipboard-check",
