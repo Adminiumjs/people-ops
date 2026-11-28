@@ -67,7 +67,7 @@ export const ORG_TABLES: Table[] = [
     belongs: [{ column: "user_id", identity: true }],
     columns: [
       id,
-      audited(mine(text("name", 120, "Name", { semantic: "name" }))),
+      audited(mine(text("name", 120, "Name [person]", { semantic: "name" }))),
       audited(mine(text("preferred_name", 80, "Preferred name", opt))),
       address(audited(mine(text("work_email", 191, "Work e-mail", { ...opt, semantic: "email", unique: true })))),
       audited(fk("position_id", "positions", "Position", opt)),

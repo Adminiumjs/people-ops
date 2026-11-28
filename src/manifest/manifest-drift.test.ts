@@ -22,10 +22,9 @@ describe("manifest.json", () => {
     expect(readFileSync(new URL("../../manifest.json", import.meta.url), "utf8")).toBe(manifestText());
   });
 
-  it("lists every label still in English", () => {
+  it("has every label in all eight languages (T09)", () => {
     buildManifest();
-    const listed = JSON.parse(readFileSync(new URL("./untranslated-labels.json", import.meta.url), "utf8")) as string[];
-    expect(untranslated()).toEqual(listed);
+    expect(untranslated()).toEqual([]);
   });
 
   it("is 0.2.0, on the engine that reads the leave words, and refuses an update from the old example", () => {

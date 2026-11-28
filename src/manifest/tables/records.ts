@@ -7,6 +7,7 @@
  * never through a parent row.
  */
 import { LOCALES } from "../labels.ts";
+import { EMAIL_EN } from "../email-en.ts";
 import { KINDS } from "../outbox.ts";
 import { MINE, address, at, bool, choice, date, fk, id, int, mine, named, opt, personOf, staff, text, type Column, type Table } from "../columns.ts";
 
@@ -15,7 +16,17 @@ export const EXPIRY_NOTICE_DAYS = 90;
 
 const FILE_RULE = { file: { accept: ["pdf", "png", "jpeg", "webp", "office", "text"], maxBytes: 26214400 } };
 const file = (): Column => text("file", 255, "File", { ...opt, rules: FILE_RULE });
-const LANGUAGES = Object.fromEntries(LOCALES.map((tag) => [tag, tag]));
+/** Each language by its name, as the console lists it. */
+const LANGUAGES: Record<(typeof LOCALES)[number], string> = {
+  "en-US": "English (US)",
+  "de-DE": "German",
+  "fr-FR": "French",
+  "da-DK": "Danish",
+  "cs-CZ": "Czech",
+  "ar-EG": "Arabic",
+  "zh-CN": "Chinese (Simplified)",
+  "zh-TW": "Chinese (Traditional)",
+};
 const once = (set: string, on: unknown) => ({ stamp: { set, on, strict: true } });
 const onCreate = once("now", "create");
 const SHOWN = { if: [{ and: [{ eq: ["visibility", "visible"] }, { or: [{ eq: ["list_kind", "joining"] }, { eq: ["announced", "yes"] }] }] }, 1, 0] };
@@ -202,7 +213,7 @@ export const RECORD_TABLES: Table[] = [
     keyField: "kind",
     columns: [
       id,
-      choice("kind", "Kind", Object.fromEntries(KINDS.map((kind) => [kind, kind]))),
+      choice("kind", "Kind", Object.fromEntries(KINDS.map((kind) => [kind, EMAIL_EN.kinds[kind].name]))),
       choice("status", "Status", { queued: "Going out", sent: "Sent", failed: "Not sent", skipped: "Skipped" }, { default: "queued", tones: { queued: "info", sent: "pos", failed: "danger", skipped: "neutral" } }),
       address(text("to_address", 254, "Sent to", { ...opt, semantic: "email" })),
       text("language", 16, "Language", opt),

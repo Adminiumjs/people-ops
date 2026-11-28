@@ -17,6 +17,7 @@
  * A cover holds no reach on any leave table.
  */
 import { HOLIDAY_READS } from "./add-ons.ts";
+import { titles } from "./labels.ts";
 import { LEAVE_KEPT_KEYS } from "../leave-core/leave-shape.ts";
 import { pages } from "./pages.ts";
 import { TABLES } from "./tables/index.ts";
@@ -108,6 +109,7 @@ export const ROLES = [
   {
     key: "starter",
     name: "New starter",
+    names: titles("New starter"),
     screensOnly: true,
     invitedByApp: "before-start",
     permissions: [...OWN_GRANTS, ...HANDBOOK_READS],
@@ -121,6 +123,7 @@ export const ROLES = [
   {
     key: "employee",
     name: "Employee",
+    names: titles("Employee"),
     screensOnly: true,
     invitedByApp: "from-start",
     permissions: [
@@ -157,6 +160,7 @@ export const ROLES = [
   {
     key: "manager",
     name: "Manager",
+    names: titles("Manager"),
     screensOnly: true,
     followsFrom: { table: "employees", column: "manager_user_id", while: { column: "listed", in: [true] } },
     // A team's limits and blocked periods are company facts with no person in them, read whole as the company's rules
@@ -171,6 +175,7 @@ export const ROLES = [
   {
     key: "hr",
     name: "HR",
+    names: titles("HR"),
     screensOnly: true,
     permissions: [
       "app:@:staff",
@@ -204,6 +209,7 @@ export const ROLES = [
   {
     key: "confidential",
     name: "Confidential records",
+    names: titles("Confidential records"),
     screensOnly: true,
     permissions: ["app:@:staff", ...grant("confidential_documents", "read", "read_pii", "create", "update"), ...grant("settings", "read", "update")],
     // The confidential area's switch and nothing else of the settings (S45). The owner is never limited.

@@ -5,8 +5,12 @@
  * The manifest is written in English (`tables.ts`, `pages.ts` …) and each
  * English label is looked up in `words.ts` when `manifest.json` is written.
  * A label with no entry there is written in English alone and listed by
- * `untranslated()`; the drift test holds that list to what it was, so a new
- * label cannot slip in untranslated once the words are in.
+ * `untranslated()`; the drift test refuses any (T09), so a new label cannot
+ * ship in English alone.
+ *
+ * Where one English word has two meanings, the label names its sense in
+ * brackets after it ("Left [remaining]", "Name [person]"): the sense picks the
+ * translation and never shows.
  */
 import { WORDS } from "./words.ts";
 
@@ -20,14 +24,17 @@ export type Translation = Record<Exclude<Tag, "en-US">, string>;
 /** English labels asked for while writing that have no translation yet. */
 const missing = new Set<string>();
 
+const SENSE = / \[[a-z ]+\]$/;
+
 /** One label in every language it has. */
 export function l(en: string): Labels {
+  const shown = en.replace(SENSE, "");
   const found = WORDS[en];
   if (found === undefined) {
     missing.add(en);
-    return { "en-US": en };
+    return { "en-US": shown };
   }
-  return { "en-US": en, ...found };
+  return { "en-US": shown, ...found };
 }
 
 /** A page's other seven titles, keyed as `titles` wants them. */
