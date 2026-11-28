@@ -12,6 +12,7 @@ import { OUTBOX } from "./outbox.ts";
 import { NAV_GROUPS, pages } from "./pages.ts";
 import { PERSON_IMPORT } from "./person-import.ts";
 import { RECORD_CLASSES } from "./record-classes.ts";
+import { RECORD_ADDRESSES } from "./rule-mails.ts";
 import { ROLES, STAFF_ACCOUNTS } from "./roles.ts";
 import { TABLES } from "./tables/index.ts";
 
@@ -50,7 +51,7 @@ export function buildManifest(): Record<string, unknown> {
     },
     capabilities: ["email-delivery", "file-storage"],
     addOns: ADD_ONS,
-    frontends: [{ side: "staff", kind: "spa", entry: "index.html", placement: "internal", routes: STAFF_ROUTES }],
+    frontends: [{ side: "staff", kind: "spa", entry: "index.html", placement: "internal", routes: STAFF_ROUTES, records: RECORD_ADDRESSES }],
     navGroups: NAV_GROUPS,
     requiredSchema: { prefixed: true, tables: TABLES },
     seeds: SEEDS,

@@ -14,6 +14,7 @@ import { untranslated } from "./labels.ts";
 import { PERSON_IMPORT } from "./person-import.ts";
 import { NOT_SWEPT, RECORD_CLASSES } from "./record-classes.ts";
 import { CONFIDENTIAL_SWITCH, STAFF_ACCOUNTS, SWITCHES } from "./roles.ts";
+import { RULE_MAILS } from "./rule-mails.ts";
 import { TABLES } from "./tables/index.ts";
 
 describe("manifest.json", () => {
@@ -127,8 +128,11 @@ describe("the outbox", () => {
     }
   });
 
-  it("has a template for every kind, and a kind for every template", () => {
-    expect(manifest.emailTemplates.map((t) => t.key).sort()).toEqual(Object.values(manifest.outbox.kinds).sort());
+  it("has a template for every kind and every rule's mail, and no template nothing sends", () => {
+    const rules = (manifest as unknown as { automations: { graph: { nodes: { action?: { templateKey?: string } }[] } }[] }).automations;
+    const sent = rules.flatMap((rule) => rule.graph.nodes.flatMap((n) => (n.action?.templateKey === undefined ? [] : [n.action.templateKey])));
+    expect(manifest.emailTemplates.map((t) => t.key).sort()).toEqual([...Object.values(manifest.outbox.kinds), ...sent].sort());
+    expect([...sent].sort()).toEqual([...RULE_MAILS].sort());
   });
 });
 
@@ -234,10 +238,10 @@ describe("a joiner's checklist from the template (S25, S28)", () => {
 
   it("makes the joining list when a joiner's employment is made, from the template Settings names, dated the first day", () => {
     expect(buildManifest()["automations"]).toEqual(AUTOMATIONS);
-    expect(AUTOMATIONS.map((r) => r.key)).toEqual([JOINING_RULE]);
+    expect(AUTOMATIONS.map((r) => r.key)).toEqual([JOINING_RULE, "policy-to-read", "first-day-welcome", "task-assigned"]);
     expect(rule.trigger).toEqual({ kind: "record", event: "created", table: "employment", when: [{ left: { field: "status" }, op: "is", right: "joining" }] });
     const [, step] = rule.graph.nodes;
-    expect(step?.action).toEqual({
+    expect(step !== undefined && "action" in step ? step.action : undefined).toEqual({
       kind: "record.create",
       table: "checklists",
       values: { employee_id: "{{record.employee_id}}", kind: "joining", anchor_date: { daysAfter: { column: "start_date", days: 0 } }, template_id: { setting: { table: "settings", column: "joining_template_id" } } },
@@ -355,7 +359,9 @@ describe("the expiry notice of confidential documents (S39, M16)", () => {
   it("says no name, title or kind, and keeps the count from HR, who reads no confidential document", () => {
     const mail = manifest.emailTemplates.find((t) => t.key === "hr-records-expiring")!;
     const words = `${mail.locales["en-US"].subject} ${mail.locales["en-US"].blocks.flatMap((b) => b.data.paras).join(" ")}`;
-    expect(words).not.toMatch(/right to work|medical|passport|visa|\{\{/i);
+    expect(words).not.toMatch(/right to work|medical|passport|visa/i);
+    // T08's template reads the two figures and the reader's own first name, and nothing of a document.
+    for (const [, name] of words.matchAll(/\{\{([^}]*)\}\}/g)) expect(["expiring.count", "expiring.first", "recipient.first_name", "appName"]).toContain(name);
     const hr = manifest.roles.find((r) => r.key === "hr")!;
     expect(hr.permissions).toContain("table:@outbox:read");
     expect(hr.limits?.["outbox"]?.readable).not.toContain("was");
