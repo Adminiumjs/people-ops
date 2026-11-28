@@ -8,7 +8,8 @@
  *                 and the teams' absence limits and blocked periods (S31).
  *                 Team leave comes through the `leave` door, never a table read.
  *   hr            every record by name, except confidential documents.
- *   confidential  only `roles.manage` gives it: confidential documents.
+ *   confidential  only `roles.manage` gives it: confidential documents, and the
+ *                 confidential area's switch in settings (S45).
  *
  * All five open screens only. Grants add up across a person's roles, so every
  * read here carries its own row limit: one plain read would lift the others.
@@ -50,7 +51,11 @@ export const OWN_LEAVE = ["leave_requests", "request_notes", "request_events", "
 const COMPANY_RULES = ["work_patterns", "pattern_days", "policy_groups", "leave_types", "leave_policies", "days", "calendar_years"];
 /** A team's rules, also a fact about the company: the manager reads them whole, HR keeps them. */
 export const TEAM_RULES = ["absence_limits", "blocked_days"];
-const SETTINGS_READS = ["id", "company_name", "help_line", "default_language"];
+/** What's switched on (S45): every screen hides what is off, so everyone reads the switches. */
+export const SWITCHES = ["time_in_lieu_on", "checklists_on", "company_documents_on", "confidential_area_on", "absence_by_team_on"];
+/** Turning the confidential area off or on is the Confidential role's and the owner's alone (S45): HR reads it. */
+export const CONFIDENTIAL_SWITCH = "confidential_area_on";
+const SETTINGS_READS = ["id", "company_name", "help_line", "default_language", ...SWITCHES];
 /** The company handbook: every policy, and each version once it is published. A fact about the company, so a starter reads it too (S25). */
 const HANDBOOK_READS = reads("handbook", "handbook_versions");
 const PUBLISHED = { rows: { read: { reach: "all", while: { column: "state", in: ["published"] } } } };
@@ -189,6 +194,8 @@ export const ROLES = [
       asks: { writable: ["answer", "state"] },
       // A records-expiring mail's count is about confidential documents, which HR does not read (S39).
       outbox: { readable: allBut("outbox", "was") },
+      // Every setting but the confidential area's switch (S45): HR with the Confidential role holds both.
+      settings: { writable: typed("settings", CONFIDENTIAL_SWITCH) },
     },
     // Holiday Calendars' public holidays, while it is connected: Places and days fills a place's year from them.
     tables: HOLIDAY_READS,
@@ -197,7 +204,9 @@ export const ROLES = [
     key: "confidential",
     name: "Confidential records",
     screensOnly: true,
-    permissions: ["app:@:staff", ...grant("confidential_documents", "read", "read_pii", "create", "update")],
+    permissions: ["app:@:staff", ...grant("confidential_documents", "read", "read_pii", "create", "update"), ...grant("settings", "read", "update")],
+    // The confidential area's switch and nothing else of the settings (S45). The owner is never limited.
+    limits: { settings: { readable: SETTINGS_READS, writable: [CONFIDENTIAL_SWITCH] } },
   },
 ];
 

@@ -239,6 +239,13 @@ export const RECORD_TABLES: Table[] = [
       fk("joining_template_id", "checklist_templates", "Joining checklist template", opt),
       // The day the company starts keeping its leave here, asked in Get started; the opening run starts from it.
       date("go_live", "Go-live day", opt),
+      // What's switched on (S45, P2b-F20): turning one off hides its screens and deletes nothing. Reports and Settings read
+      // the one Absence by team switch. Confidential area is the Confidential role's and the owner's to turn (roles.ts).
+      bool("time_in_lieu_on", "Time in lieu", true),
+      bool("checklists_on", "Checklists", true),
+      bool("company_documents_on", "Company documents", true),
+      bool("confidential_area_on", "Confidential area", true),
+      bool("absence_by_team_on", "Absence by team report", false),
     ],
   },
 ];

@@ -5434,6 +5434,46 @@
               "en-US": "Go-live day"
             },
             "nullable": true
+          },
+          {
+            "ref": "time_in_lieu_on",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Time in lieu"
+            }
+          },
+          {
+            "ref": "checklists_on",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Checklists"
+            }
+          },
+          {
+            "ref": "company_documents_on",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Company documents"
+            }
+          },
+          {
+            "ref": "confidential_area_on",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Confidential area"
+            }
+          },
+          {
+            "ref": "absence_by_team_on",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Absence by team report"
+            }
           }
         ],
         "access": "named"
@@ -6322,7 +6362,12 @@
             "id",
             "company_name",
             "help_line",
-            "default_language"
+            "default_language",
+            "time_in_lieu_on",
+            "checklists_on",
+            "company_documents_on",
+            "confidential_area_on",
+            "absence_by_team_on"
           ]
         },
         "employment": {
@@ -6534,7 +6579,12 @@
             "id",
             "company_name",
             "help_line",
-            "default_language"
+            "default_language",
+            "time_in_lieu_on",
+            "checklists_on",
+            "company_documents_on",
+            "confidential_area_on",
+            "absence_by_team_on"
           ]
         },
         "employment": {
@@ -7121,6 +7171,21 @@
             "repeat_key",
             "skip_reason"
           ]
+        },
+        "settings": {
+          "writable": [
+            "company_name",
+            "reply_to",
+            "help_line",
+            "default_language",
+            "away_scope",
+            "joining_template_id",
+            "go_live",
+            "time_in_lieu_on",
+            "checklists_on",
+            "company_documents_on",
+            "absence_by_team_on"
+          ]
         }
       },
       "tables": [
@@ -7142,8 +7207,28 @@
         "table:@confidential_documents:read",
         "table:@confidential_documents:read_pii",
         "table:@confidential_documents:create",
-        "table:@confidential_documents:update"
-      ]
+        "table:@confidential_documents:update",
+        "table:@settings:read",
+        "table:@settings:update"
+      ],
+      "limits": {
+        "settings": {
+          "readable": [
+            "id",
+            "company_name",
+            "help_line",
+            "default_language",
+            "time_in_lieu_on",
+            "checklists_on",
+            "company_documents_on",
+            "confidential_area_on",
+            "absence_by_team_on"
+          ],
+          "writable": [
+            "confidential_area_on"
+          ]
+        }
+      }
     }
   ],
   "staffAccounts": {

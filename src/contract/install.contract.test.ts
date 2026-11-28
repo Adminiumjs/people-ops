@@ -8,6 +8,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { SWITCHES } from "../manifest/roles.ts";
 import { TABLES } from "../manifest/tables/index.ts";
 import { ENGINES, missing, ok, packedAddOnVersion, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
 import { PORT_BASE, PREFIX, standUp, type Stand } from "./stand.ts";
@@ -43,6 +44,17 @@ describe.skipIf(why !== null)(`a new company${why === null ? "" : ` — skipped:
         for (const table of TABLES) expect((await stand.rows(table.ref)).length, table.ref).toBe(table.ref === "settings" ? 1 : 0);
         expect((await stand.rows("settings"))[0]?.["away_scope"]).toBe("team");
       }, 120_000);
+
+      it("switches every area on but the Absence by team report (S45)", async () => {
+        const row = (await stand.rows("settings"))[0]!;
+        expect(SWITCHES.map((ref) => [ref, [true, 1, "1", "t"].includes(row[ref] as never)])).toEqual([
+          ["time_in_lieu_on", true],
+          ["checklists_on", true],
+          ["company_documents_on", true],
+          ["confidential_area_on", true],
+          ["absence_by_team_on", false],
+        ]);
+      }, 60_000);
 
       it(`installs Holiday Calendars ${REHEARSED}beside People, attached to it, its public holidays seeded`, async () => {
         const { addOns } = ok(await stand.staff.get<{ addOns: { key: string; version: string; connectionId: string | null; attachments: { attachedTo: string; enabled: boolean }[] }[] }>("/api/v1/add-ons"));
