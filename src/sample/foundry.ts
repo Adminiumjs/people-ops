@@ -85,7 +85,14 @@ export function storedStatus(r: Doc): string {
 
 const PRESETS: Record<string, string> = { england: "england-wales", germany: "germany" };
 const LANGUAGE: Record<string, string> = { england: "en-US", germany: "de-DE" };
-const TO_STATE: Record<string, string> = { asked: "pending", approved: "approved", declined: "declined", cancelled: "cancelled", withdrawn: "withdrawn", reported: "reported", recorded: "recorded" };
+/**
+ * Each request event's state after it, as the engine writes `to_state` (the row's status once the verb has run). A change
+ * or a give-up asked leaves the request approved until it is decided (S23); only a give-up approved cancels it.
+ */
+export const TO_STATE: Readonly<Record<string, string>> = {
+  asked: "pending", approved: "approved", declined: "declined", cancelled: "cancelled", withdrawn: "withdrawn", reported: "reported", recorded: "recorded",
+  "change-asked": "approved", "cancel-asked": "approved", "cancel-approved": "cancelled", "cancel-declined": "approved",
+};
 
 function eventData(e: Doc): Row | null {
   const { at: _at, kind: _kind, by: _by, askedBy, ...rest } = e;

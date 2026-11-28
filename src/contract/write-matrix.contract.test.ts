@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { KEPT_REFS } from "../manifest/roles.ts";
+import { TO_STATE } from "../sample/foundry.ts";
 import { makeCompany, type Company } from "./company.ts";
 import { door, retryKey, seenOf, type Card } from "./door.ts";
 import { ENGINES, missing, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
@@ -312,6 +313,29 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect((await leave.move(co.alice.caller, first["id"], "withdraw", { reason: "Changed my mind" })).status).toBe(403);
         expect(FORBIDDEN).toContain((await leave.move(co.bob.caller, first["id"], "withdraw", { reason: "No" }, co.alice.caller)).status);
         expect(ok(await leave.move(co.mia.caller, first["id"], "withdraw", { reason: "The office is closed that week" })).data.status).toBe("withdrawn");
+      }, 180_000);
+
+      it("lets a person ask to give up approved leave, and the manager decide it: the request's events are the sample's (S23)", async () => {
+        const leave = door(stand);
+        const theirs = await leave.ask(co.alice.caller, co.alice.employeeId, annual["id"], "2027-01-18", "2027-01-19");
+        ok(await leave.decide(co.mia.caller, theirs["id"], "approved"));
+        expect((await leave.cardOk(co.alice.caller, theirs["id"])).may).toContain("ask-cancel");
+        const giveUp = () => leave.move(co.alice.caller, theirs["id"], "change/ask", { cancel: true, reason: "Plans fell through" });
+        expect(FORBIDDEN, "a manager asks no give-up").toContain((await leave.move(co.mia.caller, theirs["id"], "change/ask", { cancel: true }, co.alice.caller)).status);
+        // Asked, and declined: the leave stands.
+        ok(await giveUp());
+        expect((await leave.cardOk(co.mia.caller, theirs["id"])).may).toEqual(["approve-change", "decline-change", "withdraw"]);
+        expect(ok(await leave.move(co.mia.caller, theirs["id"], "change/decide", { to: "declined", note: "We need you that week" })).data.status).toBe("approved");
+        // Asked again, and approved: it is cancelled and its days go back.
+        ok(await giveUp());
+        expect(ok(await leave.move(co.mia.caller, theirs["id"], "change/decide", { to: "approved" })).data.status).toBe("cancelled");
+        const live = (await stand.rows("leave_days")).filter((d) => String(d["request_id"]) === String(theirs["id"]) && [1, true, "1"].includes(d["live"] as never));
+        expect(live).toEqual([]);
+        const events = (await stand.rows("request_events")).filter((e) => String(e["request_id"]) === String(theirs["id"]));
+        const kinds = events.map((e) => String(e["kind"]));
+        expect(kinds.filter((k) => k.startsWith("cancel-"))).toEqual(["cancel-asked", "cancel-declined", "cancel-asked", "cancel-approved"]);
+        // Each event leaves the request in the state the sample gives that kind.
+        for (const e of events.filter((one) => String(one["kind"]) in TO_STATE)) expect(e["to_state"], String(e["kind"])).toBe(TO_STATE[String(e["kind"])]);
       }, 180_000);
 
       it("lets a cover decide, change and withdraw while the manager is away, and the next person up once the cover ends", async () => {
