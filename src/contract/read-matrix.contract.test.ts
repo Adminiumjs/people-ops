@@ -174,6 +174,45 @@ describe.skipIf(why !== null)(`who reads what${why === null ? "" : ` — skipped
         }
       }, 180_000);
 
+      it("gives HR alone Holiday Calendars' public holidays, to read and never to write, and fills a new place's year from them (T10)", async () => {
+        const holidays = `/api/v1/data/${stand.connectionId}/holiday_calendars_holidays`;
+        const read = async (who: Caller) => {
+          const reply = await who.get<{ data: Row[] }>(`${holidays}?limit=200`);
+          return { status: reply.status, rows: reply.status === 200 ? reply.body.data : [] };
+        };
+        const seeded = (await read(stand.staff)).rows;
+        expect(seeded.length).toBeGreaterThan(0);
+        // Everyone who holds HR: Hana, Hazel (also Confidential) and Rex (also Record keeper).
+        for (const key of ["hana", "hazel", "rex"]) {
+          const got = await read(co.people[key]!.caller);
+          expect(got.status, key).toBe(200);
+          expect(got.rows.map((h) => String(h["id"])).sort(), key).toEqual(seeded.map((h) => String(h["id"])).sort());
+          const one = got.rows[0]!;
+          expect((await co.people[key]!.caller.get(`${holidays}/${String(one["id"])}`)).status, `${key} row`).toBe(200);
+        }
+        // Nobody else: not a manager, an employee, a starter or the Confidential role alone.
+        for (const key of ["alice", "bob", "mia", "carl", "sue", "cora"]) expect(REFUSED, key).toContain((await read(co.people[key]!.caller)).status);
+        // HR reads them and never writes them.
+        const christmas = seeded.find((h) => h["country"] === "GB" && h["region"] === "england-and-wales" && String(h["day"]).startsWith("2026-12-25"))!;
+        expect(REFUSED.concat(400, 405, 422), "create").toContain((await co.hana.caller.post(holidays, { values: { country: "GB", day: "2027-12-31", name: "Hogmanay" } })).status);
+        expect(REFUSED.concat(400, 405, 422), "update").toContain((await co.hana.caller.patch(`${holidays}/${String(christmas["id"])}`, { values: { name: "Xmas" } })).status);
+        expect(REFUSED.concat(405), "delete").toContain((await co.hana.caller.send("DELETE", `${holidays}/${String(christmas["id"])}`)).status);
+        expect((await read(stand.staff)).rows.find((h) => String(h["id"]) === String(christmas["id"]))?.["name"]).toBe("Christmas Day");
+        // Places and days: a new place in England, its 2027 filled from the calendar, each day naming its holiday.
+        const leeds = ok(await co.hana.caller.post<{ data: Row }>(stand.data("locations"), { values: { name: `Leeds ${engine}`, country: "GB", region: "england-and-wales", time_zone: "Europe/London" } }), 201).data;
+        const year = seeded.filter((h) => h["country"] === "GB" && h["region"] === "england-and-wales" && String(h["day"]).startsWith("2027-"));
+        expect(year).toHaveLength(8);
+        for (const h of year) {
+          const values = { location_id: leeds["id"], day: String(h["day"]).slice(0, 10), name: h["name"], kind: "holiday", source: "holiday-calendars", holiday_id: h["id"] };
+          ok(await co.hana.caller.post(stand.data("days"), { values }), 201);
+        }
+        const filled = (await list(co.hana.caller, "days")).rows.filter((d) => String(d["location_id"]) === String(leeds["id"]));
+        expect(filled.map((d) => [String(d["day"]).slice(0, 10), String(d["holiday_id"])]).sort()).toEqual(year.map((h) => [String(h["day"]).slice(0, 10), String(h["id"])]).sort());
+        // A day HR types links to no holiday.
+        const typed = ok(await co.hana.caller.post<{ data: Row }>(stand.data("days"), { values: { location_id: leeds["id"], day: "2027-07-30", name: "Summer shutdown", kind: "company" } }), 201).data;
+        expect(typed["holiday_id"]).toBeNull();
+      }, 180_000);
+
       it("shows a starter their own record and nothing about a colleague", async () => {
         const { rows } = await list(co.sue.caller, "employees");
         expect(rows.map((r) => String(r["id"]))).toEqual([co.sue.employeeId]);

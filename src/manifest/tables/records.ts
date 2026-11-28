@@ -228,6 +228,8 @@ export const RECORD_TABLES: Table[] = [
       choice("away_scope", "Who sees that a colleague is away", { team: "Same team or location", everyone: "Everyone" }, { default: "team" }),
       // The list a joiner's checklist is made from (S25, S28): the rule `joining-checklist` reads it.
       fk("joining_template_id", "checklist_templates", "Joining checklist template", opt),
+      // The day the company starts keeping its leave here, asked in Get started; the opening run starts from it.
+      date("go_live", "Go-live day", opt),
     ],
   },
 ];

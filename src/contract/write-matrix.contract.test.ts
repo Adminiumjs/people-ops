@@ -105,6 +105,31 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         expect((await stand.rows("settings"))[0]!["reply_to"]).toBe(`hr.${engine}@foundry-staff.dev`);
       }, 60_000);
 
+      it("keeps the go-live day HR sets in Get started, to HR alone (lane F's Found 27)", async () => {
+        const settings = (await stand.rows("settings"))[0]!;
+        const setting = `${stand.data("settings")}/${String(settings["id"])}`;
+        expect(settings["go_live"] ?? null).toBeNull();
+        expect(String(ok(await co.hana.caller.patch<{ data: Row }>(setting, { values: { go_live: "2026-12-01" } })).data["go_live"]).slice(0, 10)).toBe("2026-12-01");
+        // Read back in a later session, as Get started and Import read it.
+        expect(String(ok(await co.hana.caller.get<{ data: Row }>(setting)).data["go_live"]).slice(0, 10)).toBe("2026-12-01");
+        for (const who of [co.mia, co.alice, co.cora]) expect(REFUSED, who.employeeId).toContain((await who.caller.patch(setting, { values: { go_live: "2027-01-04" } })).status);
+        // An employee reads the company's name and help line, never the go-live day.
+        const seen = await co.alice.caller.get<{ data: Row }>(setting);
+        if (seen.status === 200) expect(Object.keys(seen.body.data)).not.toContain("go_live");
+        expect(String((await stand.rows("settings"))[0]!["go_live"]).slice(0, 10)).toBe("2026-12-01");
+        ok(await co.hana.caller.patch(setting, { values: { go_live: null } }));
+        expect((await stand.rows("settings"))[0]!["go_live"] ?? null).toBeNull();
+      }, 60_000);
+
+      // FOUND (for lane A): on SQLite a date column takes any text. Postgres and MySQL refuse it; S27 (c) closed only
+      // the empty one. Turns plain when the write path checks a date as a date on every engine.
+      (engine === "sqlite" ? it.fails : it)("refuses a go-live day that is not a date", async () => {
+        const settings = (await stand.rows("settings"))[0]!;
+        const setting = `${stand.data("settings")}/${String(settings["id"])}`;
+        expect([400, 422]).toContain((await co.hana.caller.patch(setting, { values: { go_live: "the first of December" } })).status);
+        expect((await stand.rows("settings"))[0]!["go_live"] ?? null).toBe(settings["go_live"] ?? null);
+      }, 60_000);
+
       it("refuses a blank name, title or note on every write (S30)", async () => {
         const refused = async (reply: Promise<{ status: number; body: unknown }>, field: string) => {
           const r = await reply;

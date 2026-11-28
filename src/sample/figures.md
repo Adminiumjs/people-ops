@@ -94,7 +94,7 @@ Workshop limit: 2 away, 2 places left. Requests close on Fri 20 Nov 2026. Only a
 ## Story 5: Maya's three days
 
 - Maya has **3 days of 2026 left**. They are extra-tier days: statutory days are used first.
-- The notice is **due**: NOT-0046, send by **Thu 31 Dec 2026** so it is in good time (90 days) for **Wed 31 Mar 2027**. If carried, the 3 days run to Wed 31 Mar 2027.
+- The notice is **due**: NOT-0046. The last day it could go in good time (90 days) for **Thu 31 Dec 2026** was **Fri 2 Oct 2026**, so her days cannot lapse at the year end; after it they are held, and lapse only 90 days after a fresh notice.
 - Why it is due: Three days came back when Jonas agreed to Maya's cancelling LR-1306 on Mon 9 Nov, after the 1 Sep notice round.
 - Today Maya sits in the year close under "Cannot lapse: no notice". Yielded by `balance`, `lotsFor`, `yearClose`, `NOTICES`.
 
@@ -153,14 +153,14 @@ DOC-059, Hamid Sadeghi, expires **Fri 22 Jan 2027**. Seen only by the Confidenti
 
 | Group | People | Days | Who |
 |---|---|---|---|
-| Carries over | 32 | 99.05 | Arthur Boone, Jonas Wilde, Henrik Voss, Priya Nair, Sam Whitfield, Dana Okafor, Leo Marchetti, Sana Qureshi, Wren Kowalski, Elif Demir, Kofi Mensah, Rosa Delgado, Anya Sokolova, Omar Haddad, Tom Alvarez, Nadia Petrova, Yuki Tanaka, Owen Gallagher, Noa Lindqvist, Mateusz Wrona, Thandi Mokoena, Declan Furey, Aisling Moran, Hamid Sadeghi, Lotte Behrens, Sibel Aydin, Chloe Ashworth, Meera Kurup, Joanna Thackray, Adaeze Nwosu, Imran Baig, Mihai Cernat |
-| Would lapse, notice proven | 8 | 16.2 | Jules Perrin, Marcus Reed, Bea Fontaine, Grace Liu, Greta Köhler, Tobias Harms, Luca Ferrante, Ines Falk |
+| Carries over | 30 | 89.38 | Arthur Boone, Jonas Wilde, Henrik Voss, Priya Nair, Sam Whitfield, Dana Okafor, Leo Marchetti, Sana Qureshi, Wren Kowalski, Elif Demir, Kofi Mensah, Rosa Delgado, Anya Sokolova, Omar Haddad, Tom Alvarez, Nadia Petrova, Yuki Tanaka, Owen Gallagher, Noa Lindqvist, Mateusz Wrona, Thandi Mokoena, Declan Furey, Aisling Moran, Hamid Sadeghi, Chloe Ashworth, Meera Kurup, Joanna Thackray, Adaeze Nwosu, Imran Baig, Mihai Cernat |
+| Would lapse, notice proven | 10 | 25.87 | Jules Perrin, Marcus Reed, Bea Fontaine, Grace Liu, Greta Köhler, Lotte Behrens, Tobias Harms, Sibel Aydin, Luca Ferrante, Ines Falk |
 | Cannot lapse: no notice | 2 | 7 | Maya Torres, Gethin Bevan |
 | Cannot lapse: away | 3 | 9 | Iris Chen, Felix Braun, Hana Kolarova |
 
-45 people hold 156.25 days: 124.05 days carry, 32.2 days above what carries. 2 have nothing left. 1 leaves before the close and is handled by the leaving run.
+45 people hold 156.25 days: 114.38 days carry, 41.87 days above what carries. 2 have nothing left. 1 leaves before the close and is handled by the leaving run.
 
-Notices log for 2026: 30 seen, 13 sent and past the 14-day grace, 1 failed (Gethin Bevan, bounced), 1 due (Maya).
+Notices log for 2026: 34 seen, 9 sent and never seen, 1 failed (Gethin Bevan, bounced), 1 due (Maya).
 
 ## Every person's 2026 balance
 
@@ -231,10 +231,10 @@ Remote staff use England's days. Hamburg's Reformationstag (31 October) is typed
 3. **§4.2 routes sickness past a cover "to the manager's manager or HR", but §7, Q8 and D12 give a manager's manager no read of it.** With Elif away, Elif's manager is also the cover. Failing safe, the sample tells HR and Henrik sees only "Away".
 4. **D5 "an end date is never empty" against "no end date yet".** Felix's row ends today, carries `open: true`, and is extended a day at a time (F6). Screens say "no end date yet".
 5. **`awayFor` carries no return date for anyone.** Giving one only on annual leave would mark every row without one as sick or parental, which is the leak D5 exists to stop. If the design wants "back Monday", it must be offered for all or none.
-6. **A notice for 31 December is already too late at the clock** (90 days before is 2 October). So Maya's days cannot lapse on 31 December 2026. A notice sent by Thu 31 Dec 2026 is exactly in time for 31 March 2027.
+6. **A notice for 31 December is already too late at the clock** (90 days before is 2 October). So Maya's days cannot lapse on 31 December 2026. The Germany preset carries nothing to 31 March by itself, so after the close her days are held and lapse only 90 days after a fresh notice (S42).
 7. **Maya's 3 days are extra-tier,** because statutory days are used first. The plan does not say whether contractual extra days may lapse without notice, so the sample applies the D10 gate to both tiers.
 8. **Hamburg's Reformation Day changes no count in 2026 or 2027**: it falls on a Saturday, then a Sunday. It is typed in as asked, but no screen can show its effect until 2028.
-9. **The late joiner's carry** (Sibel, to 31 December 2027) follows the critic's reading of §7(3) BUrlG, which F7 itself marks "check this". Sibel is shown as carrying, the safe side.
+9. **The late joiner's carry** (Sibel, to 31 December 2027) follows the critic's reading of §7(3) BUrlG, which F7 itself marks "check this". The close preview shows Sibel (and Lotte, whose reason is urgent) lapsing until HR records the reason in the close run, which then carries them (S42).
 10. **Requests for Christmas close on Fri 20 Nov** in the sample. U8's example date of 1 November would be before several of the ten asked. Until then the 2-working-day wait does not move them up the chain.
 11. **§6 lists balances as own, manager and HR, but Q8 gives a manager "direct reports, plus those they cover for".** A cover cannot decide without the balance, so the sample lets a cover read balances and requests, and never a discreet type.
 12. **"Team and location" (Q16) is read as either**: a colleague sees people in their department or at their location. Reading it as both would hide Felix (remote) from Maya.

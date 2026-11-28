@@ -5,6 +5,7 @@
  */
 import { LEAVE_MIN } from "../leave-core/leave-shape.ts";
 import { SAMPLE_PEOPLE } from "../sample/foundry.ts";
+import { ADD_ONS } from "./add-ons.ts";
 import { AUTOMATIONS } from "./automations.ts";
 import { emailTemplates } from "./emails.ts";
 import { OUTBOX } from "./outbox.ts";
@@ -48,6 +49,7 @@ export function buildManifest(): Record<string, unknown> {
       engines: ["sqlite", "postgres", "mysql"],
     },
     capabilities: ["email-delivery", "file-storage"],
+    addOns: ADD_ONS,
     frontends: [{ side: "staff", kind: "spa", entry: "index.html", placement: "internal", routes: STAFF_ROUTES }],
     navGroups: NAV_GROUPS,
     requiredSchema: { prefixed: true, tables: TABLES },

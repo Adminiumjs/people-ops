@@ -102,6 +102,24 @@ describe.skipIf(why !== null)(`Foundry's sample on a built Adminium${why === nul
         expect((await stand.rows("expiry_notices")).filter((x) => x["sent_at"] === null).map((x) => x["outbox_id"])).toEqual([null]);
       }, 120_000);
 
+      it("reads Callum as leaving on his last day, and holds him out of the year close, which the engine counts as figures.md does (S41, S42)", async () => {
+        const callum = people.find((p) => p["name"] === "Callum Priestley")!;
+        expect(String(callum["left_on"]).slice(0, 10)).toBe("2026-11-27");
+        expect(people.filter((p) => p["left_on"] !== null && p["left_on"] !== undefined)).toHaveLength(1);
+        const figure = async (leave: Record<string, unknown>, shape: string) =>
+          ok(await stand.staff.post<{ result: Record<string, unknown> }>("/api/v1/widget-data/query", { descriptor: { kind: "leave-figures", connectionId: stand.connectionId, source: { name: "hr_leave_requests", type: "table" }, shape, leave } })).result;
+        const tiles = (await figure({ figure: "tiles" }, "record"))["row"] as Record<string, number>;
+        expect([tiles["leaving"], tiles["active"]]).toEqual([1, 46]);
+        const closing = await figure({ figure: "closing" }, "categorical");
+        const groups = Object.fromEntries((closing["items"] as { key: string; value: number }[]).map((i) => [i.key, i.value]));
+        // figures.md's year close (S42): Lotte and Sibel lapse until HR records their reasons in the close run.
+        expect([closing["total"], groups["carries"], groups["wouldLapse"], groups["noNotice"], groups["away"]]).toEqual([45, 30, 10, 2, 3]);
+        const needs = (await figure({ figure: "needs-you" }, "record-list"))["rows"] as Record<string, unknown>[];
+        expect(needs.find((r) => r["kind"] === "last-day")).toMatchObject({ name: "Callum", day: "2026-11-27" });
+        // Maya's, due by 31 Dec less 90 days. Gethin's bounce reads as one from lane A's C46 (not on this stand).
+        expect(needs.find((r) => r["kind"] === "notices")).toMatchObject({ due: 1, due_by: "2026-10-02" });
+      }, 120_000);
+
       it("shows a task only once its day has come and, on a leaving list, once it is announced", async () => {
         const tasks = await stand.rows("checklist_tasks");
         expect(tasks.length).toBe(expected.get("checklist_tasks"));

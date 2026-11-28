@@ -15,6 +15,7 @@
  * Nobody holds a generic update on `leave_requests` or a write on a kept table.
  * A cover holds no reach on any leave table.
  */
+import { HOLIDAY_READS } from "./add-ons.ts";
 import { LEAVE_KEPT_KEYS } from "../leave-core/leave-shape.ts";
 import { pages } from "./pages.ts";
 import { TABLES } from "./tables/index.ts";
@@ -187,6 +188,8 @@ export const ROLES = [
       request_notes: { readable: NOTE_READS, creatable: ["request_id", "body"] },
       asks: { writable: ["answer", "state"] },
     },
+    // Holiday Calendars' public holidays, while it is connected: Places and days fills a place's year from them.
+    tables: HOLIDAY_READS,
   },
   {
     key: "confidential",
