@@ -18,6 +18,8 @@ import { Home, JoinerHome } from "./Home.tsx";
 import { AddPerson } from "./hr/AddPerson.tsx";
 import { Checklists, ChecklistsSub, Running } from "./hr/Checklists.tsx";
 import { PeopleScreen, PeopleSub } from "./hr/People.tsx";
+import { Patterns, PatternsSub } from "./hr/Patterns.tsx";
+import { Recount, RecountSub } from "./hr/Recount.tsx";
 import { Rules, RulesSub } from "./hr/Rules.tsx";
 import { Settings } from "./hr/Settings.tsx";
 import { CloseSub, CloseYear, NoticesLog, NoticesSub } from "./hr/Close.tsx";
@@ -96,6 +98,8 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   docs: soon(),
   addperson: { render: () => <AddPerson />, sub: ({ t }) => t("add.sub"), back: "people" },
   rules: { render: () => <Rules />, sub: () => <RulesSub /> },
+  patterns: { render: () => <Patterns />, sub: () => <PatternsSub /> },
+  recount: { render: () => <Recount />, sub: () => <RecountSub />, back: "patterns" },
   close: { render: () => <CloseYear />, sub: () => <CloseSub /> },
   notices: { render: () => <NoticesLog />, sub: () => <NoticesSub />, back: "close" },
   settings: { render: () => <Settings />, sub: ({ me, t }) => me.company ?? t("shell.product") },

@@ -15,9 +15,11 @@ export interface HrState {
   groups: number | null;
   /** The year Close the year and its notices log are about; null until HR picks one. */
   closeYear: number | null;
+  /** What Recount opens with when another screen sends HR there (a pattern just changed). */
+  recountAsk: { kind: "recount" | "terms"; reason: string } | null;
 }
 
-export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null }));
+export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null, recountAsk: null }));
 
 /** A slip for a person replaces any earlier one of theirs: only the newest code works. */
 export function keepSlip(slip: SlipCard): void {
