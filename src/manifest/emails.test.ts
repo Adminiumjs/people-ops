@@ -9,9 +9,13 @@ import { describe, expect, it } from "vitest";
 import { EMAIL_EN, emailTemplates, emailWords, layoutOf, MINE_LINK, NOT_ONE_REQUEST, REQUEST_LINK, TO_THE_PERSON } from "./emails.ts";
 import { LOCALES } from "./labels.ts";
 import { KINDS, templateKey } from "./outbox.ts";
+import { RECORD_ADDRESSES, RULE_MAILS } from "./rule-mails.ts";
 
 type Template = { key: string; vars: string[]; name: Record<string, string>; locales: Record<string, { subject: string; preheader: string; blocks: { block: string; id: string; data: Record<string, unknown> }[]; footer: string }> };
-const templates = emailTemplates() as Template[];
+const all = emailTemplates() as Template[];
+/** The leave notices' templates, one per outbox kind; the rules' mails are held below. */
+const templates = all.filter((t) => t.key.startsWith("hr-leave-"));
+const ruleTemplates = all.filter((t) => (RULE_MAILS as readonly string[]).includes(t.key));
 const text = (value: unknown) => JSON.stringify(value);
 
 /** Words for sickness in the eight languages: never in a mail, its subject or its preview. */
@@ -78,5 +82,37 @@ describe("the e-mails", () => {
       };
       walk(words, "");
     }
+  });
+});
+
+describe("the rules' mails (M14, M15)", () => {
+  it("is one template per rule mail, the same blocks in all eight languages, every mark expanded", () => {
+    expect(all.map((t) => t.key)).toEqual([...KINDS.map(templateKey), ...RULE_MAILS]);
+    for (const t of ruleTemplates) {
+      expect(Object.keys(t.locales).sort()).toEqual([...LOCALES].sort());
+      const shape = (tag: string) => t.locales[tag]!.blocks.map((b) => `${b.block}:${b.id}`);
+      for (const tag of LOCALES) {
+        expect(shape(tag), `${t.key} ${tag}`).toEqual(shape("en-US"));
+        expect(text(t.locales[tag]), `${t.key} ${tag}`).not.toMatch(/\{[A-Z]+\}/);
+        expect(t.name[tag]?.trim() ?? "", `${t.key} ${tag}`).not.toBe("");
+        expect(text(t.locales[tag]), `${t.key} ${tag}`).not.toMatch(SICK);
+      }
+    }
+  });
+
+  it("reads only the row's own columns, a policy's title by its link, and the row's address", () => {
+    const allowed = /^(record\.[a-z_]+|record\.person_user_id\.name|policy|recordUrl|appName)$/;
+    for (const t of ruleTemplates) {
+      for (const name of t.vars) expect(name, t.key).toMatch(allowed);
+      expect(t.vars.join(" "), t.key).not.toMatch(/leave|units|balance|reason|note|employee/);
+    }
+  });
+
+  it("opens the row on the desk, and leaves the button out for somebody it has no address for", () => {
+    for (const t of ruleTemplates) {
+      const buttons = t.locales["en-US"]!.blocks.filter((b) => b.block === "email.button") as unknown as { data: { url: string }; showWhen: unknown }[];
+      expect(buttons.map((b) => [b.data.url, b.showWhen]), t.key).toEqual([["{{recordUrl}}", { var: "recordUrl" }]]);
+    }
+    expect(Object.keys(RECORD_ADDRESSES).sort()).toEqual(["checklist_tasks", "checklists", "handbook_versions"]);
   });
 });

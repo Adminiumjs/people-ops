@@ -80,7 +80,11 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
           },
           `a mail to ${who.email}: ${subject}`,
           120_000,
-        );
+        ).catch(async (error: unknown) => {
+          // Say what did reach them: a mail in another language or with a blank is found at once.
+          const theirs = (await inbox()).filter((m) => m.to.some((t) => t.toLowerCase().includes(who.email))).map((m) => m.subject);
+          throw new Error(`${error instanceof Error ? error.message : String(error)}; they got: ${JSON.stringify(theirs)}`);
+        });
       /** What every mail keeps: nothing unfilled, no sickness word, no type. */
       const clean = (mail: Mail) => {
         for (const part of [mail.subject, mail.text, mail.html]) {
@@ -95,8 +99,25 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
         if (id === null) throw new Error(`no request link in: ${mail.text.slice(0, 600)}`);
         return id;
       };
+      /** The row a rule's mail opens: its address on the desk (`documents/<id>`, `first-weeks/<id>`). */
+      const rowLinked = (mail: Mail, section: string): string => {
+        // The staff side's own mount, or the dashboard's frame round it (`/a/hr/…`) for a side shown inside the dashboard.
+        const found = new RegExp(`https?://[^\\s"<>]*/(?:apps/hr/staff|a/hr)/${section}/([A-Za-z0-9_-]+)`).exec(mail.text)?.[1];
+        if (found === undefined) throw new Error(`no ${section} link in: ${mail.text.slice(0, 600)}`);
+        return found;
+      };
+      /** A write as the person, over their own session, through the data door every screen uses. */
+      const write = async (who: Seat, method: "POST" | "PATCH", ref: string, values: Row, id?: unknown): Promise<Row> => {
+        const path = id === undefined ? stand.data(ref) : `${stand.data(ref)}/${encodeURIComponent(String(id))}`;
+        const reply = await who.person.caller.send<{ data: Row }>(method, path, { values });
+        if (![200, 201].includes(reply.status)) throw new Error(`${method} ${ref} as ${who.email}: ${String(reply.status)} ${JSON.stringify(reply.body).slice(0, 600)}`);
+        return reply.body.data;
+      };
       const seat = async (person: Person, email: string, language: string): Promise<Seat> => {
         await stand.patch("employees", person.employeeId, { work_email: email, language });
+        // A rule's mail goes to the address the person signs in with: an account made with a printed slip has none until it is given one.
+        const account = await stand.staff.patch(`/api/v1/users/${person.userId}`, { email });
+        if (account.status !== 200) throw new Error(`account e-mail: ${String(account.status)} ${JSON.stringify(account.body).slice(0, 300)}`);
         const { desk } = await deskOf(person.caller);
         return { person, desk, me: await meOf(desk), email };
       };
@@ -127,6 +148,9 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
         alice = await seat(co.alice, `alice@${domain}`, "en-US");
         bob = await seat(co.bob, `bob@${domain}`, "de-DE");
         hana = await seat(co.hana, `hana@${domain}`, "en-US");
+        // Bob reads in German: a leave mail by his row's language, a rule's mail by the one his account says, set by him.
+        const prefs = await bob.person.caller.patch("/api/v1/me/prefs", { locale: "de_DE" });
+        if (prefs.status !== 200) throw new Error(`Bob's language: ${String(prefs.status)}`);
         annual = (await stand.rows("leave_types")).find((t) => t["code"] === "annual")!;
         await stand.server.setClock(at(day, "10:30"));
       }, 900_000);
@@ -239,6 +263,63 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
         expect(await opensAs(bob, id)).toBe("own");
         expect(seenOf(await own(bob, id)).status).toBe("withdrawn");
       }, 300_000);
+
+      it("a policy published asks each person its receipts list to read it, in their own language (M14)", async () => {
+        const policy = (await stand.rows("handbook")).find((h) => h["slug"] === "time-off")!;
+        const version = await write(hana, "POST", "handbook_versions", { handbook_id: policy["id"], version: 4, summary: "Who decides while a manager is away" });
+        // Publishing writes who is asked to read it in the same save (AP-20): a receipt can't name somebody who can't open the draft.
+        const receipts = [alice, bob].map((who) => ({ values: { employee_id: who.me.employee.id } }));
+        // As the operator: HR who is also an employee is refused a receipt that names somebody else (Found 38).
+        const published = await stand.staff.patch<{ data: Row }>(`${stand.data("handbook_versions")}/${encodeURIComponent(String(version["id"]))}`, { values: { state: "published" }, children: { read_receipts: receipts } });
+        if (published.status !== 200) throw new Error(`publish: ${String(published.status)} ${JSON.stringify(published.body).slice(0, 600)}`);
+
+        const mail = await mailTo(alice, "Please read: Time off policy, version 4");
+        clean(mail);
+        expect(mail.text).toContain("Who decides while a manager is away");
+        expect(mail.text).toContain("choose “I've read this” at the end of the page");
+        expect(rowLinked(mail, "documents")).toBe(String(version["id"]));
+        // The link opens a row Alice reads: the published version.
+        expect(await alice.desk.row("handbook_versions", version["id"] as string)).not.toBeNull();
+        const german = await mailTo(bob, "Bitte lesen: Time off policy, Version 4");
+        clean(german);
+        expect(german.text).toContain("Wenn du sie gelesen hast");
+        // Mia has no receipt for it: nobody asked her, so nothing reaches her.
+        expect((await inbox()).filter((m) => m.to.some((t) => t.toLowerCase().includes(mia.email)) && m.subject.includes("version 4"))).toEqual([]);
+      }, 300_000);
+
+      it("a first day welcomes the person, and a task shown is told to whoever does it, once (M15)", async () => {
+        const list = await write(hana, "POST", "checklists", { employee_id: alice.me.employee.id, kind: "joining", anchor_date: "2026-11-20" });
+        const shown = await write(hana, "POST", "checklist_tasks", { checklist_id: list["id"], group_name: "Day 1", title: "Laptop, desk and building access", position: 0, assignee_id: bob.me.employee.id, offset_days: 0, visible_offset_days: 0 });
+        const later = await write(hana, "POST", "checklist_tasks", { checklist_id: list["id"], group_name: "Week 1", title: "Own the Tuesday dispatch run", position: 1, assignee_id: alice.me.employee.id, offset_days: 4, visible_offset_days: 3 });
+
+        // A daily rule runs once for each morning, in the install's zone (the server's own: Berlin on a Mac, UTC on the
+        // PC), so the clock is moved in steps that hold in either. First the 19th's run, which finds nothing yet: a whole
+        // minute of the scheduler's ticks at midday.
+        await stand.server.setClock(at("2026-11-19", "12:00"));
+        await new Promise((done) => setTimeout(done, 80_000));
+        // The 20th before anybody's 7:00: the task is shown at midnight by its timed move.
+        await stand.server.setClock(at("2026-11-20", "00:30"));
+        day = "2026-11-20";
+        await until(async () => ((await stand.rows("checklist_tasks")).find((t) => t["id"] === shown["id"])?.["visibility"] === "visible" ? true : undefined), "the task shown on its day", 150_000);
+        // Past 7:00 in every zone: the morning's run tells.
+        await stand.server.setClock(at("2026-11-20", "07:30"));
+        const welcome = await mailTo(alice, "Welcome, Alice Real. It's your first day.");
+        clean(welcome);
+        expect(welcome.text).toContain("Today is ");
+        expect(welcome.text).not.toContain("2026-11-20");
+        expect(rowLinked(welcome, "first-weeks")).toBe(String(list["id"]));
+
+        const task = await mailTo(bob, "Eine Aufgabe für dich: Laptop, desk and building access");
+        clean(task);
+        expect(task.text).toContain("Day 1");
+        expect(rowLinked(task, "first-weeks")).toBe(String(shown["id"]));
+        expect(await bob.desk.row("checklist_tasks", shown["id"] as string)).not.toBeNull();
+        // A task not shown yet is told to nobody, and the one told is told once.
+        const all = await inbox();
+        expect(all.filter((m) => m.subject.endsWith("Own the Tuesday dispatch run"))).toEqual([]);
+        expect(all.filter((m) => m.subject.endsWith("Laptop, desk and building access"))).toHaveLength(1);
+        expect((await stand.rows("checklist_tasks")).find((t) => t["id"] === later["id"])?.["visibility"]).toBe("hidden");
+      }, 420_000);
     });
   });
 });

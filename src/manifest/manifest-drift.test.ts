@@ -12,6 +12,7 @@ import { untranslated } from "./labels.ts";
 import { PERSON_IMPORT } from "./person-import.ts";
 import { NOT_SWEPT, RECORD_CLASSES } from "./record-classes.ts";
 import { STAFF_ACCOUNTS } from "./roles.ts";
+import { RULE_MAILS } from "./rule-mails.ts";
 import { TABLES } from "./tables/index.ts";
 
 describe("manifest.json", () => {
@@ -125,8 +126,11 @@ describe("the outbox", () => {
     }
   });
 
-  it("has a template for every kind, and a kind for every template", () => {
-    expect(manifest.emailTemplates.map((t) => t.key).sort()).toEqual(Object.values(manifest.outbox.kinds).sort());
+  it("has a template for every kind and every rule's mail, and no template nothing sends", () => {
+    const rules = (manifest as unknown as { automations: { graph: { nodes: { action?: { templateKey?: string } }[] } }[] }).automations;
+    const sent = rules.flatMap((rule) => rule.graph.nodes.flatMap((n) => (n.action?.templateKey === undefined ? [] : [n.action.templateKey])));
+    expect(manifest.emailTemplates.map((t) => t.key).sort()).toEqual([...Object.values(manifest.outbox.kinds), ...sent].sort());
+    expect([...sent].sort()).toEqual([...RULE_MAILS].sort());
   });
 });
 

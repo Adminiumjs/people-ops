@@ -156,6 +156,8 @@ export const RECORD_TABLES: Table[] = [
   {
     ref: "handbook_versions",
     ...named("Policy version", "Policy versions"),
+    // Who is asked to read a version: its receipts, while unread (AP-20). M14's rule mails them.
+    belongs: [{ through: { table: "read_receipts", link: "version_id", user: "person_user_id", while: { column: "state", in: ["unread"] } } }],
     unique: [["handbook_id", "version"]],
     states: { column: "state", initial: "draft", moves: { draft: ["published"], published: [] } },
     columns: [

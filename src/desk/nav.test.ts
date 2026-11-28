@@ -1,7 +1,8 @@
 /** The menu each person gets, from the roles they hold (plan §4.1). */
 import { describe, expect, it } from "vitest";
 
-import { barFor, canOpen, DESK_NAV, firstViewFor, itemEntry, itemIdOf, itemPath, navKind, sidebarFor } from "./nav.ts";
+import { barFor, canOpen, DESK_NAV, firstViewFor, itemEntry, itemIdOf, itemPath, navKind, sectionOf, sidebarFor } from "./nav.ts";
+import { RECORD_ADDRESSES } from "../manifest/rule-mails.ts";
 
 const labels = (roles: Parameters<typeof barFor>[0]) => barFor(roles).map((v) => DESK_NAV.find((e) => e.view === v)!.id);
 
@@ -66,5 +67,19 @@ describe("the menu by role", () => {
     expect(itemIdOf("approvals/42")).toBeNull();
     expect(itemPath("42")).toBe("time-off/42");
     expect(itemEntry("42")).toEqual({ id: "item", path: "time-off/42", view: "item", side: "staff" });
+  });
+
+  it("opens the section of a row a rule's mail links to, at every address the manifest gives", () => {
+    for (const address of Object.values(RECORD_ADDRESSES)) {
+      const path = address.slice(1).replace("{id}", "17");
+      expect(sectionOf(path), address).not.toBeNull();
+      expect(DESK_NAV.some((entry) => entry.path === sectionOf(path)), address).toBe(true);
+    }
+    expect(sectionOf("documents/17")).toBe("documents");
+    expect(sectionOf("first-weeks/a1b2")).toBe("first-weeks");
+    expect(sectionOf("documents")).toBeNull();
+    expect(sectionOf("time-off/17")).toBeNull();
+    expect(sectionOf("documents/17/x")).toBeNull();
+    expect(sectionOf("documents/%2e%2e")).toBeNull();
   });
 });

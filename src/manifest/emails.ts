@@ -20,6 +20,7 @@ import { EMAIL_EN, type Words } from "./email-en.ts";
 import { EMAIL_AR, EMAIL_CS, EMAIL_DA, EMAIL_DE, EMAIL_FR, EMAIL_ZH_CN, EMAIL_ZH_TW } from "./email-words.ts";
 import { LOCALES, type Tag } from "./labels.ts";
 import { KINDS, templateKey, type Kind } from "./outbox.ts";
+import { RULE_MAILS, ruleLayout, ruleMailWords } from "./rule-mails.ts";
 
 export { EMAIL_EN, type Words };
 
@@ -131,13 +132,23 @@ const BRAND = { name: "", mark: "logo", accent: "#0e7490", fromName: "", fromEma
 export function emailTemplates(): unknown[] {
   const words = emailWords();
   const of = <T>(pick: (w: Words) => T) => Object.fromEntries(LOCALES.map((tag) => [tag, pick(words[tag])]));
-  return KINDS.map((kind) => ({
+  const notices = KINDS.map((kind) => ({
     key: templateKey(kind),
     brand: BRAND,
     name: of((w) => w.kinds[kind].name),
     vars: varsOf(layout(kind, EMAIL_EN)),
     locales: of((w) => layout(kind, w)),
   }));
+  // The rules' mails (`automations.ts`): about one row each, read as their reader reads it.
+  const rules = ruleMailWords();
+  const rulesMails = RULE_MAILS.map((mail) => ({
+    key: mail,
+    brand: BRAND,
+    name: Object.fromEntries(LOCALES.map((tag) => [tag, rules[tag].mails[mail].name])),
+    vars: varsOf(ruleLayout(mail, "en-US")),
+    locales: Object.fromEntries(LOCALES.map((tag) => [tag, ruleLayout(mail, tag)])),
+  }));
+  return [...notices, ...rulesMails];
 }
 
 /** One template's layout in one language, for tests and previews. */

@@ -5,11 +5,13 @@
  */
 import { LEAVE_MIN } from "../leave-core/leave-shape.ts";
 import { SAMPLE_PEOPLE } from "../sample/foundry.ts";
+import { AUTOMATIONS } from "./automations.ts";
 import { emailTemplates } from "./emails.ts";
 import { OUTBOX } from "./outbox.ts";
 import { NAV_GROUPS, pages } from "./pages.ts";
 import { PERSON_IMPORT } from "./person-import.ts";
 import { RECORD_CLASSES } from "./record-classes.ts";
+import { RECORD_ADDRESSES } from "./rule-mails.ts";
 import { ROLES, STAFF_ACCOUNTS } from "./roles.ts";
 import { TABLES } from "./tables/index.ts";
 
@@ -47,7 +49,7 @@ export function buildManifest(): Record<string, unknown> {
       engines: ["sqlite", "postgres", "mysql"],
     },
     capabilities: ["email-delivery", "file-storage"],
-    frontends: [{ side: "staff", kind: "spa", entry: "index.html", placement: "internal", routes: STAFF_ROUTES }],
+    frontends: [{ side: "staff", kind: "spa", entry: "index.html", placement: "internal", routes: STAFF_ROUTES, records: RECORD_ADDRESSES }],
     navGroups: NAV_GROUPS,
     requiredSchema: { prefixed: true, tables: TABLES },
     seeds: SEEDS,
@@ -58,6 +60,7 @@ export function buildManifest(): Record<string, unknown> {
     recordClasses: RECORD_CLASSES,
     outbox: OUTBOX,
     emailTemplates: emailTemplates(),
+    automations: AUTOMATIONS,
     sampleData: { file: "seeds/hr.sample.json", people: SAMPLE_PEOPLE },
   };
 }

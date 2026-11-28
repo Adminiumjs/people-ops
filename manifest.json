@@ -38,6 +38,11 @@
       "placement": "internal",
       "routes": {
         "home": "/"
+      },
+      "records": {
+        "handbook_versions": "/documents/{id}",
+        "checklists": "/first-weeks/{id}",
+        "checklist_tasks": "/first-weeks/{id}"
       }
     }
   ],
@@ -4689,6 +4694,21 @@
         "labelPlural": {
           "en-US": "Policy versions"
         },
+        "belongs": [
+          {
+            "through": {
+              "table": "read_receipts",
+              "link": "version_id",
+              "user": "person_user_id",
+              "while": {
+                "column": "state",
+                "in": [
+                  "unread"
+                ]
+              }
+            }
+          }
+        ],
         "unique": [
           [
             "handbook_id",
@@ -13556,6 +13576,1699 @@
           ],
           "footer": "{{appName}} · People Ops"
         }
+      }
+    },
+    {
+      "key": "hr-policy-to-read",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "A policy to read",
+        "de-DE": "Eine Richtlinie zum Lesen",
+        "fr-FR": "Une politique à lire",
+        "da-DK": "En politik at læse",
+        "cs-CZ": "Zásada k přečtení",
+        "ar-EG": "سياسة للقراءة",
+        "zh-CN": "待阅读的制度",
+        "zh-TW": "待閱讀的規章"
+      },
+      "vars": [
+        "appName",
+        "policy",
+        "record.published_on",
+        "record.summary",
+        "record.version"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Please read: {{policy}}, version {{record.version}}",
+          "preheader": "A company policy has a new version.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{policy}}, version {{record.version}}"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Published",
+                    "amount": "{{record.published_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "what",
+              "data": {
+                "lines": [
+                  {
+                    "label": "What changed",
+                    "amount": "{{record.summary}}"
+                  }
+                ]
+              },
+              "showWhen": {
+                "var": "record.summary"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "read",
+              "data": {
+                "paras": [
+                  "When you have read it, choose “I've read this” at the end of the page."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Read the policy",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Why you got this: everyone here is asked to read the company's policies."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "de-DE": {
+          "subject": "Bitte lesen: {{policy}}, Version {{record.version}}",
+          "preheader": "Eine Richtlinie des Unternehmens hat eine neue Version.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{policy}}, Version {{record.version}}"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Veröffentlicht",
+                    "amount": "{{record.published_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "what",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Was sich geändert hat",
+                    "amount": "{{record.summary}}"
+                  }
+                ]
+              },
+              "showWhen": {
+                "var": "record.summary"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "read",
+              "data": {
+                "paras": [
+                  "Wenn du sie gelesen hast, wähle am Ende der Seite „Gelesen“."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Richtlinie lesen",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Warum du das bekommst: Alle hier werden gebeten, die Richtlinien des Unternehmens zu lesen."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "fr-FR": {
+          "subject": "À lire : {{policy}}, version {{record.version}}",
+          "preheader": "Une politique de l'entreprise a une nouvelle version.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{policy}}, version {{record.version}}"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Publiée",
+                    "amount": "{{record.published_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "what",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Ce qui change",
+                    "amount": "{{record.summary}}"
+                  }
+                ]
+              },
+              "showWhen": {
+                "var": "record.summary"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "read",
+              "data": {
+                "paras": [
+                  "Une fois lue, choisissez « Je l'ai lue » en bas de la page."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Lire la politique",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Pourquoi vous recevez ceci : chacun ici est invité à lire les politiques de l'entreprise."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "da-DK": {
+          "subject": "Læs venligst: {{policy}}, version {{record.version}}",
+          "preheader": "En af virksomhedens politikker har en ny version.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{policy}}, version {{record.version}}"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Offentliggjort",
+                    "amount": "{{record.published_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "what",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Hvad er ændret",
+                    "amount": "{{record.summary}}"
+                  }
+                ]
+              },
+              "showWhen": {
+                "var": "record.summary"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "read",
+              "data": {
+                "paras": [
+                  "Når du har læst den, så vælg „Jeg har læst den“ nederst på siden."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Læs politikken",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Hvorfor du får dette: alle her bliver bedt om at læse virksomhedens politikker."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "cs-CZ": {
+          "subject": "Přečtěte si prosím: {{policy}}, verze {{record.version}}",
+          "preheader": "Zásada firmy má novou verzi.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{policy}}, verze {{record.version}}"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Zveřejněno",
+                    "amount": "{{record.published_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "what",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Co se změnilo",
+                    "amount": "{{record.summary}}"
+                  }
+                ]
+              },
+              "showWhen": {
+                "var": "record.summary"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "read",
+              "data": {
+                "paras": [
+                  "Až ji přečtete, zvolte na konci stránky „Přečetl/a jsem“."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Přečíst zásadu",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Proč vám to přišlo: všichni zde jsou požádáni, aby si přečetli zásady firmy."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "ar-EG": {
+          "subject": "يُرجى القراءة: {{policy}}، الإصدار {{record.version}}",
+          "preheader": "لإحدى سياسات الشركة إصدار جديد.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{policy}}، الإصدار {{record.version}}"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "تاريخ النشر",
+                    "amount": "{{record.published_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "what",
+              "data": {
+                "lines": [
+                  {
+                    "label": "ما الذي تغيّر",
+                    "amount": "{{record.summary}}"
+                  }
+                ]
+              },
+              "showWhen": {
+                "var": "record.summary"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "read",
+              "data": {
+                "paras": [
+                  "بعد قراءتها، اختر «قرأتها» في آخر الصفحة."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "قراءة السياسة",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "لماذا وصلتك هذه الرسالة: يُطلب من الجميع هنا قراءة سياسات الشركة."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-CN": {
+          "subject": "请阅读：{{policy}}，第 {{record.version}} 版",
+          "preheader": "公司的一项制度有了新版本。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{policy}}，第 {{record.version}} 版"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "发布日期",
+                    "amount": "{{record.published_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "what",
+              "data": {
+                "lines": [
+                  {
+                    "label": "变更内容",
+                    "amount": "{{record.summary}}"
+                  }
+                ]
+              },
+              "showWhen": {
+                "var": "record.summary"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "read",
+              "data": {
+                "paras": [
+                  "读完后，请在页面底部选择“我已阅读”。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "阅读制度",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此邮件的原因：这里的每个人都需要阅读公司的制度。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-TW": {
+          "subject": "請閱讀：{{policy}}，第 {{record.version}} 版",
+          "preheader": "公司的一項規章有了新版本。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "{{policy}}，第 {{record.version}} 版"
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "發布日期",
+                    "amount": "{{record.published_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "what",
+              "data": {
+                "lines": [
+                  {
+                    "label": "變更內容",
+                    "amount": "{{record.summary}}"
+                  }
+                ]
+              },
+              "showWhen": {
+                "var": "record.summary"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "read",
+              "data": {
+                "paras": [
+                  "讀完後，請在頁面底部選擇「我已閱讀」。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "閱讀規章",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此郵件的原因：這裡的每個人都需要閱讀公司的規章。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        }
+      }
+    },
+    {
+      "key": "hr-first-day",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Welcome, your first day",
+        "de-DE": "Willkommen, dein erster Tag",
+        "fr-FR": "Bienvenue, votre premier jour",
+        "da-DK": "Velkommen, din første dag",
+        "cs-CZ": "Vítejte, váš první den",
+        "ar-EG": "مرحبًا، يومك الأول",
+        "zh-CN": "欢迎，您的第一天",
+        "zh-TW": "歡迎，您的第一天"
+      },
+      "vars": [
+        "appName",
+        "record.anchor_date",
+        "record.person_user_id.name"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Welcome, {{record.person_user_id.name}}. It's your first day.",
+          "preheader": "Your Checklist has your first weeks.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Welcome, {{record.person_user_id.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Today is {{record.anchor_date}}. Your Checklist has the tasks for your first weeks, and who does each one with you."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Open your Checklist",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Why you got this: today is your first day."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "de-DE": {
+          "subject": "Willkommen, {{record.person_user_id.name}}. Heute ist dein erster Tag.",
+          "preheader": "Deine Checkliste enthält deine ersten Wochen.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Willkommen, {{record.person_user_id.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Heute ist {{record.anchor_date}}. Deine Checkliste enthält die Aufgaben deiner ersten Wochen und wer sie jeweils mit dir erledigt."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Checkliste öffnen",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Warum du das bekommst: Heute ist dein erster Tag."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "fr-FR": {
+          "subject": "Bienvenue, {{record.person_user_id.name}}. C'est votre premier jour.",
+          "preheader": "Votre liste couvre vos premières semaines.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Bienvenue, {{record.person_user_id.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Nous sommes le {{record.anchor_date}}. Votre liste contient les tâches de vos premières semaines, et qui fait chacune avec vous."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Ouvrir votre liste",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Pourquoi vous recevez ceci : c'est votre premier jour."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "da-DK": {
+          "subject": "Velkommen, {{record.person_user_id.name}}. Det er din første dag.",
+          "preheader": "Din tjekliste rummer dine første uger.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Velkommen, {{record.person_user_id.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "I dag er det {{record.anchor_date}}. Din tjekliste har opgaverne for dine første uger, og hvem der gør hver af dem sammen med dig."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Åbn din tjekliste",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Hvorfor du får dette: i dag er din første dag."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "cs-CZ": {
+          "subject": "Vítejte, {{record.person_user_id.name}}. Dnes je váš první den.",
+          "preheader": "Váš seznam obsahuje vaše první týdny.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Vítejte, {{record.person_user_id.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Dnes je {{record.anchor_date}}. Váš seznam obsahuje úkoly na první týdny a kdo každý z nich dělá s vámi."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Otevřít seznam",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Proč vám to přišlo: dnes je váš první den."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "ar-EG": {
+          "subject": "مرحبًا {{record.person_user_id.name}}. اليوم هو يومك الأول.",
+          "preheader": "قائمتك تضم أسابيعك الأولى.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "مرحبًا {{record.person_user_id.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "اليوم هو {{record.anchor_date}}. في قائمتك مهام أسابيعك الأولى، ومن يقوم بكل منها معك."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "فتح قائمتك",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "لماذا وصلتك هذه الرسالة: اليوم هو يومك الأول."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-CN": {
+          "subject": "欢迎，{{record.person_user_id.name}}。今天是您的第一天。",
+          "preheader": "您的清单包含您最初几周的安排。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "欢迎，{{record.person_user_id.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "今天是 {{record.anchor_date}}。您的清单列出了最初几周的任务，以及每项任务由谁陪您完成。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "打开您的清单",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此邮件的原因：今天是您的第一天。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-TW": {
+          "subject": "歡迎，{{record.person_user_id.name}}。今天是您的第一天。",
+          "preheader": "您的清單包含您最初幾週的安排。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "歡迎，{{record.person_user_id.name}}"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "今天是 {{record.anchor_date}}。您的清單列出了最初幾週的任務，以及每項任務由誰陪您完成。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "開啟您的清單",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此郵件的原因：今天是您的第一天。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        }
+      }
+    },
+    {
+      "key": "hr-task-assigned",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "A task for you",
+        "de-DE": "Eine Aufgabe für dich",
+        "fr-FR": "Une tâche pour vous",
+        "da-DK": "En opgave til dig",
+        "cs-CZ": "Úkol pro vás",
+        "ar-EG": "مهمة لك",
+        "zh-CN": "给您的任务",
+        "zh-TW": "給您的任務"
+      },
+      "vars": [
+        "appName",
+        "record.due_on",
+        "record.group_name",
+        "record.title"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "A task for you: {{record.title}}",
+          "preheader": "Due {{record.due_on}}. It's on the checklist.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "A task is assigned to you"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "It's on the checklist, and it's yours to do."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Task",
+                    "amount": "{{record.title}}"
+                  },
+                  {
+                    "label": "Group",
+                    "amount": "{{record.group_name}}"
+                  },
+                  {
+                    "label": "Due",
+                    "amount": "{{record.due_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Open the task",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Why you got this: a checklist task is assigned to you."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "de-DE": {
+          "subject": "Eine Aufgabe für dich: {{record.title}}",
+          "preheader": "Fällig am {{record.due_on}}. Sie steht auf der Checkliste.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Dir wurde eine Aufgabe zugewiesen"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Sie steht auf der Checkliste, und sie liegt bei dir."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Aufgabe",
+                    "amount": "{{record.title}}"
+                  },
+                  {
+                    "label": "Gruppe",
+                    "amount": "{{record.group_name}}"
+                  },
+                  {
+                    "label": "Fällig",
+                    "amount": "{{record.due_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Aufgabe öffnen",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Warum du das bekommst: Dir wurde eine Aufgabe einer Checkliste zugewiesen."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "fr-FR": {
+          "subject": "Une tâche pour vous : {{record.title}}",
+          "preheader": "Pour le {{record.due_on}}. Elle est sur la liste.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Une tâche vous est confiée"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Elle est sur la liste, et c'est à vous de la faire."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Tâche",
+                    "amount": "{{record.title}}"
+                  },
+                  {
+                    "label": "Groupe",
+                    "amount": "{{record.group_name}}"
+                  },
+                  {
+                    "label": "Pour le",
+                    "amount": "{{record.due_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Ouvrir la tâche",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Pourquoi vous recevez ceci : une tâche d'une liste vous est confiée."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "da-DK": {
+          "subject": "En opgave til dig: {{record.title}}",
+          "preheader": "Skal være gjort {{record.due_on}}. Den står på tjeklisten.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Du har fået en opgave"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Den står på tjeklisten, og den er din."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Opgave",
+                    "amount": "{{record.title}}"
+                  },
+                  {
+                    "label": "Gruppe",
+                    "amount": "{{record.group_name}}"
+                  },
+                  {
+                    "label": "Senest",
+                    "amount": "{{record.due_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Åbn opgaven",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Hvorfor du får dette: du har fået en opgave på en tjekliste."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "cs-CZ": {
+          "subject": "Úkol pro vás: {{record.title}}",
+          "preheader": "Termín {{record.due_on}}. Je na seznamu.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Byl vám přidělen úkol"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Je na seznamu a je na vás."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "Úkol",
+                    "amount": "{{record.title}}"
+                  },
+                  {
+                    "label": "Skupina",
+                    "amount": "{{record.group_name}}"
+                  },
+                  {
+                    "label": "Termín",
+                    "amount": "{{record.due_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Otevřít úkol",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Proč vám to přišlo: byl vám přidělen úkol ze seznamu."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "ar-EG": {
+          "subject": "مهمة لك: {{record.title}}",
+          "preheader": "موعدها {{record.due_on}}. وهي في القائمة.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "أُسندت إليك مهمة"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "هي في القائمة، والقيام بها عليك."
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "المهمة",
+                    "amount": "{{record.title}}"
+                  },
+                  {
+                    "label": "المجموعة",
+                    "amount": "{{record.group_name}}"
+                  },
+                  {
+                    "label": "الموعد",
+                    "amount": "{{record.due_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "فتح المهمة",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "لماذا وصلتك هذه الرسالة: أُسندت إليك مهمة في قائمة."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-CN": {
+          "subject": "给您的任务：{{record.title}}",
+          "preheader": "截止 {{record.due_on}}。它在清单上。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "有一项任务分配给了您"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "它在清单上，由您完成。"
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "任务",
+                    "amount": "{{record.title}}"
+                  },
+                  {
+                    "label": "分组",
+                    "amount": "{{record.group_name}}"
+                  },
+                  {
+                    "label": "截止",
+                    "amount": "{{record.due_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "打开任务",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此邮件的原因：清单上的一项任务分配给了您。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-TW": {
+          "subject": "給您的任務：{{record.title}}",
+          "preheader": "截止 {{record.due_on}}。它在清單上。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "有一項任務指派給了您"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "它在清單上，由您完成。"
+                ]
+              }
+            },
+            {
+              "block": "email.tax-breakdown",
+              "id": "facts",
+              "data": {
+                "lines": [
+                  {
+                    "label": "任務",
+                    "amount": "{{record.title}}"
+                  },
+                  {
+                    "label": "分組",
+                    "amount": "{{record.group_name}}"
+                  },
+                  {
+                    "label": "截止",
+                    "amount": "{{record.due_on}}"
+                  }
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "開啟任務",
+                "url": "{{recordUrl}}"
+              },
+              "showWhen": {
+                "var": "recordUrl"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您收到此郵件的原因：清單上的一項任務指派給了您。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        }
+      }
+    }
+  ],
+  "automations": [
+    {
+      "key": "policy-to-read",
+      "name": {
+        "en-US": "A policy is published: everyone asked to read it is told"
+      },
+      "description": {
+        "en-US": "E-mails each person the version's read receipts list while they have not read it. It names the policy, its version and what changed."
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "record",
+        "event": "updated",
+        "table": "handbook_versions",
+        "changedColumn": "state",
+        "when": [
+          {
+            "left": {
+              "field": "state"
+            },
+            "op": "is",
+            "right": "published"
+          }
+        ]
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "A policy is published"
+            }
+          },
+          {
+            "id": "tell",
+            "kind": "action",
+            "title": {
+              "en-US": "Ask them to read it"
+            },
+            "action": {
+              "kind": "email",
+              "templateKey": "hr-policy-to-read",
+              "to": {
+                "kind": "listed",
+                "table": "read_receipts"
+              },
+              "vars": {
+                "policy": "{{handbook_id.title}}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "first-day-welcome",
+      "name": {
+        "en-US": "A first day: the person is welcomed"
+      },
+      "description": {
+        "en-US": "At 7:00, e-mails a person whose joining checklist starts today, at their Adminium sign-in."
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "schedule",
+        "schedule": {
+          "kind": "daily",
+          "time": "07:00"
+        },
+        "forEach": {
+          "table": "checklists",
+          "where": [
+            {
+              "left": {
+                "field": "kind"
+              },
+              "op": "is",
+              "right": "joining"
+            },
+            {
+              "left": {
+                "field": "anchor_date"
+              },
+              "op": "within_next",
+              "right": {
+                "amount": 1,
+                "unit": "minutes"
+              }
+            }
+          ],
+          "once": true
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "A joining checklist starts today"
+            }
+          },
+          {
+            "id": "tell",
+            "kind": "action",
+            "title": {
+              "en-US": "Welcome the person"
+            },
+            "action": {
+              "kind": "email",
+              "templateKey": "hr-first-day",
+              "to": {
+                "kind": "staff",
+                "column": "person_user_id"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "task-assigned",
+      "name": {
+        "en-US": "A checklist task is shown: whoever does it is told"
+      },
+      "description": {
+        "en-US": "At 7:00, e-mails whoever does each task that is shown, open and not done, once."
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "schedule",
+        "schedule": {
+          "kind": "daily",
+          "time": "07:00"
+        },
+        "forEach": {
+          "table": "checklist_tasks",
+          "where": [
+            {
+              "left": {
+                "field": "visibility"
+              },
+              "op": "is",
+              "right": "visible"
+            },
+            {
+              "left": {
+                "field": "open"
+              },
+              "op": "is",
+              "right": 1
+            },
+            {
+              "left": {
+                "field": "done"
+              },
+              "op": "is",
+              "right": "no"
+            },
+            {
+              "left": {
+                "field": "assignee_user_id"
+              },
+              "op": "not_empty"
+            }
+          ],
+          "once": true
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "A task is shown"
+            }
+          },
+          {
+            "id": "tell",
+            "kind": "action",
+            "title": {
+              "en-US": "Tell whoever does it"
+            },
+            "action": {
+              "kind": "email",
+              "templateKey": "hr-task-assigned",
+              "to": {
+                "kind": "staff",
+                "column": "assignee_user_id"
+              }
+            }
+          }
+        ]
       }
     }
   ],

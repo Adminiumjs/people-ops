@@ -66,6 +66,22 @@ export const itemPath = (id: string): string => `time-off/${id}`;
 /** The address of the one request this page was opened on, as a menu entry nobody sees: the URL keeps it on a reload. */
 export const itemEntry = (id: string): SurfaceNavEntry<string> => ({ id: "item", path: itemPath(id), view: "item", side: "staff" });
 
+// ── a row's address from a rule's mail ──────────────────────────────────────
+
+/** The sections a rule's mail links into (`RECORD_ADDRESSES` in the manifest): a policy, a checklist, a task. */
+const ROW_SECTIONS = ["documents", "first-weeks"] as const;
+
+/**
+ * `documents/<id>` or `first-weeks/<id>`: a row a rule's mail is about (a
+ * policy to read, a first day, a task). The desk opens the section the row
+ * is in; the id is the server's and is not read.
+ */
+export function sectionOf(path: string): string | null {
+  const found = /^([a-z-]+)\/[A-Za-z0-9_-]{1,64}$/.exec(path);
+  const section = found?.[1];
+  return section !== undefined && (ROW_SECTIONS as readonly string[]).includes(section) ? section : null;
+}
+
 /** Which menu a person gets. */
 export type NavKind = "joiner" | "employee" | "manager" | "hr";
 

@@ -21,7 +21,7 @@ import { resolveLocale } from "../i18n/locales.ts";
 import { AdminiumDesk, APP_KEY } from "./adminiumDesk.ts";
 import { DeskApp } from "./DeskApp.tsx";
 import { DeskProvider, startSession, type DeskEnv } from "./env.tsx";
-import { DESK_NAV, itemEntry, itemIdOf, itemPath } from "./nav.ts";
+import { DESK_NAV, itemEntry, itemIdOf, itemPath, sectionOf } from "./nav.ts";
 import { OfflineScreen } from "./screens/Status.tsx";
 import { currentView, go, openRequest, useDesk, type View } from "./store.ts";
 import { createSessionTransport } from "./transport/sessionSource.ts";
@@ -98,7 +98,12 @@ export async function bootDesk(mount: HTMLElement): Promise<void> {
   /** An address no screen answers is E08, not a silent stay on the last screen. */
   const applyPath = (path: string): void => {
     const item = itemIdOf(path);
-    if (item !== null && item !== deep) {
+    // A row a rule's mail links to opens its section, at the section's own address.
+    const section = sectionOf(path);
+    if (section !== null) {
+      window.history.replaceState(window.history.state, "", `${base}${section}${window.location.search}`);
+      sync.applyPath(section);
+    } else if (item !== null && item !== deep) {
       // Another request, asked for by the host: open it and keep its address.
       openRequest(item);
       window.history.replaceState(window.history.state, "", `${base}${itemPath(item)}${window.location.search}`);
