@@ -16,6 +16,8 @@ export const KINDS = [
   "leave-cancelled",
   "leave-withdrawn",
   "leave-sick-reported",
+  // A report's end (lane A's `sick/end`), told to whoever was told of the report, less whoever ended it.
+  "leave-sick-ended",
   "leave-recorded",
   "leave-returned",
   "leave-expiry",

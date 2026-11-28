@@ -341,6 +341,7 @@
   "leave-expiry",
   "leave-recorded",
   "leave-returned",
+  "leave-sick-ended",
   "leave-sick-reported",
   "leave-step",
   "leave-withdrawn",

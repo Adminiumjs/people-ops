@@ -353,6 +353,10 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         await stand.server.setClock(Date.parse("2026-11-18T09:40:00Z"));
         const sick = (await stand.rows("leave_requests")).find((r) => String(r["employee_id"]) === co.mia.employeeId && r["status"] === "reported")!;
         ok(await leave.move(co.mia.caller, sick["id"], "sick/end", { day: "2026-11-17" }));
+        // Her report's end is mailed as the report was, under its declared kind: to Carl, never to her (S22 b).
+        const mailOf = async (kind: string) => (await stand.rows("outbox")).filter((m) => String(m["request_id"]) === String(sick["id"]) && m["kind"] === kind).map((m) => String(m["employee_id"]));
+        expect(await until(async () => ((await mailOf("leave-sick-ended")).length > 0 ? mailOf("leave-sick-ended") : undefined), "the end's mail", 30_000)).toEqual([co.carl.employeeId]);
+        expect(await mailOf("leave-sick-reported")).toEqual([co.carl.employeeId]);
         expect((await leave.cardOk(co.mia.caller, theirs["id"])).may).toEqual(["approve", "decline"]);
         expect(ok(await leave.decide(co.mia.caller, theirs["id"], "approved")).data.status).toBe("approved");
         expect((await leave.move(co.alice.caller, theirs["id"], "back-early/ask", { last_day: "2026-11-19" })).code, "not started yet").toBe("VALIDATION_FAILED");
