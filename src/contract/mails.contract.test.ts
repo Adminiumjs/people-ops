@@ -25,7 +25,7 @@ import { decideCard, readCard, setCover, withdrawCard } from "../desk/screens/ma
 import { mintKey } from "../desk/screens/request/model.ts";
 import { endReport, sendReport } from "../desk/screens/sick/reads.ts";
 import { askGiveUp, cancelRequest, readMyTimeOff } from "../desk/screens/timeoff/reads.ts";
-import { EMAIL_EN } from "../manifest/emails.ts";
+import { DOCUMENTS_LINK, EMAIL_EN } from "../manifest/emails.ts";
 import { EMAIL_DE } from "../manifest/email-words.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
@@ -71,16 +71,16 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
       const inbox = async (): Promise<Mail[]> => (await (await fetch(`${stand.server.sink}/messages`)).json()) as Mail[];
       const seen = new Set<string>();
       /** The next mail to this person whose subject matches, not one already read. */
-      const mailTo = (who: Seat, subject: string) =>
+      const mailTo = (who: Seat, subject: string | RegExp) =>
         until(
           async () => {
             const all = await inbox();
-            const index = all.findIndex((m, i) => !seen.has(String(i)) && m.to.some((t) => t.toLowerCase().includes(who.email)) && m.subject === subject);
+            const index = all.findIndex((m, i) => !seen.has(String(i)) && m.to.some((t) => t.toLowerCase().includes(who.email)) && (typeof subject === "string" ? m.subject === subject : subject.test(m.subject)));
             if (index < 0) return undefined;
             seen.add(String(index));
             return all[index];
           },
-          `a mail to ${who.email}: ${subject}`,
+          `a mail to ${who.email}: ${String(subject)}`,
           120_000,
         ).catch(async (error: unknown) => {
           // Say what did reach them: a mail in another language or with a blank is found at once.
@@ -323,6 +323,39 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
         expect(all.filter((m) => m.subject.endsWith("Own the Tuesday dispatch run"))).toEqual([]);
         expect(all.filter((m) => m.subject.endsWith("Laptop, desk and building access"))).toHaveLength(1);
         expect((await stand.rows("checklist_tasks")).find((t) => t["id"] === later["id"])?.["visibility"]).toBe("hidden");
+      }, 420_000);
+
+      it("a Confidential holder is told how many documents run out and the first date, nothing of which; nobody else is (M16)", async () => {
+        // Hazel is HR and Confidential, and reads in German; Cora is Confidential alone. Hana (HR), Rex (Record keeper),
+        // Mia and Alice hold no read of the table.
+        const hazel = await seat(co.hazel, `hazel@${engine}.foundry-mail.dev`, "de-DE");
+        const docs = stand.data("confidential_documents");
+        for (const [title, expires] of [["Passport", "2027-01-15"], ["Visa", "2027-02-10"], ["Contract", "2027-06-30"]] as const) {
+          const made = await co.hazel.caller.post(docs, { values: { employee_id: co.alice.employeeId, title, kind: "right-to-work", added_on: "2026-11-20", expires_on: expires } });
+          if (made.status !== 201) throw new Error(`document: ${String(made.status)} ${JSON.stringify(made.body).slice(0, 300)}`);
+        }
+        // The engine's hourly round, whose 06:xx is the install's own (Berlin on a Mac, UTC on the PC): from just before
+        // six UTC, the round it missed and the next both fall in it. Within 90 days of Sun 22 Nov: the passport and the
+        // visa, not the contract, and not the sample's DOC-059 (22 Jan 2027), which is the sample's and left out.
+        await stand.server.setClock(at("2026-11-22", "05:59"));
+        const toHazel = await mailTo(hazel, /^Vertrauliche Dokumente laufen ab: 2, das erste am /);
+        const toCora = await mailTo(cora, /^Confidential documents expiring: 2, the first on /);
+        for (const [mail, many, one] of [[toHazel, "vertrauliche Dokumente laufen bald ab", "1 vertrauliches Dokument"], [toCora, "2 confidential documents expire soon, the first on", "1 confidential document expires"]] as const) {
+          clean(mail);
+          // The first date, in the reader's language and with its year; the heading for more than one, not for one.
+          expect(mail.subject).toMatch(/15.*2027|2027.*15/);
+          expect(mail.text).toContain(many);
+          expect(mail.text).not.toContain(one);
+          // No name, title or kind of a document, and nobody it is about.
+          expect(`${mail.subject} ${mail.text}`).not.toMatch(/Passport|Visa|Contract|right-to-work|right to work|Alice|DOC-/i);
+          expect(mail.text).toMatch(new RegExp(`/apps/hr/staff/${DOCUMENTS_LINK.slice("{{staff_url}}".length)}`));
+        }
+        expect(toHazel.text).toContain("Diese E-Mail nennt absichtlich keine Namen und keine Arten.");
+        expect(toCora.text).toContain("This e-mail leaves out names and kinds on purpose.");
+        // Told to the two holders, once each, and to nobody else.
+        const told = (await inbox()).filter((m) => /^(Vertrauliche Dokumente laufen ab|Confidential documents expiring)/.test(m.subject));
+        expect(told.flatMap((m) => m.to.map((t) => t.toLowerCase())).sort()).toEqual([cora.email, hazel.email].sort().map((e) => expect.stringContaining(e)));
+        expect(told).toHaveLength(2);
       }, 420_000);
 
       it("the morning tells the next person up, the person still away, a cover and a leaver, each once (M03, M11, M12, M17)", async () => {

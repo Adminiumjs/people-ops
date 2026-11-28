@@ -339,7 +339,7 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
           if (away.refused !== true) {
             for (const line of away.rows) {
               expect(Object.keys(line).filter((key) => key !== "sample").sort()).toEqual(["days", "label", "name", "person"]);
-              expect([undefined, true, false]).toContain((line as Record<string, unknown>)["sample"]);
+              expect([undefined, true, false]).toContain((line as unknown as Record<string, unknown>)["sample"]);
             }
           }
           expect(filterPeople(dir, "alice", "all").map((p) => String(p.id))).toEqual([co.alice.employeeId]);
