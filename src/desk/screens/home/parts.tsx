@@ -57,6 +57,40 @@ export function Empty({ icon, tone, title, body, inset = false }: { icon: string
   );
 }
 
+// ── S51 M3: a sign-in somebody at work issued ──────────────────────────────
+
+/**
+ * "HR issued a sign-in for you on <date>": shown until the person dismisses it,
+ * on every Home they open. A dismiss that fails keeps the notice, and says so.
+ */
+export function SignInIssued({ at, onDismiss }: { at: number; onDismiss: () => Promise<void> }) {
+  const t = useDeskT();
+  const fmt = useFmt();
+  const id = useId();
+  const [busy, setBusy] = useState(false);
+  const dismiss = () => {
+    setBusy(true);
+    onDismiss()
+      .then(() => say(t("home.issued.gone")))
+      .catch(() => toast(t("shell.failed"), "danger"))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <section aria-labelledby={id} className="pd-h-issued" role="note">
+      <Icon name="key-round" size={18} />
+      <div className="pd-h-grow">
+        <h2 id={id} className="pd-h-issued-title">
+          <Rich words={t("home.issued.title")} fill={{ date: <DateFig>{fmt.date(at)}</DateFig> }} />
+        </h2>
+        <p className="pd-h-issued-body">{t("home.issued.body")}</p>
+      </div>
+      <button type="button" className="pd-h-btn" disabled={busy} onClick={dismiss}>
+        {t("home.issued.dismiss")}
+      </button>
+    </section>
+  );
+}
+
 // ── E11: off sick today ─────────────────────────────────────────────────────
 
 const REPORTED: Record<"manager" | "hr" | "none", DeskKey> = { manager: "home.sick.reportedManager", hr: "home.sick.reportedHr", none: "home.sick.reported" };

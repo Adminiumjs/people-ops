@@ -15,7 +15,7 @@ import { useDesk } from "../store.ts";
 import { FakeDoor, type FakeWorld } from "../../demo/sampleDoor.ts";
 import type { Row } from "../wire.ts";
 import { backTodayDay, balanceCards, balanceLine, joinerCount, nextStatus, nextTimeOff, noticesToShow, openSickToday, partTimeTermOn, patternLine, policiesToRead, requestCode, toldOf, weekdayName, type NoticeView } from "./home/model.ts";
-import { AwayBody, BalanceCard, NextBody, NoticeCard, patternWords, SickCard } from "./home/parts.tsx";
+import { AwayBody, BalanceCard, NextBody, NoticeCard, patternWords, SickCard, SignInIssued } from "./home/parts.tsx";
 import { pressSeen, readAway, readJoiner, readMine, readNeeds, readPattern } from "./home/reads.ts";
 
 const world = JSON.parse(readFileSync(new URL("../../sample/foundry-sample.json", import.meta.url), "utf8")) as FakeWorld;
@@ -320,5 +320,31 @@ describe("before the first day (E13, P1a-F14)", () => {
 
   it("answers a person with no checklist without a count", async () => {
     expect(await readJoiner(door("maya"), "maya")).toEqual({ done: 0, total: 0, buddy: null });
+  });
+});
+
+describe("an HR-issued sign-in (S51 M3)", () => {
+  it("says who issued it and when, and how to dismiss it", () => {
+    const text = drawn(<SignInIssued at={Date.parse("2026-11-16T15:00:00Z")} onDismiss={() => Promise.resolve()} />);
+    expect(text).toContain("HR issued a sign-in for you on");
+    expect(text).toMatch(/16 Nov 2026|Nov 16, 2026/);
+    expect(text).toContain("If that wasn’t you, tell HR");
+    expect(text).toContain("Got it");
+  });
+
+  it("asks the account through its own route, and dismisses it there", async () => {
+    const { AdminiumDesk } = await import("../adminiumDesk.ts");
+    const calls: string[] = [];
+    const t = {
+      port: { config: () => Promise.resolve() },
+      get: (path: string) => (calls.push(`GET ${path}`), Promise.resolve({ data: { user: {}, signInIssued: { at: 1_700_000_000_000 } } })),
+      mutate: (path: string, method: string) => (calls.push(`${method} ${path}`), Promise.resolve({})),
+    };
+    const desk = Object.assign(Object.create(AdminiumDesk.prototype) as InstanceType<typeof AdminiumDesk>, { t, run: <T,>(work: () => Promise<T>) => work() });
+    expect(await desk.signInIssued()).toEqual({ at: 1_700_000_000_000 });
+    t.get = (path: string) => (calls.push(`GET ${path}`), Promise.resolve({ data: { user: {} } } as never));
+    expect(await desk.signInIssued()).toBeNull();
+    await desk.dismissSignInIssued();
+    expect(calls).toEqual(["GET /api/v1/me", "GET /api/v1/me", "POST /api/v1/me/sign-in-issued/dismiss"]);
   });
 });

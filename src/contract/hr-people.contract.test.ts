@@ -125,6 +125,16 @@ describe.skipIf(why !== null)(`HR's people screens on the real routes${why === n
           expect(access).toMatchObject({ state: "invited", signInName: `noa.${engine}`, linkLive: true });
           // The slip's code works once: the person chooses a password with it and signs in as themselves.
           ok(await new Caller(stand.server.base, { origin: stand.server.base }).post("/api/v1/auth/password/reset", { token: out.invite.slip!.token, newPassword: "Slip-password-1234!" }));
+          // S51 M3: HR made that way in, so Noa's Home says so until she dismisses it.
+          const noa = new Caller(stand.server.base, { origin: stand.server.base });
+          await noa.signInToScreens(`noa.${engine}`, "Slip-password-1234!");
+          const { desk } = await deskOf(noa);
+          const issued = await desk.signInIssued();
+          expect(issued).toEqual({ at: expect.any(Number) });
+          // When the slip was made, on the stand's clock (17 November 2026).
+          expect(new Date(issued!.at).toISOString().slice(0, 10)).toBe("2026-11-17");
+          await desk.dismissSignInIssued();
+          expect(await desk.signInIssued()).toBeNull();
         });
 
         it("keeps the person when their sign-in name is taken, and says which name is free", async () => {

@@ -200,6 +200,21 @@ export class AdminiumDesk implements DeskDoor {
     });
   }
 
+  signInIssued(): Promise<{ at: number } | null> {
+    return this.run(async () => {
+      const got = await this.t.get<{ data: { signInIssued?: { at: number } | null } }>("/api/v1/me");
+      const issued = got.data.signInIssued;
+      return issued === undefined || issued === null || typeof issued.at !== "number" ? null : { at: issued.at };
+    });
+  }
+
+  async dismissSignInIssued(): Promise<void> {
+    await this.run(async () => {
+      await this.t.port.config();
+      await this.t.mutate("/api/v1/me/sign-in-issued/dismiss", "POST", {});
+    });
+  }
+
   /**
    * This account's `employees` row, found through its own `employment` row
    * (`person_user_id = me`, S18): an employee's grants never read a colleague's

@@ -162,4 +162,12 @@ export interface DeskDoor {
   /** HR's writes and the people door. The server judges every call: holding this is no grant. */
   readonly hr?: HrDoor;
   signOut?(): Promise<void>;
+  /**
+   * S51 M3: when somebody at work issued a sign-in for this account that was then
+   * used, and the person hasn't dismissed it (`GET /api/v1/me` → `signInIssued`);
+   * `at` is when it was made, epoch ms. Null otherwise, and on an engine before it.
+   */
+  signInIssued?(): Promise<{ at: number } | null>;
+  /** The person has seen it (`POST /api/v1/me/sign-in-issued/dismiss`). */
+  dismissSignInIssued?(): Promise<void>;
 }

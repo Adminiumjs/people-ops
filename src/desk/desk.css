@@ -2047,6 +2047,38 @@
   font-size: 13px;
   font-weight: 700;
 }
+/* S51 M3: a sign-in somebody at work issued, until the person dismisses it. */
+.pd-h-issued {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--warn-soft);
+}
+.pd-h-issued > svg {
+  flex-shrink: 0;
+  color: var(--warn);
+  margin-block-start: 2px;
+}
+.pd-h-issued > .pd-h-grow {
+  flex: 1 1 220px;
+  min-inline-size: 0;
+}
+.pd-h-issued-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.pd-h-issued-body {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
 /* Home after "Back today" on a report's first day (S15z). */
 .pd-h-kept {
   margin: 0;

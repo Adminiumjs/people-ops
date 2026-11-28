@@ -17,7 +17,7 @@ import { dayIn } from "../time.ts";
 import { DateFig, Icon, PersonTile, Skeleton } from "../ui.tsx";
 import { text, type Row } from "../wire.ts";
 import { backTodayDay, balanceCards, hasDueNotice, nextTimeOff, noticesToShow, seenOf } from "./home/model.ts";
-import { AwayBody, BalanceCard, firstNameOf, NeedsSection, NextBody, Rich, SectionFailed, SickCard } from "./home/parts.tsx";
+import { AwayBody, BalanceCard, firstNameOf, NeedsSection, NextBody, Rich, SectionFailed, SickCard, SignInIssued } from "./home/parts.tsx";
 import { readAway, readJoiner, readMine, readNeeds, readPattern, type HomeNeeds } from "./home/reads.ts";
 import { openReport, toldBy } from "./sick/model.ts";
 import { YearNotClosed } from "./hr/close/YearBanner.tsx";
@@ -100,6 +100,7 @@ export function Home() {
 
   return (
     <div className="pd-home">
+      <IssuedNotice />
       {/* D51: HR's alone, once the year has ended and its close has not run. */}
       <YearNotClosed />
       {firstDayKept && (
@@ -166,6 +167,25 @@ export function Home() {
   );
 }
 
+/**
+ * S51 M3: "HR issued a sign-in for you on <date>", until the person dismisses
+ * it. A read that fails, or an engine before it, shows nothing.
+ */
+function IssuedNotice() {
+  const { door } = useEnv();
+  const read = useRead((d) => (d.signInIssued === undefined ? Promise.resolve(null) : d.signInIssued().catch(() => null)), []);
+  if (read.state !== "ready" || read.value === null) return null;
+  return (
+    <SignInIssued
+      at={read.value.at}
+      onDismiss={async () => {
+        await door.dismissSignInIssued?.();
+        read.reload();
+      }}
+    />
+  );
+}
+
 /** `queue`: a decider's first page; null while unread or failed (nothing is claimed); undefined for someone who decides nothing. */
 function NeedsView({ needs, figures, dismissed, unknownDue, queue, types, today }: { needs: HomeNeeds; figures: LeaveStanding | null; dismissed: readonly string[]; unknownDue: boolean; queue: QueueRead | null | undefined; types: readonly Row[]; today: string }) {
   const t = useDeskT();
@@ -210,6 +230,7 @@ export function JoinerHome() {
   const known = facts.state === "ready" ? facts.value : null;
   return (
     <div className="pd-home pd-home--joiner">
+      <IssuedNotice />
       <h2 className="pd-h-greet">{t("home.joiner.title", { company, first: firstNameOf(me.employee) })}</h2>
       <p className="pd-h-joiner-sub">{start === null ? t("home.joiner.subNoDate") : <Rich words={t("home.joiner.sub")} fill={{ date: <DateFig>{fmt.dayNear(start)}</DateFig> }} />}</p>
       <div className="pd-h-joiner-grid">
