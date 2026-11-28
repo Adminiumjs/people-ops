@@ -168,6 +168,8 @@ export const ROLES = [
     permissions: [
       "app:@:staff",
       "people:@:manage",
+      // The accountant's report (S6, A3): HR's alone. A manager reads their team's leave through the door, never this file.
+      "leave:@:report",
       ...HR_READ_ONLY.flatMap((table) => grant(table, "read")),
       ...HR_NO_DELETE.flatMap((table) => grant(table, "read", "create", "update")),
       ...HR_DELETES.flatMap((table) => grant(table, "read", "create", "update", "delete")),

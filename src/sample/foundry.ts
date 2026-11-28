@@ -271,6 +271,27 @@ function leaveTables(w: World): SampleTable[] {
     { ref: "blocked_days", rows: w.blocked.map((b) => ({ department_id: ref(`department:${b["team"]}`), first_day: b["from"], last_day: b["to"], reason: b["why"] })) },
     { ref: "absence_limits", rows: w.limits.map((l) => ({ department_id: ref(`department:${l["team"]}`), first_day: l["from"], last_day: l["to"], places: l["places"], requests_close_on: l["requestsCloseOn"], rule: l["rule"] })) },
     { ref: "covers", rows: w.covers.map((c) => ({ for_user_id: who(c["for"]), cover_user_id: who(c["by"]), from_day: c["from"], to_day: c["to"] })) },
+    // The e-mail each sent notice went out as, first, so the notice can name it: since S29 the relay's stamp is read
+    // from this row through `outbox_id`, and a bounced one (Gethin's) has none. A sample row is never sent.
+    {
+      ref: "outbox",
+      rows: w.notices
+        .filter((n) => n["mail"])
+        .map((n) => ({
+          "@label": `mail:${String(n["id"])}`,
+          kind: "leave-expiry",
+          status: n["mail"]["status"],
+          to_address: n["mail"]["to"],
+          language: n["language"],
+          employee_id: person(n["person"]),
+          due_at: moment(n["sentAt"]),
+          created_at: moment(n["sentAt"]),
+          sent_at: moment(n["sentAt"]),
+          relay_accepted_at: moment(n["mail"]["acceptedAt"]),
+          body_override: n["text"],
+          error: n["mail"]["error"],
+        })),
+    },
     {
       ref: "expiry_notices",
       rows: w.notices.map((n) => ({
@@ -284,6 +305,7 @@ function leaveTables(w: World): SampleTable[] {
         carry_until: n["carryUntil"],
         text: n["text"],
         language: n["language"],
+        outbox_id: n["mail"] ? ref(`mail:${String(n["id"])}`) : null,
         seen_at: moment(n["seenAt"]),
         sent_at: moment(n["sentAt"]),
         post_key: `${n["person"]}:annual:${String(n["year"])}:${n["kind"]}:1`,
