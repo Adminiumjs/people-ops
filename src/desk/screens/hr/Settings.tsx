@@ -5,7 +5,8 @@
  *
  * The comp's trade, mail domain and head office have no column (F-D11).
  * "What's switched on" (S45) holds five switches, saved with the rest: off
- * hides a section and deletes nothing. The confidential area's is the
+ * hides a section and deletes nothing. All five are always drawn, each with a
+ * line saying what it hides (S47), so whoever may turn one back on can. The confidential area's is the
  * Confidential role's and the owner's alone, so HR without that role sees it
  * and can't turn it; its help line says the count and the expiry mail go on (S46).
  *
@@ -25,7 +26,7 @@ import { toast } from "../../store.ts";
 import { Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Field, H, P, Page, Pill, Row, Rows, Seg, Switch, Table } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
-import { CONFIDENTIAL_SWITCH, formOf, SWITCH_COLUMNS, type SettingsForm, type SwitchColumn } from "./settings/model.ts";
+import { CONFIDENTIAL_SWITCH, formOf, switchLine, SWITCH_COLUMNS, type SettingsForm, type SwitchColumn } from "./settings/model.ts";
 import { readSettings, readStatement, saveSettings } from "./settings/reads.ts";
 
 export function Settings() {
@@ -88,7 +89,7 @@ function SettingsBody({ row, onSaved, t }: { row: NonNullable<Awaited<ReturnType
                 key={column}
                 id={`pd-set-${column}`}
                 label={t(SWITCH_LABEL[column])}
-                sub={column === CONFIDENTIAL_SWITCH ? (mayHide ? t("settings.on.confHelp") : `${t("settings.on.confHelp")} ${t("settings.on.confOnly")}`) : column === "absence_by_team_on" ? t("settings.on.absenceSub") : undefined}
+                sub={switchLine(t, column, mayHide)}
                 on={form.on[column]}
                 onToggle={() => flip(column)}
                 disabled={column === CONFIDENTIAL_SWITCH && !mayHide}

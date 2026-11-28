@@ -147,6 +147,15 @@ describe("the type picker", () => {
     expect(typeOptions(rows, { asOf: "2026-11-17", types: [{ typeId: "2", code: "toil", years: [year], lots: [lot] }] }).map((o) => o.code)).toEqual(["annual", "toil"]);
   });
 
+  it("offers time in lieu to nobody while Settings has it off, held or not (S47)", () => {
+    const rows: Row[] = [{ id: 1, code: "annual", kind: "balance" }, { id: 2, code: "toil", kind: "balance" }];
+    const lot = { tier: null, from: "2026-01-01", until: null, state: "open", amount: 1000, used: 0, left: 1000, virtual: false };
+    const year = { year: 2026, opened: true, granted: 1, carried: 0, restored: 0, taken: 0, booked: 0, pending: 0, lapsed: 0, overdraft: 0, left: 1000 };
+    const holding = { asOf: "2026-11-17", types: [{ typeId: "2", code: "toil", years: [year], lots: [lot] }] };
+    expect(typeOptions(rows, holding, ["toil"]).map((o) => o.code)).toEqual(["annual"]);
+    expect(typeOptions(rows, holding, []).map((o) => o.code)).toEqual(["annual", "toil"]);
+  });
+
   it("arrow keys wrap, mirror in Arabic, and Home and End reach the ends (F19)", () => {
     expect(radioStep(2, "ArrowRight", 3, false)).toBe(0);
     expect(radioStep(0, "ArrowLeft", 3, false)).toBe(2);

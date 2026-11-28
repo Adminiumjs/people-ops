@@ -1,9 +1,9 @@
 /** The menu each person gets, from the roles they hold (plan §4.1). */
 import { describe, expect, it } from "vitest";
 
-import { barFor, canOpen, DESK_NAV, firstViewFor, itemEntry, itemIdOf, itemPath, navKind, sectionOf, sidebarFor } from "./nav.ts";
+import { barFor, canOpen, DESK_NAV, firstViewFor, itemEntry, itemIdOf, itemPath, navKind, sectionOf, sidebarFor, staffNavFor } from "./nav.ts";
 import { RECORD_ADDRESSES } from "../manifest/rule-mails.ts";
-import { switchedOff } from "./switches.ts";
+import { switchedOff, typesSwitchedOff } from "./switches.ts";
 
 const labels = (roles: Parameters<typeof barFor>[0]) => barFor(roles).map((v) => DESK_NAV.find((e) => e.view === v)!.id);
 
@@ -115,6 +115,21 @@ describe("the menu by role", () => {
     expect(canOpen("handbook", hr, ["confidential"])).toBe(true);
     // Settings and Reports stay, whatever is off.
     for (const view of ["settings", "reports"]) expect(canOpen(view, hr, ["first", "docs", "checklists", "handbook", "confidential"]), view).toBe(true);
+  });
+
+  it("leaves every menu while off, HR's and the staff sections' included, and always offers Settings (S47)", () => {
+    const off = switchedOff({ id: 1, checklists_on: false, company_documents_on: false, confidential_area_on: false });
+    const hr = ["employee", "manager", "hr", "confidential"] as const;
+    const everyMenu = [...sidebarFor(hr, off).flatMap((g) => g.views), ...barFor(hr, off), ...staffNavFor({ roles: hr.map((r) => ({ slug: `hr-${r}` })) }, off).map((e) => e.view)];
+    for (const hidden of ["first", "docs", "checklists", "running", "handbook", "confidential"]) expect(everyMenu, hidden).not.toContain(hidden);
+    expect(everyMenu).toContain("settings");
+    expect(staffNavFor({ roles: [{ slug: "hr-hr" }] }).map((e) => e.view)).toContain("checklists");
+  });
+
+  it("reads Time in lieu as a type switched off, never as a section (S47)", () => {
+    expect(typesSwitchedOff({ id: 1, time_in_lieu_on: false })).toEqual(["toil"]);
+    expect([undefined, { id: 1 }, { id: 1, time_in_lieu_on: null }, { id: 1, time_in_lieu_on: 1 }].map((row) => typesSwitchedOff(row))).toEqual([[], [], [], []]);
+    expect(switchedOff({ id: 1, time_in_lieu_on: 0 })).toEqual([]);
   });
 
   it("reads a switch as off only when settings says so: unread, unset or absent is on (S45)", () => {

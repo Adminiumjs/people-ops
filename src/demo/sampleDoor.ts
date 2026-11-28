@@ -20,6 +20,7 @@ import type { HrDoor } from "../desk/hr/door.ts";
 import type { LeaveDoor, LeaveDoorCard, LeaveQueueLine, LeaveQuote, LeaveRefusal, LeaveResult, LeaveStanding, LeaveTeamLine } from "../desk/leave.ts";
 import type { ListCondition } from "../desk/transport/snapshotPort.ts";
 import { type Id, type Row } from "../desk/wire.ts";
+import { switchedOff, typesSwitchedOff } from "../desk/switches.ts";
 import type { Installed } from "./installed.ts";
 import { demoRefusal, sampleHr } from "./sampleHr.ts";
 
@@ -151,9 +152,10 @@ export class FakeDoor implements DeskDoor {
     return Promise.reject(new Error("The preview is showing a failed read."));
   }
 
-  standing(): Promise<Standing> {
+  async standing(): Promise<Standing> {
     if (this.state === "offline") return this.fail();
-    if (this.state === "unlinked") return Promise.resolve({ state: "unlinked" });
+    if (this.state === "unlinked") return { state: "unlinked" };
+    const [settings] = await this.rows("settings", { limit: 1 });
     const p = this.viewer;
     const location = this.world.locations.find((l) => l.id === p.loc) ?? null;
     const me: Me = {
@@ -163,8 +165,10 @@ export class FakeDoor implements DeskDoor {
       position: { id: p.role, name: p.role, department_id: p.dept },
       zone: location?.zone ?? this.world.now.zone,
       company: this.world.company.name,
+      off: switchedOff(settings),
+      offTypes: typesSwitchedOff(settings),
     };
-    return Promise.resolve({ state: "linked", me });
+    return { state: "linked", me };
   }
 
   private employeeRow(p: FakeWorld["people"][number]): Row {

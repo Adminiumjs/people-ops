@@ -201,8 +201,8 @@ const DESK_ROLES: readonly DeskRole[] = ["starter", "employee", "manager", "hr",
  */
 export const SURFACE_NAV = DESK_NAV.filter((entry) => !("lights" in entry));
 
-/** The sections this person is offered, filtered at run time by the roles the server says they hold. */
-export const staffNavFor = (access: { roles: readonly { slug: string }[] } | null): typeof SURFACE_NAV => SURFACE_NAV.filter((entry) => canOpen(entry.view, deskRolesOf(access)));
+/** The sections this person is offered, filtered at run time by the roles the server says they hold, and by Settings' switches (S47). */
+export const staffNavFor = (access: { roles: readonly { slug: string }[] } | null, off: Off = NONE): typeof SURFACE_NAV => SURFACE_NAV.filter((entry) => canOpen(entry.view, deskRolesOf(access), off));
 
 /** Which menu item a screen lights: its own, or the one it belongs under (comp 1354). */
 export const litViewOf = (view: string): string => (entryOf(view) as DeskNavEntry | undefined)?.lights ?? view;

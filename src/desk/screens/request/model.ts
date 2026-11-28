@@ -132,13 +132,14 @@ export interface TypeOption {
 
 /**
  * The types this form offers. Sickness is reported from Home and never asked for
- * (P1a-D4), and time in lieu shows only for someone who holds some (comp 1440).
+ * (P1a-D4), time in lieu shows only for someone who holds some (comp 1440), and
+ * a type switched off in Settings is offered to nobody (S47: `offTypes`).
  */
-export function typeOptions(rows: readonly Row[], standing: LeaveStanding | null): TypeOption[] {
+export function typeOptions(rows: readonly Row[], standing: LeaveStanding | null, offTypes: readonly string[] = []): TypeOption[] {
   const thisYear = standing === null ? null : Number(standing.asOf.slice(0, 4));
   return TYPE_ORDER.flatMap((code) => {
     const row = rows.find((r) => r["code"] === code);
-    if (row === undefined) return [];
+    if (row === undefined || offTypes.includes(code)) return [];
     const held = standing?.types.find((one) => String(one.typeId) === String(row.id) || one.code === code);
     if (code === "toil" && (held === undefined || held.lots.length === 0)) return [];
     const hasBalance = row["kind"] === "balance";

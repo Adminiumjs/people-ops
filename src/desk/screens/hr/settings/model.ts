@@ -1,5 +1,6 @@
 /** Settings (comp D53) as pure answers: the one settings row, and what a save sends. */
 import { isOff } from "../../../switches.ts";
+import type { DeskKey } from "../../../i18n/index.ts";
 import { text, type Row } from "../../../wire.ts";
 
 export type AwayScope = "team" | "everyone";
@@ -53,4 +54,12 @@ export function changesOf(before: SettingsForm, after: SettingsForm): Record<str
   if (before.away !== after.away) out["away_scope"] = after.away;
   for (const column of SWITCH_COLUMNS) if (before.on[column] !== after.on[column]) out[column] = after.on[column];
   return out;
+}
+
+/** What each switch hides while off (S47), then what the comp and S46 say of it. */
+const SWITCH_HIDES: Record<SwitchColumn, DeskKey> = { time_in_lieu_on: "settings.on.toilHides", checklists_on: "settings.on.checklistsHides", company_documents_on: "settings.on.docsHides", confidential_area_on: "settings.on.confHides", absence_by_team_on: "settings.on.absenceHides" };
+
+export function switchLine(t: (key: DeskKey) => string, column: SwitchColumn, mayHide: boolean): string {
+  const more: DeskKey[] = column === CONFIDENTIAL_SWITCH ? ["settings.on.confHelp", ...(mayHide ? [] : (["settings.on.confOnly"] as const))] : column === ABSENCE_SWITCH ? ["settings.on.absenceSub"] : [];
+  return [SWITCH_HIDES[column], ...more].map((key) => t(key)).join(" ");
 }

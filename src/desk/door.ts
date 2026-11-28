@@ -111,6 +111,8 @@ export interface Me {
   company: string | null;
   /** The desk's sections the company has switched off in Settings (S45); none when unset or unread. */
   off?: readonly SwitchableView[];
+  /** The leave types switched off in Settings, by code (S47: Time in lieu): offered for nothing new; what is already held stays. */
+  offTypes?: readonly string[];
 }
 
 /** The desk's sections a Settings switch can hide (S45): First weeks (Checklists) and Documents (Company documents). */

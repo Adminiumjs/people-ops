@@ -22,7 +22,7 @@ export async function readFormFacts(door: DeskDoor, me: Me): Promise<FormFacts> 
     door.leave.state().catch((): LeaveStanding | null => null),
     departmentId === null || departmentId === undefined ? Promise.resolve(null) : door.row("departments", departmentId as Row["id"]).catch(() => null),
   ]);
-  return { types: typeOptions(rows, standing), team: text(department?.["name"]) };
+  return { types: typeOptions(rows, standing, me.offTypes), team: text(department?.["name"]) };
 }
 
 /** The calendar's marks. A failed read only leaves the calendar unmarked: the count is the quote's either way. */

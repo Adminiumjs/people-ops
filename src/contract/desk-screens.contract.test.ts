@@ -25,7 +25,11 @@ import { summaryOf } from "../desk/screens/request/model.ts";
 import { awayByDay, awayToday, chainOf, filterPeople } from "../desk/screens/people/model.ts";
 import { readMonth, readPeople } from "../desk/screens/people/reads.ts";
 import { DIRECTORY } from "../manifest/roles.ts";
-import { barFor, canOpen, firstViewFor, sectionOf } from "../desk/nav.ts";
+import { barFor, canOpen, firstViewFor, sectionOf, sidebarFor, staffNavFor } from "../desk/nav.ts";
+import { readFormFacts } from "../desk/screens/request/reads.ts";
+import { typeOptions } from "../desk/screens/request/model.ts";
+import { formOf, SWITCH_COLUMNS } from "../desk/screens/hr/settings/model.ts";
+import { readSettings } from "../desk/screens/hr/settings/reads.ts";
 import { askHr, changedDetails, markRead, readDocs, readFirst, readMeFacts, saveDetails, tickTask, isMine } from "../desk/screens/me/reads.ts";
 import { dayOf, type Row as DeskRow } from "../desk/wire.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
@@ -192,6 +196,71 @@ describe.skipIf(why !== null)(`the desk's screens as their people${why === null 
             await turn("confidential_area_on", true);
           }
         }, 120_000);
+      });
+
+      describe("What the switches hide (S47)", () => {
+        const settingsId = async () => (await stand.rows("settings"))[0]!["id"];
+        const turn = async (values: Row) => stand.patch("settings", await settingsId(), values);
+
+        it("Time in lieu off: no one is offered it for anything new; requests and balances held stay", async () => {
+          const held = { requests: (await readMyTimeOff(alice.desk, alice.me)).requests.length, state: await alice.desk.leave.state() };
+          await turn({ time_in_lieu_on: false });
+          try {
+            for (const [name, person] of [["alice", co.alice], ["mia", co.mia], ["hana", co.hana], ["sue", co.sue]] as const) {
+              const one = await seat(person);
+              // Each role reads the switch through its own grants; no section moves for it.
+              expect([one.me.offTypes, one.me.off], name).toEqual([["toil"], []]);
+              const offered = (await readFormFacts(one.desk, one.me)).types.map((o) => o.code);
+              expect(offered, name).not.toContain("toil");
+              if (name !== "sue") expect(offered, name).toContain("annual");
+            }
+            // The engine's own types and Alice's own standing, as if she held time in lieu: still not offered while off.
+            const fresh = await seat(co.alice);
+            const types = await fresh.desk.rows("leave_types");
+            const toil = types.find((t) => t["code"] === "toil")!;
+            const standing = (await fresh.desk.leave.state())!;
+            const lot = { tier: null, from: "2026-11-01", until: "2026-12-31", state: "open", amount: 1000, used: 0, left: 1000, virtual: false };
+            const holding = { ...standing, types: [{ typeId: toil["id"] as string, code: "toil", years: [], lots: [lot] }, ...standing.types.filter((one) => one.code !== "toil")] };
+            expect(typeOptions(types, holding, fresh.me.offTypes).map((o) => o.code)).not.toContain("toil");
+            expect(typeOptions(types, holding, []).map((o) => o.code)).toContain("toil");
+            // What is already held stays: the same requests, the same figures.
+            expect((await readMyTimeOff(fresh.desk, fresh.me)).requests.length).toBe(held.requests);
+            expect(await fresh.desk.leave.state()).toEqual(held.state);
+            // HR's Settings still draws the switch, off, so HR can turn it back on.
+            const hana = await seat(co.hana);
+            expect(canOpen("settings", hana.desk.who().roles, hana.me.off)).toBe(true);
+            expect(formOf(await readSettings(hana.desk)).on.time_in_lieu_on).toBe(false);
+          } finally {
+            await turn({ time_in_lieu_on: true });
+          }
+          expect((await seat(co.alice)).me.offTypes).toEqual([]);
+        }, 300_000);
+
+        it("Checklists, Company documents and Confidential area off: every menu loses them, HR's included, and Settings shows all five", async () => {
+          await turn({ checklists_on: false, company_documents_on: false, confidential_area_on: false });
+          try {
+            const hazel = await seat(co.hazel);
+            const roles = hazel.desk.who().roles;
+            expect(roles).toEqual(expect.arrayContaining(["hr", "confidential"]));
+            const menus = [...sidebarFor(roles, hazel.me.off).flatMap((g) => g.views), ...barFor(roles, hazel.me.off), ...staffNavFor({ roles: roles.map((r) => ({ slug: `hr-${r}` })) }, hazel.me.off).map((e) => e.view)];
+            for (const view of ["first", "docs", "checklists", "running", "handbook", "confidential"]) {
+              expect(menus, view).not.toContain(view);
+              expect(canOpen(view, roles, hazel.me.off), view).toBe(false);
+            }
+            expect(menus).toContain("settings");
+            // Settings reads all five, the three off, for HR and for the Confidential holder.
+            for (const one of [hazel, await seat(co.hana)]) {
+              const on = formOf(await readSettings(one.desk)).on;
+              expect(Object.keys(on)).toEqual([...SWITCH_COLUMNS]);
+              expect([on.checklists_on, on.company_documents_on, on.confidential_area_on, on.time_in_lieu_on]).toEqual([false, false, false, true]);
+            }
+            const cora = await seat(co.cora);
+            expect(canOpen("confidential", cora.desk.who().roles, cora.me.off)).toBe(false);
+          } finally {
+            await turn({ checklists_on: true, company_documents_on: true, confidential_area_on: true });
+          }
+          expect((await seat(co.hazel)).me.off).toEqual([]);
+        }, 300_000);
       });
 
       describe("I'm off sick, E26-E29", () => {
