@@ -76,6 +76,19 @@ export default defineConfig({
      * with no side writes nothing. The nav is the module the desk routes with.
      */
     surfaceJsonPlugin({ appKey: APP_KEY, appLabelKey: APP_LABEL_KEY, nav: SURFACE_NAV, messages: SURFACE_MESSAGES }),
+    /*
+     * The demo's world (`foundry-sample.json?url`) is emitted as a file when the
+     * demo's module is read, before the branch that imports it folds away. On a
+     * surface build nothing links to it, so it would ship as a stray 640 kB copy
+     * of the sample beside the desk: dropped here.
+     */
+    {
+      name: "people-ops:no-sample-on-a-surface",
+      generateBundle(_options, bundle) {
+        if ((process.env["VITE_ADMINIUM_SURFACE_SIDE"] ?? "") === "") return;
+        for (const name of Object.keys(bundle)) if (/(^|\/)foundry-sample-[^/]*\.json$/.test(name)) delete bundle[name];
+      },
+    },
   ],
   build: {
     rollupOptions: {
