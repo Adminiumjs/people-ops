@@ -221,7 +221,8 @@ export interface SetupFacts {
   /** Each place, its zone and rules, and whether HR has confirmed this year's and next year's calendar. */
   places: { id: string; name: string; zone: string; policyGroup: string | null; years: { year: number; confirmed: boolean }[] }[];
   /** Each group of leave rules: its starting point (`england-wales`, `germany`, `us`, …), how many rules, and a US group with no figure yet. */
-  policyGroups: { id: string; preset: string | null; policies: number; defaultUnconfirmed: boolean }[];
+  /** `limits` (S50 b): what the group's country preset does not model, in the reader's language; absent on an engine before it. */
+  policyGroups: { id: string; preset: string | null; policies: number; defaultUnconfirmed: boolean; limits?: string[] }[];
   patterns: number;
   types: number;
   /** People on the books with an account. */

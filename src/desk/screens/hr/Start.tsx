@@ -25,6 +25,9 @@ import { Latin, Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Empty, Field, KV, P, Page, Pill, Row, Rows, Stats, type Tone } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
 import { inviteReasonKey } from "./people/model.ts";
+import { groupLimits } from "./rules/limits.ts";
+import { Limits } from "./rules/Limits.tsx";
+import { useI18n } from "../../../i18n/index.tsx";
 import { keepSlip, useHr } from "./store.ts";
 import {
   batchesOf,
@@ -342,6 +345,7 @@ const PRESET: Record<string, DeskKey> = { "england-wales": "start.ru.p.ew", germ
 
 function RulesPanel({ r }: { r: StartRead }) {
   const t = useDeskT();
+  const { locale } = useI18n();
   const fmt = useFmt();
   const s = r.facts.setup;
   const without = s.places.filter((p) => p.policyGroup === null);
@@ -366,6 +370,9 @@ function RulesPanel({ r }: { r: StartRead }) {
           );
         })}
       </Rows>
+      {s.policyGroups.map((g) => (
+        <Limits key={g.id} name={String(r.groups.find((one) => String(one.id) === g.id)?.["name"] ?? g.id)} limits={groupLimits(g, locale)} />
+      ))}
       {without.length > 0 && <P>{t("start.ru.noGroup", { names: fmt.list(without.map((p) => p.name)) })}</P>}
       <Btns layout="end">
         <Btn kind="pri" icon="scale" onClick={() => go("rules")}>

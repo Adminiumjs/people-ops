@@ -21,6 +21,9 @@ import { readStart, type StartRead } from "./start/reads.ts";
 import { DEFAULT_DAYS, floorDays } from "./rules/model.ts";
 import { EMPTY_TEAM, PRESET_OF, TEAM_COUNTRIES, teamProblems, type TeamCountry, type TeamForm, type TeamProblem } from "./start/team.ts";
 import { setUpTeam, type TeamDone } from "./start/teamReads.ts";
+import { groupLimits, presetLimits } from "./rules/limits.ts";
+import { Limits } from "./rules/Limits.tsx";
+import { useI18n } from "../../../i18n/index.tsx";
 
 const ERR: Record<Exclude<TeamProblem, "days">, DeskKey> = { company: "start.fill", country: "team.err.country", place: "start.fill", zone: "start.pl.err.zone" };
 const FIELD: Record<TeamProblem, string> = { company: "pd-tm-co", country: "pd-tm-k", place: "pd-tm-pl", zone: "pd-tm-z", days: "pd-tm-a" };
@@ -28,6 +31,12 @@ const FIELD: Record<TeamProblem, string> = { company: "pd-tm-co", country: "pd-t
 const AFTER: readonly StepKey[] = ["people", "check", "invite"];
 const COUNTRY_KEY: Record<TeamCountry, DeskKey> = { GB: "start.pl.c.GB", DE: "start.pl.c.DE", US: "start.pl.c.US" };
 const GROUP_KEY: Record<TeamCountry, DeskKey> = { GB: "start.ru.p.ew", DE: "start.ru.p.de", US: "start.ru.p.us" };
+
+/** A country's limits (S50 b): a group of it the setup read already answers, else the catalogue's words. */
+function countryLimits(r: StartRead, preset: string, locale: Parameters<typeof presetLimits>[1]): readonly string[] {
+  const group = r.facts.setup.policyGroups.find((g) => g.preset === preset && g.limits !== undefined);
+  return group === undefined ? presetLimits(preset, locale) : groupLimits(group, locale);
+}
 
 async function readAll(d: Parameters<typeof readStart>[0]): Promise<StartRead> {
   const out = await readStart(d);
@@ -44,6 +53,7 @@ export function SmallTeam() {
 
 function TeamBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   const t = useDeskT();
+  const { locale } = useI18n();
   const fmt = useFmt();
   const me = useMe();
   const { door } = useEnv();
@@ -92,6 +102,7 @@ function TeamBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
             hint={t("team.countryHint")}
             error={err("country")}
           />
+          {form.country !== "" && <Limits key={form.country} limits={countryLimits(r, PRESET_OF[form.country], locale)} open />}
           <Field id="pd-tm-pl" label={t("start.pl.name")} req hint={t("start.pl.nameHint")} value={form.place} onChange={(v) => set("place", v)} error={err("place")} />
           {form.country === "US" && (
             <Field id="pd-tm-z" kind="select" label={t("start.pl.zone")} req dir="ltr" value={form.zone} onChange={(v) => set("zone", v)} options={[["", t("add.choose")], ...ZONES.map((z) => [z, z] as [string, string])]} error={err("zone")} />

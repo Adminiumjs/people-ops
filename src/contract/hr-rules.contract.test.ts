@@ -12,6 +12,8 @@ import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
 import { changeFrom, policyRow, unconfirmed } from "../desk/screens/hr/rules/model.ts";
 import { hrOf } from "../desk/screens/hr/people/reads.ts";
 import { addGroup, changePolicy, confirmDays, readRules } from "../desk/screens/hr/rules/reads.ts";
+import { groupLimits } from "../desk/screens/hr/rules/limits.ts";
+import { LIMIT_WORDS } from "../desk/hr/limit-words.ts";
 import { makeCompany, type Company } from "./company.ts";
 import { deskOf, meOf } from "./desk.ts";
 import { ENGINES, missing, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
@@ -91,6 +93,28 @@ describe.skipIf(why !== null)(`HR's leave rules on the real routes${why === null
         const stale = await hrOf(hana).create("leave_policies", policyRow(england, change));
         expect(stale.ok).toBe(false);
         if (!stale.ok) expect([409, 422]).toContain(stale.refusal.status);
+      });
+
+      it("says what each country's rules don't model, in the reader's language (S50 b)", async () => {
+        const english = await readRules(hana, 2026);
+        const byName = (name: string) => english.groups.find((g) => g.name === name)!;
+        // Each group the engine answers, sentence for sentence the desk's copy of the catalogue.
+        for (const [name, preset] of [["England", "england-wales"], ["Germany", "germany"], ["Austin", "us"]] as const) {
+          expect(english.limits[byName(name).id], name).toEqual(LIMIT_WORDS[preset]["en-US"]);
+          expect(groupLimits({ preset, limits: english.limits[byName(name).id] }, "en-US")).toEqual(LIMIT_WORDS[preset]["en-US"]);
+        }
+        // HR reading in German is answered in German.
+        expect((await co.hana.caller.patch("/api/v1/me/prefs", { locale: "de_DE" })).status).toBe(200);
+        try {
+          const german = await readRules(hana, 2026);
+          expect(german.limits[byName("Germany").id]).toEqual(LIMIT_WORDS.germany["de-DE"]);
+          expect(german.limits[byName("England").id]).toEqual(LIMIT_WORDS["england-wales"]["de-DE"]);
+        } finally {
+          await co.hana.caller.patch("/api/v1/me/prefs", { locale: null });
+        }
+        // Nobody else reads the setup: the rules still show, with no limits of the engine's.
+        const { desk } = await deskOf(co.mia.caller);
+        expect((await readRules(desk, 2026)).limits).toEqual({});
       });
 
       it("refuses an employee and a manager every rules write", async () => {

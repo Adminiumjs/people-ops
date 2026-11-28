@@ -20,6 +20,8 @@ import { Banner, Btn, Btns, Card, Field, H, KV, P, Page, Pill, Rows, Row, Table 
 import { CantReach } from "../Status.tsx";
 import { changeFrom, changeMissing, daysFigure, DEFAULT_DAYS, floorDays, PRESET_KEY, PRESETS, TYPE_KIND_KEY, unconfirmed, VISIBILITY_KEY, type PolicyChange, type PolicyField, type PresetKey, type RuleGroup } from "./rules/model.ts";
 import { addGroup, changePolicy, confirmDays, readRules } from "./rules/reads.ts";
+import { groupLimits, presetLimits } from "./rules/limits.ts";
+import { Limits } from "./rules/Limits.tsx";
 import { useHr } from "./store.ts";
 import { typeWord } from "../../typeWord.ts";
 
@@ -40,7 +42,7 @@ export function Rules() {
   const read = useRead((d) => readRules(d, year), [year]);
   if (read.state === "loading") return <Page wide desktopOnly main={<Skeleton height={420} />} />;
   if (read.state === "failed") return <CantReach onRetry={read.reload} />;
-  const { types, groups } = read.value;
+  const { types, groups, limits } = read.value;
   if (useHr.getState().groups !== groups.length) queueMicrotask(() => useHr.setState({ groups: groups.length }));
   return (
     <Page
@@ -69,7 +71,7 @@ export function Rules() {
             />
           </Card>
           {groups.map((g) => (
-            <GroupCard key={g.id} group={g} today={today} onChanged={read.reload} />
+            <GroupCard key={g.id} group={g} limits={limits[g.id]} today={today} onChanged={read.reload} />
           ))}
           <AddGroup today={today} onChanged={read.reload} />
         </>
@@ -88,7 +90,7 @@ export function RulesSub() {
 /** "31 March": a yearly rule's day, with no weekday, since it falls on another one each year (P2b-D3). */
 const monthDay = (locale: string, md: string): string => new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { day: "numeric", month: "long", timeZone: "UTC" }).format(Date.UTC(2001, Number(md.slice(0, 2)) - 1, Number(md.slice(3, 5))));
 
-function GroupCard({ group: g, today, onChanged }: { group: RuleGroup; today: string; onChanged: () => void }) {
+function GroupCard({ group: g, limits, today, onChanged }: { group: RuleGroup; limits: readonly string[] | undefined; today: string; onChanged: () => void }) {
   const t = useDeskT();
   const { locale } = useI18n();
   const fmt = useFmt();
@@ -186,6 +188,7 @@ function GroupCard({ group: g, today, onChanged }: { group: RuleGroup; today: st
           </Rows>
         </>
       )}
+      <Limits limits={groupLimits({ preset: g.preset, limits }, locale)} />
       {refused !== null && (
         <Banner tone="danger" icon="circle-alert" role="alert">
           {refused}
@@ -218,6 +221,7 @@ function GroupCard({ group: g, today, onChanged }: { group: RuleGroup; today: st
 
 function AddGroup({ today, onChanged }: { today: string; onChanged: () => void }) {
   const t = useDeskT();
+  const { locale } = useI18n();
   const fmt = useFmt();
   const { busy, run } = useRun();
   const [name, setName] = useState("");
@@ -252,6 +256,7 @@ function AddGroup({ today, onChanged }: { today: string; onChanged: () => void }
         error={tried && preset === "" ? t("rules.add.countryErr") : undefined}
       />
       {preset !== "" && <Pill tone="warn">{t("rules.add.usNote", { days: fmt.days(DEFAULT_DAYS[preset]) })}</Pill>}
+      {preset !== "" && <Limits key={preset} limits={presetLimits(preset, locale)} open />}
       {refused !== null && (
         <Banner tone="danger" icon="circle-alert" role="alert">
           {refused}
