@@ -9798,15 +9798,7 @@
                       "starts",
                       "last-day",
                       "confidential"
-                    ],
-                    "enumLabels": {
-                      "contested": "Contested days",
-                      "at-hr": "Waiting at HR",
-                      "notices": "Year-end notices",
-                      "starts": "Starts",
-                      "last-day": "Last day",
-                      "confidential": "Confidential documents falling due"
-                    }
+                    ]
                   },
                   {
                     "name": "name",

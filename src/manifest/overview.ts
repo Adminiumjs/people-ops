@@ -78,15 +78,12 @@ const kpi = (i: string, place: Place, en: string, metric: string, icon: string, 
 const small = (i: string, place: Place, en: string, metric: string, more: Json = {}): Json =>
   card(i, "kpi-stat-tile-compact", place, en, { ...COUNT, binding: tile(metric), ...more });
 
-/** What each line of "Needs you" is, in words (the engine's `kind`). */
-const NEEDS_YOU_KINDS: Record<string, string> = {
-  contested: "Contested days",
-  "at-hr": "Waiting at HR",
-  notices: "Year-end notices",
-  starts: "Starts",
-  "last-day": "Last day",
-  confidential: "Confidential documents falling due",
-};
+/**
+ * The kinds of line Needs you holds. Their words are the engine's, in the
+ * reader's language (the binding's own `enumLabels`, `email:leaveFigures.needsYou`):
+ * the card names no labels of its own, which would put English over them.
+ */
+const NEEDS_YOU_KINDS = ["contested", "at-hr", "notices", "starts", "last-day", "confidential"];
 
 export const OVERVIEW_LAYOUT = {
   version: 1,
@@ -114,7 +111,7 @@ export const OVERVIEW_LAYOUT = {
     card("needs-you", "mini-table", [0, 7, 5, 6], "Needs you", {
       limit: 6,
       columns: [
-        { name: "kind", label: "What", labels: others("What"), logicalType: "enum", enumValues: Object.keys(NEEDS_YOU_KINDS), enumLabels: NEEDS_YOU_KINDS },
+        { name: "kind", label: "What", labels: others("What"), logicalType: "enum", enumValues: NEEDS_YOU_KINDS },
         { name: "name", label: "Who", labels: others("Who") },
         { name: "day", label: "Day", labels: others("Day"), logicalType: "date" },
         { name: "count", label: "How many", labels: others("How many"), logicalType: "integer" },
