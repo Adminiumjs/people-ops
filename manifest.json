@@ -8392,7 +8392,8 @@
               "leave-still-off",
               "leave-covering",
               "leave-days-owed",
-              "records-expiring"
+              "records-expiring",
+              "leave-weekly"
             ],
             "label": {
               "en-US": "Kind",
@@ -8576,6 +8577,16 @@
                     "ar-EG": "مستندات سرية تنتهي صلاحيتها",
                     "zh-CN": "即将到期的机密文档",
                     "zh-TW": "即將到期的機密文件"
+                  },
+                  "leave-weekly": {
+                    "en-US": "Weekly team note",
+                    "de-DE": "Wöchentliche Team-Notiz",
+                    "fr-FR": "Note hebdomadaire de l’équipe",
+                    "da-DK": "Ugentlig teamnote",
+                    "cs-CZ": "Týdenní zpráva o týmu",
+                    "ar-EG": "ملاحظة الفريق الأسبوعية",
+                    "zh-CN": "每周团队简报",
+                    "zh-TW": "每週團隊簡報"
                   }
                 }
               }
@@ -11959,7 +11970,8 @@
       "leave-still-off": "hr-leave-still-off",
       "leave-covering": "hr-leave-covering",
       "leave-days-owed": "hr-leave-days-owed",
-      "records-expiring": "hr-records-expiring"
+      "records-expiring": "hr-records-expiring",
+      "leave-weekly": "hr-leave-weekly"
     },
     "classes": {
       "leave-asked": "service",
@@ -11978,7 +11990,8 @@
       "leave-still-off": "service",
       "leave-covering": "service",
       "leave-days-owed": "service",
-      "records-expiring": "service"
+      "records-expiring": "service",
+      "leave-weekly": "service"
     }
   },
   "emailTemplates": [
@@ -21487,6 +21500,377 @@
               "data": {
                 "paras": [
                   "您收到此郵件的原因：您可以在 {{appName}} 中查看機密文件。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        }
+      }
+    },
+    {
+      "key": "hr-leave-weekly",
+      "brand": {
+        "name": "",
+        "mark": "logo",
+        "accent": "#0e7490",
+        "fromName": "",
+        "fromEmail": ""
+      },
+      "name": {
+        "en-US": "Weekly team note",
+        "de-DE": "Wöchentliche Team-Notiz",
+        "fr-FR": "Note hebdomadaire de l’équipe",
+        "da-DK": "Ugentlig teamnote",
+        "cs-CZ": "Týdenní zpráva o týmu",
+        "ar-EG": "ملاحظة الفريق الأسبوعية",
+        "zh-CN": "每周团队简报",
+        "zh-TW": "每週團隊簡報"
+      },
+      "vars": [
+        "appName",
+        "recipient.first_name",
+        "staff_url"
+      ],
+      "locales": {
+        "en-US": {
+          "subject": "Your weekly team note",
+          "preheader": "Who in your team is away next week, and what waits for you.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Your week ahead"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hello {{recipient.first_name}}, here is who in your team is away next week, and what waits for your decision."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Open the queue",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "You get this note once a week because people in your team report to you. It says who is away, never why."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "de-DE": {
+          "subject": "Ihre wöchentliche Team-Notiz",
+          "preheader": "Wer aus Ihrem Team nächste Woche abwesend ist und was auf Sie wartet.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Ihre Woche"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hallo {{recipient.first_name}}, hier sehen Sie, wer aus Ihrem Team nächste Woche abwesend ist und was auf Ihre Entscheidung wartet."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Warteschlange öffnen",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Sie erhalten diese Notiz einmal pro Woche, weil Personen in Ihrem Team an Sie berichten. Sie sagt, wer abwesend ist, nie warum."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "fr-FR": {
+          "subject": "Votre note hebdomadaire de l’équipe",
+          "preheader": "Qui est absent dans votre équipe la semaine prochaine, et ce qui vous attend.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Votre semaine"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Bonjour {{recipient.first_name}}, voici qui est absent dans votre équipe la semaine prochaine, et ce qui attend votre décision."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Ouvrir la file",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Vous recevez cette note une fois par semaine parce que des personnes de votre équipe vous sont rattachées. Elle dit qui est absent, jamais pourquoi."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "da-DK": {
+          "subject": "Din ugentlige teamnote",
+          "preheader": "Hvem i dit team der er væk i næste uge, og hvad der venter på dig.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Din uge"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Hej {{recipient.first_name}}, her kan du se, hvem i dit team der er væk i næste uge, og hvad der venter på din afgørelse."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Åbn køen",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Du får denne note en gang om ugen, fordi personer i dit team refererer til dig. Den siger, hvem der er fraværende, aldrig hvorfor."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "cs-CZ": {
+          "subject": "Vaše týdenní zpráva o týmu",
+          "preheader": "Kdo z vašeho týmu bude příští týden pryč a co na vás čeká.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "Váš týden"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "Dobrý den, {{recipient.first_name}}, zde je, kdo z vašeho týmu bude příští týden pryč a co čeká na vaše rozhodnutí."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "Otevřít frontu",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "Tuto zprávu dostáváte jednou týdně, protože vám podléhají lidé z vašeho týmu. Říká, kdo bude nepřítomen, nikdy proč."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "ar-EG": {
+          "subject": "ملاحظة فريقك الأسبوعية",
+          "preheader": "من سيغيب من فريقك الأسبوع القادم، وما ينتظرك.",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "أسبوعك القادم"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "مرحبًا {{recipient.first_name}}، إليك من سيغيب من فريقك الأسبوع القادم، وما ينتظر قرارك."
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "افتح قائمة الانتظار",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "تصلك هذه الرسالة مرة كل أسبوع لأن أشخاصًا في فريقك يتبعونك. إنها تذكر من سيغيب، ولا تذكر السبب أبدًا."
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-CN": {
+          "subject": "您的每周团队简报",
+          "preheader": "下周您的团队中谁不在，以及等您处理的事项。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "您的一周"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好！以下是下周您团队中不在的人，以及等您决定的事项。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "打开队列",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您团队中有人向您汇报，所以您每周会收到一次这份简报。它只说明谁不在，从不说明原因。"
+                ]
+              }
+            }
+          ],
+          "footer": "{{appName}} · People Ops"
+        },
+        "zh-TW": {
+          "subject": "您的每週團隊簡報",
+          "preheader": "下週您的團隊中誰不在，以及等您處理的事項。",
+          "blocks": [
+            {
+              "block": "email.heading",
+              "id": "heading",
+              "data": {
+                "text": "您的一週"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "intro",
+              "data": {
+                "paras": [
+                  "{{recipient.first_name}}，您好！以下是下週您團隊中不在的人，以及等您決定的事項。"
+                ]
+              }
+            },
+            {
+              "block": "email.button",
+              "id": "open",
+              "data": {
+                "label": "開啟佇列",
+                "url": "{{staff_url}}approvals"
+              },
+              "showWhen": {
+                "var": "staff_url"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "why",
+              "data": {
+                "paras": [
+                  "您團隊中有人向您匯報，所以您每週會收到一次這份簡報。它只說明誰不在，從不說明原因。"
                 ]
               }
             }

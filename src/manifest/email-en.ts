@@ -63,6 +63,11 @@ export interface Words {
     why: string;
     open: string;
   };
+  /** M18: the weekly team note (S53). The engine writes its body; these are the template's own blocks and button. */
+  weekly: {
+    why: string;
+    open: string;
+  };
 }
 
 export const EMAIL_EN: Words = {
@@ -186,6 +191,13 @@ export const EMAIL_EN: Words = {
       heading: "1 confidential document expires on {D}",
       intro: "Hello {N}, to see which one, sign in and open Documents.",
     },
+    "leave-weekly": {
+      name: "Weekly team note",
+      subject: "Your weekly team note",
+      preheader: "Who in your team is away next week, and what waits for you.",
+      heading: "Your week ahead",
+      intro: "Hello {N}, here is who in your team is away next week, and what waits for your decision.",
+    },
   },
   who: "Who",
   firstDay: "First day",
@@ -206,4 +218,5 @@ export const EMAIL_EN: Words = {
   noDetail: "This e-mail leaves out the kind of time off on purpose.",
   footer: "{APP} · People Ops",
   expiring: { headingMany: "{C} confidential documents expire soon, the first on {D}", introMany: "Hello {N}, to see which ones, sign in and open Documents.", leavesOut: "This e-mail leaves out names and kinds on purpose.", why: "Why you got this: you may read confidential documents in {APP}.", open: "Open Documents" },
+  weekly: { why: "You get this note once a week because people in your team report to you. It says who is away, never why.", open: "Open the queue" },
 };

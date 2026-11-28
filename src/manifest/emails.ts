@@ -16,6 +16,8 @@
  *    balance or a figure of days: what changed and where to look;
  *  - the expiry notice is sent in the words stored when it was written (D27):
  *    the engine puts them in place of these blocks.
+ *  - the weekly team note (M18) is sent in the words the engine writes for each
+ *    manager, in their language; its blocks here stand only where it sends none.
  */
 import { EMAIL_EN, type Words } from "./email-en.ts";
 import { EMAIL_AR, EMAIL_CS, EMAIL_DA, EMAIL_DE, EMAIL_FR, EMAIL_ZH_CN, EMAIL_ZH_TW } from "./email-words.ts";
@@ -70,11 +72,13 @@ export const TO_THE_PERSON: ReadonlySet<Kind> = new Set(["leave-decided", "leave
 export const NOT_ONE_REQUEST: ReadonlySet<Kind> = new Set(["leave-returned", "leave-expiry", "leave-adjusted", "leave-covering", "leave-days-owed", "records-expiring"]);
 /** The kinds about no one's time off: their reader holds a role, not a request (M16). */
 export const ABOUT_RECORDS: ReadonlySet<Kind> = new Set(["records-expiring"]);
+/** The kinds about a manager's team, not one request: they open the queue (M18). */
+export const ABOUT_THE_TEAM: ReadonlySet<Kind> = new Set(["leave-weekly"]);
 
 function blocks(kind: Kind, w: Words): Block[] {
   const k = w.kinds[kind];
   // An install with no public address has no link to give: the button is left out, never sent dead.
-  const open = when("staff_url", kind === "leave-covering" ? button(w.openQueue, QUEUE_LINK) : ABOUT_RECORDS.has(kind) ? button(w.expiring.open, DOCUMENTS_LINK) : NOT_ONE_REQUEST.has(kind) ? button(w.openMine, MINE_LINK) : button(w.open, REQUEST_LINK));
+  const open = when("staff_url", kind === "leave-covering" ? button(w.openQueue, QUEUE_LINK) : ABOUT_THE_TEAM.has(kind) ? button(w.weekly.open, QUEUE_LINK) : ABOUT_RECORDS.has(kind) ? button(w.expiring.open, DOCUMENTS_LINK) : NOT_ONE_REQUEST.has(kind) ? button(w.openMine, MINE_LINK) : button(w.open, REQUEST_LINK));
   const why = para("why", TO_THE_PERSON.has(kind) ? w.whyYours : w.whyDecide);
   const deciding = [when("staff_url", para("link-only", w.linkOnly))];
   switch (kind) {
@@ -131,6 +135,10 @@ function blocks(kind: Kind, w: Words): Block[] {
         open,
         para("why", w.expiring.why),
       ];
+    case "leave-weekly":
+      // To each manager (M18, S53): the engine sends its own body (who is away, every line "Away", and what waits),
+      // which takes the place of these blocks, as the expiry notice's does. Nothing here names a person or a type.
+      return [heading(k.heading), para("intro", k.intro), open, para("why", w.weekly.why)];
   }
 }
 

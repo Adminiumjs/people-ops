@@ -33,6 +33,8 @@ export const KINDS = [
   "leave-days-owed",
   // How many confidential documents run out soon, and the first date (S39, M16); told to each Confidential holder.
   "records-expiring",
+  // M18, the weekly team note (release 2, S53): told to each manager on Friday morning; the engine writes the body.
+  "leave-weekly",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 

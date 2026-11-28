@@ -422,6 +422,41 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
         expect(toCarl.filter((id) => id === waiting)).toHaveLength(1);
         expect(new Set(toCarl).size).toBe(toCarl.length);
       }, 900_000);
+
+      it("Friday morning tells a manager who in their team is away next week and what waits, once (M18, S53)", async () => {
+        // Thursday 26 November: Alice asks for Monday and Tuesday of next week, and Mia approves. Her request of
+        // 15 March (and her give-up of 15 February) still wait at Mia.
+        await stand.server.setClock(at("2026-11-26", "09:00"));
+        day = "2026-11-26";
+        const id = await ask(alice, "2026-11-30", "2026-12-01");
+        await mailTo(mia, "Alice Real asked for time off");
+        expect((await decideCard(mia.desk, await cardOf(mia, id), "approved", null, day)).ok).toBe(true);
+        await mailTo(alice, "Your time off request has an answer");
+
+        // Friday 27 November, 06:10 in London (Mia's place): the weekly round tells each manager.
+        await stand.server.setClock(at("2026-11-27", "06:10"));
+        day = "2026-11-27";
+        const note = await mailTo(mia, EMAIL_EN.kinds["leave-weekly"].subject);
+        clean(note);
+        // The engine's body, in Mia's language: what waits, then who is away, every line without a type.
+        expect(note.text).toMatch(/Decisions waiting · \d+/);
+        expect(note.text).toContain("Time off · ");
+        expect(note.text).toMatch(/Away next week · /);
+        expect(note.text).toContain("Alice");
+        expect(note.text).not.toContain("Queue clear.");
+        expect(note.text).not.toContain("Full house.");
+        expect(note.text).toMatch(/Open the queue: https?:\/\/[^\s]*\/apps\/hr\/staff\/approvals/);
+        expect(note.text).toContain("It says who is away, never why.");
+        // Nobody who leads no one is told: Alice and Bob manage nobody.
+        const all = await inbox();
+        const weekly = (m: Mail) => m.subject === EMAIL_EN.kinds["leave-weekly"].subject || m.subject === EMAIL_DE.kinds["leave-weekly"].subject;
+        for (const who of [alice, bob]) expect(all.filter((m) => weekly(m) && m.to.some((t) => t.toLowerCase().includes(who.email))), who.email).toEqual([]);
+
+        // Later the same hour, the round tells nobody again.
+        await stand.server.setClock(at("2026-11-27", "06:50"));
+        await new Promise((done) => setTimeout(done, 70_000));
+        expect((await inbox()).filter((m) => weekly(m) && m.to.some((t) => t.toLowerCase().includes(mia.email)))).toHaveLength(1);
+      }, 600_000);
     });
   });
 });

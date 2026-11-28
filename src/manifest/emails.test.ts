@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { ABOUT_RECORDS, DOCUMENTS_LINK, EMAIL_EN, emailTemplates, emailWords, layoutOf, MINE_LINK, NOT_ONE_REQUEST, QUEUE_LINK, REQUEST_LINK, TO_THE_PERSON } from "./emails.ts";
+import { ABOUT_RECORDS, ABOUT_THE_TEAM, DOCUMENTS_LINK, EMAIL_EN, emailTemplates, emailWords, layoutOf, MINE_LINK, NOT_ONE_REQUEST, QUEUE_LINK, REQUEST_LINK, TO_THE_PERSON } from "./emails.ts";
 import { LOCALES } from "./labels.ts";
 import { KINDS, templateKey } from "./outbox.ts";
 import { EMAIL_AR, EMAIL_CS, EMAIL_DA, EMAIL_DE, EMAIL_FR, EMAIL_ZH_CN, EMAIL_ZH_TW } from "./email-words.ts";
@@ -53,7 +53,7 @@ describe("the e-mails", () => {
   it("links a request's mail to that request's own desk address, and the rest to the person's time off (S31)", () => {
     for (const kind of KINDS) {
       const buttons = layoutOf(kind, "en-US").blocks.filter((b) => b.block === "email.button");
-      expect(buttons.map((b) => b.data["url"]), kind).toEqual([kind === "leave-covering" ? QUEUE_LINK : ABOUT_RECORDS.has(kind) ? DOCUMENTS_LINK : NOT_ONE_REQUEST.has(kind) ? MINE_LINK : REQUEST_LINK]);
+      expect(buttons.map((b) => b.data["url"]), kind).toEqual([kind === "leave-covering" || ABOUT_THE_TEAM.has(kind) ? QUEUE_LINK : ABOUT_RECORDS.has(kind) ? DOCUMENTS_LINK : NOT_ONE_REQUEST.has(kind) ? MINE_LINK : REQUEST_LINK]);
       // Left out where the install has no public address, never sent dead.
       expect(buttons.map((b) => b.showWhen), kind).toEqual([{ var: "staff_url" }]);
       expect(REQUEST_LINK).toBe("{{staff_url}}time-off/{{request.id}}");
@@ -64,7 +64,7 @@ describe("the e-mails", () => {
     const en = EMAIL_EN;
     for (const kind of KINDS) {
       const all = text(layoutOf(kind, "en-US"));
-      expect(all, kind).toContain(ABOUT_RECORDS.has(kind) ? en.expiring.why.replace("{APP}", "{{appName}}") : TO_THE_PERSON.has(kind) ? en.whyYours : en.whyDecide);
+      expect(all, kind).toContain(ABOUT_RECORDS.has(kind) ? en.expiring.why.replace("{APP}", "{{appName}}") : ABOUT_THE_TEAM.has(kind) ? en.weekly.why : TO_THE_PERSON.has(kind) ? en.whyYours : en.whyDecide);
       if (["leave-asked", "leave-step", "leave-change-asked", "leave-waited"].includes(kind)) expect(all, kind).toContain("The link only opens the request.");
     }
   });
@@ -113,6 +113,18 @@ describe("the daily job's mails (M03, M11, M12, M17)", () => {
     expect(waited).toContain("{{request.person_user_id.name}}");
     expect(waited).toContain(REQUEST_LINK);
     expect(waited).toContain(EMAIL_EN.whyDecide);
+  });
+});
+
+describe("the weekly team note (M18, S53)", () => {
+  it("is declared as the engine queues it, and opens the queue", () => {
+    expect(KINDS).toContain("leave-weekly");
+    const weekly = layoutOf("leave-weekly", "en-US");
+    expect(weekly.subject).toBe("Your weekly team note");
+    expect(text(weekly)).toContain(QUEUE_LINK);
+    // About a team, never one request: no request's fields, and the person reading is the manager.
+    expect(text(weekly)).not.toContain("{{request.");
+    expect(TO_THE_PERSON.has("leave-weekly")).toBe(false);
   });
 });
 
