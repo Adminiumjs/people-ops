@@ -8,7 +8,7 @@ import { hrOf, readPeople } from "../people/reads.ts";
 import { fillYear, readHolidays } from "../places/reads.ts";
 import { addGroup } from "../rules/reads.ts";
 import { addPlace, confirmYear, saveCompany, saveGoLive } from "./reads.ts";
-import { PRESET_OF, placeFormOf, teamPlan, usDays, type TeamForm, type TeamStep } from "./team.ts";
+import { PRESET_OF, placeFormOf, teamDays, teamPlan, type TeamForm, type TeamStep } from "./team.ts";
 
 /** The names the tap gives what it makes, in the language HR set up in. */
 export interface TeamNames {
@@ -74,8 +74,8 @@ export async function setUpTeam(door: DeskDoor, form: TeamForm, names: TeamNames
       const out = await addGroup(door, names.group, preset, today);
       if (!out.ok) return { ok: false, step, message: out.refusal.message };
       group = out.value;
-    } else if (step === "usDays") {
-      const days = usDays(form.days);
+    } else if (step === "days") {
+      const days = teamDays(form);
       if (group === null || days === null) return { ok: false, step, message: "" };
       if (num(group["days_per_year"]) !== days) {
         const out = await hr.save("policy_groups", group.id, { days_per_year: days });

@@ -5,10 +5,12 @@
  * The allowance lines come from the leave core this app vendors, the same code
  * the engine counts with (D26's drift gate holds the two together). They
  * explain a group's rules to HR; no person's balance is worked out here.
- * S15g: a US group with no `days_per_year` runs on a default HR has not
- * confirmed, which the core marks `{ isDefault: true, confirmBy: 'hr' }`.
+ * S15g, S44: a group with no `days_per_year` runs on its country's default,
+ * which HR has not confirmed, and the core marks `{ isDefault: true,
+ * confirmBy: 'hr' }`. A figure below the law's least is refused by the engine
+ * (`floors.ts`); the screen holds it to the same floor before it asks.
  */
-import { englandWales, germany, unitedStates, US_DEFAULT_DAYS, type LeavePreset, type PresetDefault } from "../../../../leave-core/index.ts";
+import { englandWalesWith, ENGLAND_WALES_DEFAULT_DAYS, GERMANY_DEFAULT_DAYS, germanyWith, statutoryFloorOf, unitedStates, US_DEFAULT_DAYS, type LeavePreset, type PresetDefault } from "../../../../leave-core/index.ts";
 import type { DeskKey } from "../../../i18n/index.ts";
 import { num, same, text, type Row } from "../../../wire.ts";
 
@@ -18,11 +20,23 @@ export const PRESET_KEY: Record<PresetKey, DeskKey> = { "england-wales": "rules.
 
 const isPreset = (value: unknown): value is PresetKey => typeof value === "string" && (PRESETS as readonly string[]).includes(value);
 
-/** The core's preset for a group, with the group's own US figure once HR set it. */
+/** The core's preset for a group, with the group's own days a year once HR set them (S44: every country). */
 export function presetOf(key: PresetKey, daysPerYear: number | null): LeavePreset {
-  if (key === "germany") return germany;
+  if (key === "germany") return germanyWith(daysPerYear);
   if (key === "us") return unitedStates(daysPerYear);
-  return englandWales;
+  return englandWalesWith(daysPerYear);
+}
+
+/** The days a year a group counts while it names none (England and Wales: bank holidays included). */
+export const DEFAULT_DAYS: Record<PresetKey, number> = { "england-wales": ENGLAND_WALES_DEFAULT_DAYS, germany: GERMANY_DEFAULT_DAYS, us: US_DEFAULT_DAYS };
+
+/** The law's least a year on five days a week: 28 in England and Wales, 20 in Germany; the US sets none, so 1. */
+export const floorDays = (key: PresetKey): number => statutoryFloorOf(key)?.days ?? 1;
+
+/** A group's days a year as typed: a whole number, at least the law's least; null otherwise. */
+export function daysFigure(key: PresetKey, value: string): number | null {
+  const n = /^\d{1,3}$/.test(value.trim()) ? Number(value.trim()) : null;
+  return n !== null && n >= floorDays(key) && n <= 366 ? n : null;
 }
 
 /** A full leave year at a share of full time, as the core grants it: each tier's days, in thousandths. */
@@ -38,9 +52,9 @@ export interface RuleGroup {
   id: string;
   name: string;
   preset: PresetKey | null;
-  /** The US figure HR confirmed; null while the default stands (or for another country). */
+  /** The days a year HR confirmed; null while the country's default stands. */
   daysPerYear: number | null;
-  /** What the core says is still at its default: for a US group with no figure, the 15 days HR has to confirm. */
+  /** What the core says is still at its default: a group with no figure, whose default days HR has to confirm. */
   defaults: readonly PresetDefault[];
   carryRule: string | null;
   partTimeRule: string | null;
@@ -95,7 +109,6 @@ export function groupsFrom(groups: readonly Row[], policies: readonly Row[], loc
 /** Whether a group still runs on a figure HR hasn't confirmed (S15g). */
 export const unconfirmed = (g: RuleGroup): boolean => g.defaults.some((d) => d.isDefault && d.confirmBy === "hr");
 
-export const US_DEFAULT = US_DEFAULT_DAYS;
 
 /** A policy's next version: HR's change is a new dated row, never an edit of one in use (§6, P2b-F11). */
 export interface PolicyChange {

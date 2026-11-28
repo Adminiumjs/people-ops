@@ -84,6 +84,8 @@ export function storedStatus(r: Doc): string {
 }
 
 const PRESETS: Record<string, string> = { england: "england-wales", germany: "germany" };
+/** A group's days a year as its preset reads them (S44): the allowance with the public holidays a full timer has on top (England's 25 + 8), in whole days. */
+const daysPerYear = (g: Doc): number => ((g["annualDays"] as number) + ((g["publicHolidays"] as number | undefined) ?? 0)) / 1000;
 const LANGUAGE: Record<string, string> = { england: "en-US", germany: "de-DE" };
 /**
  * Each request event's state after it, as the engine writes `to_state` (the row's status once the verb has run). A change
@@ -108,7 +110,8 @@ function eventData(e: Doc): Row | null {
 function setupTables(w: World): SampleTable[] {
   const positionOf = (name: string) => w.positions.find((x) => x["name"] === name)!["id"] as string;
   return [
-    { ref: "policy_groups", rows: w.groups.map((g) => ({ "@label": `group:${g["id"]}`, name: g["name"], preset: PRESETS[g["id"]], carry_rule: g["carry"]["rule"], part_time_rule: g["partTimeRule"], holiday_rule: g["holidays"], rounding: g["rounding"] })) },
+    // Each group names its days a year (S44), as a company that has confirmed its rules: England and Wales with its 8 bank holidays (33), Germany 28.
+    { ref: "policy_groups", rows: w.groups.map((g) => ({ "@label": `group:${g["id"]}`, name: g["name"], preset: PRESETS[g["id"]], days_per_year: daysPerYear(g), carry_rule: g["carry"]["rule"], part_time_rule: g["partTimeRule"], holiday_rule: g["holidays"], rounding: g["rounding"] })) },
     { ref: "leave_types", rows: w.types.map((t) => ({ "@label": `type:${t["id"]}`, code: t["id"], name: t["name"], short_name: t["short"], icon: t["icon"], color: t["color"], kind: t["kind"], visibility: t["visibility"], needs_approval: !["sick", "parental"].includes(t["id"]), asks_reason: t["reasonField"] })) },
     { ref: "leave_policies", rows: w.policies.map((p) => ({ policy_group_id: ref(`group:${p["group"]}`), version: p["version"], valid_from: p["from"], threshold_days: p["thresholdDays"], min_notice_days: p["minNoticeDays"], grace_days: p["graceDays"], wait_days: p["waitDays"], summary: p["summary"] })) },
     { ref: "departments", rows: w.departments.map((d) => ({ "@label": `department:${d["id"]}`, name: d["name"], lead: who(d["lead"]) })) },

@@ -44,7 +44,7 @@ describe.skipIf(why !== null)(`a small team, set up in one go${why === null ? ""
       let piaRow: string;
       let piaUser: string;
       let olaRow: string;
-      const form: TeamForm = { ...EMPTY_TEAM, company: "Kiln & Co", country: "GB", place: "Sheffield", reportsToMe: true };
+      const form: TeamForm = { ...EMPTY_TEAM, company: "Kiln & Co", country: "GB", place: "Sheffield", days: "33", reportsToMe: true };
       const count = async (ref: string) => (await stand.rows(ref)).length;
 
       beforeAll(async () => {
@@ -85,7 +85,7 @@ describe.skipIf(why !== null)(`a small team, set up in one go${why === null ? ""
       it("does Get started's first five steps in one tap, from the server's own figures (D38)", async () => {
         const out = await setUpTeam(pia, form, NAMES, TODAY, piaRow);
         if (!out.ok) throw new Error(JSON.stringify(out));
-        expect(out.value.steps).toEqual(["company", "goLive", "rules", "place", "holidays", "week", "team", "managers"]);
+        expect(out.value.steps).toEqual(["company", "goLive", "rules", "days", "place", "holidays", "week", "team", "managers"]);
         // England and Wales' public holidays, 2026 and 2027: eight each.
         expect(out.value.holidays).toBe(16);
         // Ola reports to Pia now.
@@ -97,6 +97,8 @@ describe.skipIf(why !== null)(`a small team, set up in one go${why === null ? ""
         const [group, ...moreGroups] = await stand.rows("policy_groups");
         expect(moreGroups).toEqual([]);
         expect(group!["preset"]).toBe("england-wales");
+        // S44: the days a year are asked in every country, and saved on the group (33: 25 plus the 8 public holidays).
+        expect(Number(group!["days_per_year"])).toBe(33);
         expect((await stand.rows("leave_policies")).filter((p) => key(p["policy_group_id"]) === key(group!.id))).toHaveLength(1);
         const [place] = await stand.rows("locations");
         expect([place!["name"], place!["country"], place!["region"], place!["time_zone"], key(place!["policy_group_id"])]).toEqual(["Sheffield", "GB", "england-and-wales", "Europe/London", key(group!.id)]);
@@ -136,11 +138,24 @@ describe.skipIf(why !== null)(`a small team, set up in one go${why === null ? ""
         expect([done.you, done.places, done.hol, done.week, done.rules, done.bal]).toEqual([true, true, true, true, true, true]);
       });
 
+      it("refuses a days-a-year figure below the law's least, in plain words (S44)", async () => {
+        const [group] = await stand.rows("policy_groups");
+        const low = await pia.hr.save("policy_groups", group!.id as string, { days_per_year: 25 });
+        expect(low.ok).toBe(false);
+        if (low.ok) return;
+        expect([low.refusal.status, low.refusal.code]).toEqual([422, "VALIDATION_FAILED"]);
+        expect(low.refusal.message).toMatch(/5\.6 weeks/);
+        expect(Number((await stand.rows("policy_groups"))[0]!["days_per_year"])).toBe(33);
+        // The law's least itself is taken, and the form's own figure put back.
+        expect((await pia.hr.save("policy_groups", group!.id as string, { days_per_year: 28 })).ok).toBe(true);
+        expect((await pia.hr.save("policy_groups", group!.id as string, { days_per_year: 33 })).ok).toBe(true);
+      });
+
       it("writes nothing twice when tapped again", async () => {
         const before = await Promise.all(["policy_groups", "leave_policies", "locations", "days", "calendar_years", "work_patterns", "pattern_days", "departments", "positions", "employment_terms"].map(count));
         const out = await setUpTeam(pia, form, NAMES, TODAY, piaRow);
         if (!out.ok) throw new Error(JSON.stringify(out));
-        expect(out.value.steps).toEqual(["holidays", "managers"]);
+        expect(out.value.steps).toEqual(["days", "holidays", "managers"]);
         expect([out.value.holidays, out.value.reporting]).toEqual([0, 0]);
         expect(await Promise.all(["policy_groups", "leave_policies", "locations", "days", "calendar_years", "work_patterns", "pattern_days", "departments", "positions", "employment_terms"].map(count))).toEqual(before);
       });
@@ -155,7 +170,7 @@ describe.skipIf(why !== null)(`a small team, set up in one go${why === null ? ""
         const us: TeamForm = { ...form, country: "US", place: "Austin", zone: "America/Chicago", days: "15" };
         const out = await setUpTeam(pia, us, { ...NAMES, group: "United States" }, TODAY, piaRow);
         if (!out.ok) throw new Error(JSON.stringify(out));
-        expect(out.value.steps).toEqual(["rules", "usDays", "place", "holidays", "managers"]);
+        expect(out.value.steps).toEqual(["rules", "days", "place", "holidays", "managers"]);
         const group = (await stand.rows("policy_groups")).find((g) => g["preset"] === "us")!;
         expect(Number(group["days_per_year"])).toBe(15);
         const austin = (await stand.rows("locations")).find((l) => l["name"] === "Austin")!;

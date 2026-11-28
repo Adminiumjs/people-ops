@@ -19,7 +19,7 @@ import { Latin, Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Field, H, KV, P, Page, Pill, Rows, Row, Table } from "../../hr/parts.tsx";
 import { text } from "../../wire.ts";
 import { CantReach } from "../Status.tsx";
-import { changeFrom, changeMissing, PRESET_KEY, PRESETS, TYPE_KIND_KEY, unconfirmed, US_DEFAULT, VISIBILITY_KEY, type PolicyChange, type PolicyField, type PresetKey, type RuleGroup } from "./rules/model.ts";
+import { changeFrom, changeMissing, daysFigure, DEFAULT_DAYS, floorDays, PRESET_KEY, PRESETS, TYPE_KIND_KEY, unconfirmed, VISIBILITY_KEY, type PolicyChange, type PolicyField, type PresetKey, type RuleGroup } from "./rules/model.ts";
 import { addGroup, changePolicy, confirmDays, readRules } from "./rules/reads.ts";
 import { useHr } from "./store.ts";
 
@@ -93,7 +93,8 @@ function GroupCard({ group: g, today, onChanged }: { group: RuleGroup; today: st
   const { locale } = useI18n();
   const fmt = useFmt();
   const { busy, run } = useRun();
-  const [days, setDays] = useState(String(US_DEFAULT));
+  const fallback = g.preset === null ? null : DEFAULT_DAYS[g.preset];
+  const [days, setDays] = useState(fallback === null ? "" : String(fallback));
   const [daysErr, setDaysErr] = useState(false);
   const [editing, setEditing] = useState<PolicyChange | null>(null);
   const [tried, setTried] = useState(false);
@@ -106,14 +107,15 @@ function GroupCard({ group: g, today, onChanged }: { group: RuleGroup; today: st
   const carry = g.carryRule ?? (g.carry === null ? null : g.carry.units === null ? t("rules.carry.all") : t("rules.carry.upTo", { days: fmt.units(g.carry.units), until: monthDay(locale, g.carry.until) }));
 
   const confirm = () => {
-    const n = /^\d{1,3}$/.test(days.trim()) ? Number(days.trim()) : null;
-    if (n === null || n < 1) {
+    const n = g.preset === null ? null : daysFigure(g.preset, days);
+    if (n === null) {
       setDaysErr(true);
       return;
     }
     void run(async (d) => {
       const out = await confirmDays(d, g, n);
-      if (!out.ok) return setRefused(t("rules.refused"));
+      // Below the law's least the engine says why (S44); the screen's own check holds the same floor first.
+      if (!out.ok) return JSON.stringify(out.refusal.details).includes("too-small") ? setDaysErr(true) : setRefused(t("rules.refused"));
       toast(t("rules.us.done", { name: g.name, days: fmt.days(n) }));
       onChanged();
     });
@@ -136,11 +138,11 @@ function GroupCard({ group: g, today, onChanged }: { group: RuleGroup; today: st
     <Card title={<Latin>{g.name}</Latin>} sub={g.preset === null ? undefined : t(PRESET_KEY[g.preset])} badge={policy === null ? t("rules.noPolicy") : t("rules.version", { n: String(policy["version"] ?? "") })} badgeTone={policy === null ? "warn" : "neutral"}>
       {pending && (
         <>
-          <Banner tone="warn" icon="triangle-alert" title={t("rules.us.title", { days: fmt.days(US_DEFAULT) })}>
-            {t("rules.us.body")}
+          <Banner tone="warn" icon="triangle-alert" title={t("rules.us.title", { days: fmt.days(fallback) })}>
+            {t(g.preset === "england-wales" ? "rules.days.bodyEW" : g.preset === "germany" ? "rules.days.bodyDE" : "rules.us.body", { days: fmt.days(fallback) })}
           </Banner>
           <div className="pd-x-inline-form">
-            <Field id={`pd-ru-us-${g.id}`} label={t("rules.us.field")} req value={days} onChange={(v) => (setDaysErr(false), setDays(v))} inputMode="numeric" dir="ltr" error={daysErr ? t("rules.us.err") : undefined} />
+            <Field id={`pd-ru-us-${g.id}`} label={t("rules.us.field")} req value={days} onChange={(v) => (setDaysErr(false), setDays(v))} inputMode="numeric" dir="ltr" error={daysErr ? (g.preset !== null && g.preset !== "us" ? t("rules.days.floorErr", { days: fmt.days(floorDays(g.preset)) }) : t("rules.us.err")) : undefined} />
             <Btns>
               <Btn kind="pri" busy={busy} onClick={confirm}>
                 {t("rules.us.confirm")}
@@ -152,7 +154,7 @@ function GroupCard({ group: g, today, onChanged }: { group: RuleGroup; today: st
       <KV
         min={200}
         items={[
-          [t("rules.allowance"), g.preset === "us" && !pending && g.daysPerYear !== null ? t("rules.us.confirmed", { days: allowance }) : allowance, true],
+          [t("rules.allowance"), !pending && g.daysPerYear !== null ? t("rules.us.confirmed", { days: allowance }) : allowance, true],
           [t("rules.year"), t("rules.year.calendar")],
           [t("rules.halfDays"), t("rules.halfDays.allowed")],
           carry === null ? null : [t("rules.carry"), carry],
@@ -249,7 +251,7 @@ function AddGroup({ today, onChanged }: { today: string; onChanged: () => void }
         options={[["", t("add.choose")], ...PRESETS.map((key) => [key, t(PRESET_KEY[key])] as [string, string])]}
         error={tried && preset === "" ? t("rules.add.countryErr") : undefined}
       />
-      {preset === "us" && <Pill tone="warn">{t("rules.add.usNote", { days: fmt.days(US_DEFAULT) })}</Pill>}
+      {preset !== "" && <Pill tone="warn">{t("rules.add.usNote", { days: fmt.days(DEFAULT_DAYS[preset]) })}</Pill>}
       {refused !== null && (
         <Banner tone="danger" icon="circle-alert" role="alert">
           {refused}

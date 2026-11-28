@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeDeskT } from "../../i18n/index.ts";
 import type { Row } from "../../wire.ts";
-import { changeFrom, changeMissing, firstPolicy, groupsFrom, policyRow, unconfirmed } from "./rules/model.ts";
+import { changeFrom, changeMissing, daysFigure, firstPolicy, floorDays, groupsFrom, policyRow, unconfirmed } from "./rules/model.ts";
 
 const row = (id: string | number, more: Record<string, unknown>): Row => ({ id, ...more });
 const groups = [row(1, { name: "England", preset: "england-wales", carry_rule: "Up to 5 days carry to 31 March" }), row(2, { name: "Germany", preset: "germany" }), row(3, { name: "Austin", preset: "us", days_per_year: null }), row(4, { name: "Boston", preset: "us", days_per_year: 18 })];
@@ -46,7 +46,25 @@ describe("each rule group (D40)", () => {
     expect(by("Austin").fullTime?.total).toBe(15_000);
     expect(unconfirmed(by("Boston"))).toBe(false);
     expect(by("Boston").fullTime?.total).toBe(18_000);
-    expect(unconfirmed(by("England"))).toBe(false);
+    // S44: a group naming no days counts its country's default, HR's to confirm; one that names them is confirmed.
+    expect(unconfirmed(by("England"))).toBe(true);
+    expect(by("England").defaults).toEqual([{ field: "days_per_year", value: 33, isDefault: true, legalFigure: false, confirmBy: "hr" }]);
+  });
+
+  it("takes a group's own days a year in England and Germany, never below the law's least (S44)", () => {
+    const own = groupsFrom([row(1, { name: "England", preset: "england-wales", days_per_year: 30 }), row(2, { name: "Germany", preset: "germany", days_per_year: 30 }), row(5, { name: "Low", preset: "england-wales", days_per_year: 20 })], [], [], [], 2026);
+    const at = (name: string) => own.find((g) => g.name === name)!;
+    // England and Wales: the figure holds the 8 bank holidays, which a full timer has on top.
+    expect(at("England").fullTime?.total).toBe(22_000);
+    expect(unconfirmed(at("England"))).toBe(false);
+    expect(at("Germany").fullTime?.tiers).toEqual([
+      { tier: "statutory", amount: 20_000 },
+      { tier: "extra", amount: 10_000 },
+    ]);
+    // A stored figure below the floor counts as the floor (the engine refuses one being written).
+    expect(at("Low").fullTime?.total).toBe(20_000);
+    expect([daysFigure("england-wales", "28"), daysFigure("england-wales", "27"), daysFigure("germany", "20"), daysFigure("germany", "19"), daysFigure("us", "1"), daysFigure("us", "0")]).toEqual([28, null, 20, null, 1, null]);
+    expect([floorDays("england-wales"), floorDays("germany"), floorDays("us")]).toEqual([28, 20, 1]);
   });
 });
 

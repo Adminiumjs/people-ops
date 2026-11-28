@@ -10,7 +10,7 @@
  * (Q15). Each write is skipped when what it makes is already there, so the
  * tap can be made again after a refusal without doubling anything.
  */
-import type { PresetKey } from "../rules/model.ts";
+import { daysFigure, type PresetKey } from "../rules/model.ts";
 import type { PlaceForm } from "./model.ts";
 
 /** The countries with a starting set of rules (Q11). Another country goes through the nine steps. */
@@ -19,8 +19,6 @@ export type TeamCountry = (typeof TEAM_COUNTRIES)[number];
 
 export const PRESET_OF: Record<TeamCountry, PresetKey> = { GB: "england-wales", DE: "germany", US: "us" };
 
-/** The core's full-time allowance, public holidays on top, for the two presets that fix it. The US asks HR (S15g). */
-export const FIXED_DAYS: Record<"GB" | "DE", { total: number; statutory: number | null }> = { GB: { total: 25, statutory: null }, DE: { total: 28, statutory: 20 } };
 
 export interface TeamForm {
   company: string;
@@ -28,7 +26,7 @@ export interface TeamForm {
   place: string;
   /** A US place's zone: the country spans six. */
   zone: string;
-  /** The US allowance, full time. */
+  /** The days a year, full time, in every country (S44): England and Wales with the bank holidays, never below the law's least. */
   days: string;
   reportsToMe: boolean;
 }
@@ -39,8 +37,8 @@ export type TeamProblem = "company" | "country" | "place" | "zone" | "days";
 
 const ZONE: Record<"GB" | "DE", string> = { GB: "Europe/London", DE: "Europe/Berlin" };
 
-/** A whole number of days, 1 or more: the same check as Leave rules' US figure (D42's floor; the US sets none). */
-export const usDays = (value: string): number | null => (/^\d{1,3}$/.test(value.trim()) && Number(value.trim()) >= 1 ? Number(value.trim()) : null);
+/** The form's days a year: Leave rules' own check, a whole number at least the country's floor (S44; the US sets none, so 1). */
+export const teamDays = (form: TeamForm): number | null => (form.country === "" ? null : daysFigure(PRESET_OF[form.country], form.days));
 
 export function teamProblems(form: TeamForm, zones: readonly string[]): TeamProblem[] {
   const out: TeamProblem[] = [];
@@ -48,7 +46,7 @@ export function teamProblems(form: TeamForm, zones: readonly string[]): TeamProb
   if (form.country === "") out.push("country");
   if (form.place.trim() === "") out.push("place");
   if (form.country === "US" && !zones.includes(form.zone)) out.push("zone");
-  if (form.country === "US" && usDays(form.days) === null) out.push("days");
+  if (form.country !== "" && teamDays(form) === null) out.push("days");
   return out;
 }
 
@@ -71,7 +69,7 @@ export interface TeamHeld {
   positions: number;
 }
 
-export type TeamStep = "company" | "goLive" | "rules" | "usDays" | "place" | "holidays" | "week" | "team" | "managers";
+export type TeamStep = "company" | "goLive" | "rules" | "days" | "place" | "holidays" | "week" | "team" | "managers";
 
 /** The writes the tap makes, in order. */
 export function teamPlan(form: TeamForm, held: TeamHeld): TeamStep[] {
@@ -79,7 +77,7 @@ export function teamPlan(form: TeamForm, held: TeamHeld): TeamStep[] {
   if ((held.company ?? "").trim() !== form.company.trim()) out.push("company");
   if (held.goLive === null) out.push("goLive");
   if (held.groupId === null) out.push("rules");
-  if (form.country === "US") out.push("usDays");
+  out.push("days");
   if (held.placeId === null) out.push("place");
   out.push("holidays");
   if (held.patterns === 0) out.push("week");

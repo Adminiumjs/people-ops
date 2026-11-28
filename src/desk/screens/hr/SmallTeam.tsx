@@ -1,8 +1,8 @@
 /**
  * D38, "Set up in one go" (comp 1455-1466): for a company of a few people,
  * Get started's first five steps in one tap. The country, the place, the
- * company's name, and "Everyone reports to me"; the allowance is asked only
- * where the rules leave it open (the US, S15g), and shown where they fix it.
+ * company's name, the days a year (S44: in every country, filled with the
+ * country's default, never below the law's least), and "Everyone reports to me".
  * The side card lists the steps left after it, as Get started judges them.
  */
 import { useState } from "react";
@@ -13,15 +13,16 @@ import { useDeskT, type DeskKey } from "../../i18n/index.ts";
 import { go, say, toast } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { Skeleton } from "../../ui.tsx";
-import { Banner, Btn, Btns, Card, Check, Field, KV, P, Page, Pill, Row, Rows } from "../../hr/parts.tsx";
+import { Banner, Btn, Btns, Card, Check, Field, P, Page, Pill, Row, Rows } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
 import { ZONES } from "./Start.tsx";
 import { doneOf, statesOf, STEPS, type StepKey } from "./start/model.ts";
 import { readStart, type StartRead } from "./start/reads.ts";
-import { EMPTY_TEAM, FIXED_DAYS, TEAM_COUNTRIES, teamProblems, type TeamCountry, type TeamForm, type TeamProblem } from "./start/team.ts";
+import { DEFAULT_DAYS, floorDays } from "./rules/model.ts";
+import { EMPTY_TEAM, PRESET_OF, TEAM_COUNTRIES, teamProblems, type TeamCountry, type TeamForm, type TeamProblem } from "./start/team.ts";
 import { setUpTeam, type TeamDone } from "./start/teamReads.ts";
 
-const ERR: Record<TeamProblem, DeskKey> = { company: "start.fill", country: "team.err.country", place: "start.fill", zone: "start.pl.err.zone", days: "rules.us.err" };
+const ERR: Record<Exclude<TeamProblem, "days">, DeskKey> = { company: "start.fill", country: "team.err.country", place: "start.fill", zone: "start.pl.err.zone" };
 const FIELD: Record<TeamProblem, string> = { company: "pd-tm-co", country: "pd-tm-k", place: "pd-tm-pl", zone: "pd-tm-z", days: "pd-tm-a" };
 /** What is left after the tap (comp 1465: the steps from People on, Balances left out: a small team starts from the allowance). */
 const AFTER: readonly StepKey[] = ["people", "check", "invite"];
@@ -53,8 +54,11 @@ function TeamBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   const [done, setDone] = useState<TeamDone | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const problems = teamProblems(form, ZONES);
-  const err = (k: TeamProblem) => (tried && problems.includes(k) ? t(ERR[k]) : undefined);
-  const set = <K extends keyof TeamForm>(key: K, value: TeamForm[K]) => (setDone(null), setRefused(null), setForm((was) => ({ ...was, [key]: value, ...(key === "country" ? { zone: value === "US" ? "America/New_York" : "" } : {}) })));
+  const daysErr = () => (form.country === "" || form.country === "US" ? t("rules.us.err") : t("rules.days.floorErr", { days: fmt.days(floorDays(PRESET_OF[form.country])) }));
+  const err = (k: TeamProblem) => (tried && problems.includes(k) ? (k === "days" ? daysErr() : t(ERR[k])) : undefined);
+  // A country fills in its own default days (the US's too, for HR to confirm or change).
+  const countryMoves = (value: unknown) => (value === "" ? { zone: "", days: "" } : { zone: value === "US" ? "America/New_York" : "", days: String(DEFAULT_DAYS[PRESET_OF[value as TeamCountry]]) });
+  const set = <K extends keyof TeamForm>(key: K, value: TeamForm[K]) => (setDone(null), setRefused(null), setForm((was) => ({ ...was, [key]: value, ...(key === "country" ? countryMoves(value) : {}) })));
 
   const setUp = () => {
     setTried(true);
@@ -71,7 +75,6 @@ function TeamBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
   };
 
   const states = statesOf(doneOf(r.facts));
-  const fixed = form.country === "GB" || form.country === "DE" ? FIXED_DAYS[form.country] : null;
   return (
     <Page
       desktopOnly
@@ -91,16 +94,10 @@ function TeamBody({ r, onChanged }: { r: StartRead; onChanged: () => void }) {
           />
           <Field id="pd-tm-pl" label={t("start.pl.name")} req hint={t("start.pl.nameHint")} value={form.place} onChange={(v) => set("place", v)} error={err("place")} />
           {form.country === "US" && (
-            <>
-              <Field id="pd-tm-z" kind="select" label={t("start.pl.zone")} req dir="ltr" value={form.zone} onChange={(v) => set("zone", v)} options={[["", t("add.choose")], ...ZONES.map((z) => [z, z] as [string, string])]} error={err("zone")} />
-              <Field id="pd-tm-a" label={t("team.days")} req dir="ltr" inputMode="numeric" hint={t("team.daysHint")} value={form.days} onChange={(v) => set("days", v)} error={err("days")} />
-            </>
+            <Field id="pd-tm-z" kind="select" label={t("start.pl.zone")} req dir="ltr" value={form.zone} onChange={(v) => set("zone", v)} options={[["", t("add.choose")], ...ZONES.map((z) => [z, z] as [string, string])]} error={err("zone")} />
           )}
-          {fixed !== null && (
-            <>
-              <KV items={[[t("team.days"), fixed.statutory === null ? t("team.fixed", { days: fmt.days(fixed.total) }) : t("team.fixedDe", { days: fmt.days(fixed.total), statutory: fmt.days(fixed.statutory) })]]} />
-              <P kind="small">{t("team.fixedHint")}</P>
-            </>
+          {form.country !== "" && (
+            <Field id="pd-tm-a" label={t("team.days")} req dir="ltr" inputMode="numeric" hint={t(form.country === "GB" ? "team.daysHintEW" : "team.daysHint")} value={form.days} onChange={(v) => set("days", v)} error={err("days")} />
           )}
           <Check id="pd-tm-me" label={t("team.me")} sub={t("team.meSub")} on={form.reportsToMe} onChange={() => set("reportsToMe", !form.reportsToMe)} />
           {refused !== null && (
