@@ -21,7 +21,7 @@ import type { Me } from "../desk/door.ts";
 import { itemIdOf } from "../desk/nav.ts";
 import { seenOf } from "../desk/screens/home/model.ts";
 import { readOneRequest } from "../desk/screens/item/reads.ts";
-import { decideCard, readCard, withdrawCard } from "../desk/screens/manager/reads.ts";
+import { decideCard, readCard, setCover, withdrawCard } from "../desk/screens/manager/reads.ts";
 import { mintKey } from "../desk/screens/request/model.ts";
 import { endReport, sendReport } from "../desk/screens/sick/reads.ts";
 import { askGiveUp, cancelRequest, readMyTimeOff } from "../desk/screens/timeoff/reads.ts";
@@ -63,6 +63,8 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
       let alice: Seat;
       let bob: Seat;
       let hana: Seat;
+      let carl: Seat;
+      let cora: Seat;
       let annual: Row;
       let day = "2026-11-17";
 
@@ -148,6 +150,8 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
         alice = await seat(co.alice, `alice@${domain}`, "en-US");
         bob = await seat(co.bob, `bob@${domain}`, "de-DE");
         hana = await seat(co.hana, `hana@${domain}`, "en-US");
+        carl = await seat(co.carl, `carl@${domain}`, "en-US");
+        cora = await seat(co.cora, `cora@${domain}`, "en-US");
         // Bob reads in German: a leave mail by his row's language, a rule's mail by the one his account says, set by him.
         const prefs = await bob.person.caller.patch("/api/v1/me/prefs", { locale: "de_DE" });
         if (prefs.status !== 200) throw new Error(`Bob's language: ${String(prefs.status)}`);
@@ -320,6 +324,70 @@ describe.skipIf(why !== null)(`the e-mails as their people get them${why === nul
         expect(all.filter((m) => m.subject.endsWith("Laptop, desk and building access"))).toHaveLength(1);
         expect((await stand.rows("checklist_tasks")).find((t) => t["id"] === later["id"])?.["visibility"]).toBe("hidden");
       }, 420_000);
+
+      it("the morning tells the next person up, the person still away, a cover and a leaver, each once (M03, M11, M12, M17)", async () => {
+        // Monday 23 November, London. Alice asks and Mia never answers; Bob reports himself off for the day; Mia names
+        // Hana to decide for her on Wednesday and Thursday; HR records that Cora leaves on Thursday, and tells her.
+        await stand.server.setClock(at("2026-11-23", "09:00"));
+        day = "2026-11-23";
+        const waiting = await ask(alice, "2027-03-15", "2027-03-16");
+        await mailTo(mia, "Alice Real asked for time off");
+        const sent = await sendReport(bob.desk, bob.me, day, mintKey());
+        if (!sent.ok) throw new Error(`refused: ${sent.refusal.wireCode} ${sent.refusal.message}`);
+        const report = String(sent.value.card.id);
+        const named = await setCover(mia.desk, hana.me.employee.id, "2026-11-25", "2026-11-26");
+        if (!named.ok) throw new Error(`cover refused: ${named.refusal.wireCode} ${named.refusal.message}`);
+        const runs = `/api/v1/leave/${stand.connectionId}/runs`;
+        const preview = await hana.person.caller.post<{ data: { run: { id: string } } }>(runs, { kind: "leaver", scope: { employee_id: String(cora.me.employee.id) }, input: { last_day: "2026-11-26", announced: true } });
+        if (preview.status !== 201) throw new Error(`leaver preview: ${String(preview.status)} ${JSON.stringify(preview.body).slice(0, 600)}`);
+        const applied = await hana.person.caller.post(`${runs}/${preview.body.data.run.id}/apply`, {});
+        if (applied.status !== 200) throw new Error(`leaver apply: ${String(applied.status)} ${JSON.stringify(applied.body).slice(0, 600)}`);
+
+        // Tuesday, 06:10 in London: the report's last day has gone by, and Bob works today (M11, in his language).
+        await stand.server.setClock(at("2026-11-24", "06:10"));
+        day = "2026-11-24";
+        const still = await mailTo(bob, EMAIL_DE.kinds["leave-still-off"].subject);
+        clean(still);
+        // (A session signed in on the 17th has run out by now, so the links are read, not opened.)
+        expect(linked(still)).toBe(report);
+
+        // Wednesday: two of Mia's working days have passed (M03), and Hana's cover starts (M12).
+        await stand.server.setClock(at("2026-11-25", "06:10"));
+        day = "2026-11-25";
+        // Alice's give-up from the 17th still waits at Mia too, so Carl is told of it as well: find this request's.
+        let waited = await mailTo(carl, "Alice Real's time off has waited for an answer");
+        for (let more = 0; linked(waited) !== waiting && more < 3; more += 1) {
+          clean(waited);
+          waited = await mailTo(carl, "Alice Real's time off has waited for an answer");
+        }
+        clean(waited);
+        expect(waited.text).toContain(EMAIL_EN.noDetail);
+        expect(linked(waited)).toBe(waiting);
+        const covering = await mailTo(hana, "From today, you decide time off for someone");
+        clean(covering);
+        // It names nobody and counts nothing; its button opens the approvals.
+        expect(covering.text).not.toContain("Mia");
+        expect(covering.text).toMatch(/\/apps\/hr\/staff\/approvals/);
+
+        // Thursday: Cora's last day (M17), no figure in it.
+        await stand.server.setClock(at("2026-11-26", "06:10"));
+        day = "2026-11-26";
+        const owed = await mailTo(cora, "Days owed when you leave");
+        clean(owed);
+        expect(owed.text).not.toMatch(/\d+(\.\d+)? days/);
+        expect(owed.text).toMatch(/\/apps\/hr\/staff\/time-off/);
+
+        // A second morning the same day tells nobody again.
+        await stand.server.setClock(at("2026-11-26", "06:50"));
+        await new Promise((done) => setTimeout(done, 70_000));
+        const all = await inbox();
+        for (const subject of [EMAIL_DE.kinds["leave-still-off"].subject, "From today, you decide time off for someone", "Days owed when you leave"]) {
+          expect(all.filter((m) => m.subject === subject), subject).toHaveLength(1);
+        }
+        const toCarl = all.filter((m) => m.subject === "Alice Real's time off has waited for an answer").map(linked);
+        expect(toCarl.filter((id) => id === waiting)).toHaveLength(1);
+        expect(new Set(toCarl).size).toBe(toCarl.length);
+      }, 900_000);
     });
   });
 });
