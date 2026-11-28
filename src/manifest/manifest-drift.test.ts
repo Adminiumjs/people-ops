@@ -13,7 +13,7 @@ import { buildManifest, manifestText, MIN_ADMINIUM, UPDATES_FROM, VERSION } from
 import { untranslated } from "./labels.ts";
 import { PERSON_IMPORT } from "./person-import.ts";
 import { NOT_SWEPT, RECORD_CLASSES } from "./record-classes.ts";
-import { STAFF_ACCOUNTS } from "./roles.ts";
+import { CONFIDENTIAL_SWITCH, STAFF_ACCOUNTS, SWITCHES } from "./roles.ts";
 import { TABLES } from "./tables/index.ts";
 
 describe("manifest.json", () => {
@@ -280,13 +280,52 @@ describe("the go-live day (lane F's Found 27)", () => {
     expect(settings.columns.find((c) => c.ref === "go_live")).toMatchObject({ type: "date", nullable: true });
     expect(settings.columns.find((c) => c.ref === "go_live")?.default).toBeUndefined();
     const roles = (buildManifest() as { roles: { key: string; permissions?: string[]; limits?: Record<string, { readable?: string[]; writable?: string[] }> }[] }).roles;
-    const writers = roles.filter((r) => r.permissions?.includes("table:@settings:update")).map((r) => r.key);
-    expect(writers).toEqual(["hr"]);
-    expect(roles.find((r) => r.key === "hr")!.limits?.["settings"]).toBeUndefined();
+    const writers = roles.filter((r) => r.permissions?.includes("table:@settings:update"));
+    // The Confidential role writes its area's switch alone (S45); of the rest, only HR writes the go-live day.
+    expect(writers.filter((r) => r.limits?.["settings"]?.writable?.includes("go_live") !== false).map((r) => r.key)).toEqual(["hr"]);
+    expect(roles.find((r) => r.key === "hr")!.limits?.["settings"]?.writable).toContain("go_live");
     for (const role of roles.filter((r) => r.key !== "hr" && r.permissions?.includes("table:@settings:read"))) {
       expect(role.limits?.["settings"]?.readable, role.key).toBeDefined();
       expect(role.limits?.["settings"]?.readable, role.key).not.toContain("go_live");
     }
+  });
+});
+
+describe("what's switched on (S45, P2b-F20)", () => {
+  type Limit = { readable?: string[]; writable?: string[] };
+  const roles = (buildManifest() as { roles: { key: string; permissions?: string[]; limits?: Record<string, Limit> }[] }).roles;
+  const settings = TABLES.find((t) => t.ref === "settings")!;
+
+  it("is five switches, on but for the Absence by team report, with one Absence switch only", () => {
+    expect(SWITCHES.map((ref) => settings.columns.find((c) => c.ref === ref)).map((c) => [c?.ref, c?.type, c?.default, c?.nullable])).toEqual([
+      ["time_in_lieu_on", "bool", true, undefined],
+      ["checklists_on", "bool", true, undefined],
+      ["company_documents_on", "bool", true, undefined],
+      ["confidential_area_on", "bool", true, undefined],
+      ["absence_by_team_on", "bool", false, undefined],
+    ]);
+    expect(TABLES.flatMap((t) => t.columns.filter((c) => /absence/.test(c.ref) && c.type === "bool").map((c) => `${t.ref}.${c.ref}`))).toEqual(["settings.absence_by_team_on"]);
+  });
+
+  it("is read by everyone who reads the settings", () => {
+    for (const role of roles.filter((r) => r.permissions?.includes("table:@settings:read"))) {
+      const readable = role.limits?.["settings"]?.readable;
+      if (readable !== undefined) expect(readable, role.key).toEqual(expect.arrayContaining(SWITCHES));
+    }
+  });
+
+  it("lets HR turn every switch but the confidential area's, which only the Confidential role turns", () => {
+    const hr = roles.find((r) => r.key === "hr")!;
+    expect(hr.permissions).toContain("table:@settings:read");
+    expect(hr.limits?.["settings"]?.readable).toBeUndefined();
+    expect(hr.limits?.["settings"]?.writable).toEqual(expect.arrayContaining(SWITCHES.filter((s) => s !== CONFIDENTIAL_SWITCH)));
+    expect(hr.limits?.["settings"]?.writable).not.toContain(CONFIDENTIAL_SWITCH);
+    const confidential = roles.find((r) => r.key === "confidential")!;
+    expect(confidential.permissions).toEqual(expect.arrayContaining(["table:@settings:read", "table:@settings:update"]));
+    expect(confidential.limits?.["settings"]?.writable).toEqual([CONFIDENTIAL_SWITCH]);
+    const writers = roles.filter((r) => r.permissions?.includes("table:@settings:update")).map((r) => r.key);
+    expect(writers).toEqual(["hr", "confidential"]);
+    for (const role of roles.filter((r) => r.permissions?.includes("table:@settings:update"))) expect(role.limits?.["settings"]?.writable, role.key).toBeDefined();
   });
 });
 

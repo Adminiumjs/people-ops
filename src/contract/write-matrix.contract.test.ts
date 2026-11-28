@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { KEPT_REFS } from "../manifest/roles.ts";
+import { KEPT_REFS, SWITCHES } from "../manifest/roles.ts";
 import { TO_STATE } from "../sample/foundry.ts";
 import { makeCompany, type Company } from "./company.ts";
 import { door, retryKey, seenOf, type Card } from "./door.ts";
@@ -120,6 +120,45 @@ describe.skipIf(why !== null)(`who writes what${why === null ? "" : ` — skippe
         ok(await co.hana.caller.patch(setting, { values: { go_live: null } }));
         expect((await stand.rows("settings"))[0]!["go_live"] ?? null).toBeNull();
       }, 60_000);
+
+      it("lets HR turn what's switched on, and only the Confidential role or the owner the confidential area (S45)", async () => {
+        const settings = (await stand.rows("settings"))[0]!;
+        const setting = `${stand.data("settings")}/${String(settings["id"])}`;
+        const on = (value: unknown) => [true, 1, "1", "t"].includes(value as never);
+        const stored = async () => {
+          const row = (await stand.rows("settings"))[0]!;
+          return Object.fromEntries(SWITCHES.map((ref) => [ref, on(row[ref])]));
+        };
+        const documents = (await stand.rows("confidential_documents")).length;
+        // Everyone who reads the settings reads the switches: every screen hides what is off.
+        for (const who of [co.alice, co.mia, co.hana, co.cora]) {
+          const read = ok(await who.caller.get<{ data: Row }>(setting)).data;
+          expect(SWITCHES.filter((ref) => !(ref in read)), who.employeeId).toEqual([]);
+        }
+        // HR turns the four, and reads the confidential area's switch without turning it.
+        ok(await co.hana.caller.patch(setting, { values: { checklists_on: false, absence_by_team_on: true, time_in_lieu_on: false, company_documents_on: false } }));
+        const hrTurn = await co.hana.caller.patch<{ error?: { code?: string } }>(setting, { values: { confidential_area_on: false } });
+        expect(REFUSED).toContain(hrTurn.status);
+        expect(JSON.stringify(hrTurn.body)).toContain("COLUMN_FORBIDDEN");
+        // Settings may post the whole row back: the confidential area's switch as it is stored is no change.
+        ok(await co.hana.caller.patch(setting, { values: { checklists_on: true, confidential_area_on: true } }));
+        expect(await stored()).toEqual({ time_in_lieu_on: false, checklists_on: true, company_documents_on: false, confidential_area_on: true, absence_by_team_on: true });
+        // The Confidential role turns its area off, and nothing else; off deletes nothing.
+        ok(await co.cora.caller.patch(setting, { values: { confidential_area_on: false } }));
+        expect(REFUSED).toContain((await co.cora.caller.patch(setting, { values: { checklists_on: false } })).status);
+        expect(REFUSED).toContain((await co.cora.caller.patch(setting, { values: { absence_by_team_on: false } })).status);
+        expect((await stand.rows("confidential_documents")).length).toBe(documents);
+        // HR who also holds the Confidential role turns both in one save; the owner turns it as well.
+        ok(await co.hazel.caller.patch(setting, { values: { confidential_area_on: true, time_in_lieu_on: true } }));
+        ok(await stand.staff.patch(setting, { values: { confidential_area_on: false } }));
+        expect((await stored())["confidential_area_on"]).toBe(false);
+        // A manager and an employee turn none of them.
+        for (const who of [co.mia, co.alice]) {
+          for (const ref of SWITCHES) expect(REFUSED, `${who.employeeId} ${ref}`).toContain((await who.caller.patch(setting, { values: { [ref]: true } })).status);
+        }
+        ok(await stand.staff.patch(setting, { values: { time_in_lieu_on: true, checklists_on: true, company_documents_on: true, confidential_area_on: true, absence_by_team_on: false } }));
+        expect(await stored()).toEqual({ time_in_lieu_on: true, checklists_on: true, company_documents_on: true, confidential_area_on: true, absence_by_team_on: false });
+      }, 120_000);
 
       // FOUND (for lane A): on SQLite a date column takes any text. Postgres and MySQL refuse it; S27 (c) closed only
       // the empty one. Turns plain when the write path checks a date as a date on every engine.
