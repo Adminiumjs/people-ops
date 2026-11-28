@@ -17,6 +17,8 @@ import { text } from "../wire.ts";
 import { Home, JoinerHome } from "./Home.tsx";
 import { AddPerson } from "./hr/AddPerson.tsx";
 import { Checklists, ChecklistsSub, Running } from "./hr/Checklists.tsx";
+import { CompanyDocuments, ConfidentialArea, ConfidentialSub, DocumentsSub } from "./hr/Documents.tsx";
+import { Handbook } from "./Handbook.tsx";
 import { PeopleScreen, PeopleSub } from "./hr/People.tsx";
 import { Import } from "./hr/Import.tsx";
 import { Patterns, PatternsSub } from "./hr/Patterns.tsx";
@@ -97,7 +99,7 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   approvals: soon(),
   me: soon({ sub: ({ me }) => <Latin>{text(me.employee["name"]) ?? ""}</Latin> }),
   first: soon({ sub: dateAndPlace }),
-  docs: soon(),
+  docs: { render: () => <Handbook /> },
   addperson: { render: () => <AddPerson />, sub: ({ t }) => t("add.sub"), back: "people" },
   rules: { render: () => <Rules />, sub: () => <RulesSub /> },
   patterns: { render: () => <Patterns />, sub: () => <PatternsSub /> },
@@ -108,6 +110,8 @@ export const SCREENS: Record<NavView, ScreenDef> = {
   import: { render: () => <Import />, sub: ({ t }) => t("import.sub") },
   reports: { render: () => <Reports />, sub: ({ t }) => t("reports.sub") },
   checklists: { render: () => <Checklists />, sub: () => <ChecklistsSub /> },
+  handbook: { render: () => <CompanyDocuments />, sub: () => <DocumentsSub /> },
+  confidential: { render: () => <ConfidentialArea />, sub: () => <ConfidentialSub />, back: "handbook" },
   running: { render: () => <Running />, titleKey: "checklists.nav", sub: ({ t }) => t("checklists.running"), back: "checklists" },
   slips: { render: () => <Slips />, sub: () => <SlipsSub />, back: "addperson" },
 };

@@ -6,7 +6,7 @@
  * and it opens only to whoever asked, for 24 hours, every download logged
  * first. Sample people are left out of it, and the file says how many (S15y).
  * The comp's one button becomes "Make the report", then "Download CSV" once it
- * is ready (F-D25). Absence by team is off until HR switches it on, and a team
+ * is ready (F-D25). A policy's row opens Company documents (D33). Absence by team is off until HR switches it on, and a team
  * under five is never shown; nobody is ranked and sickness is never compared.
  */
 import { useState } from "react";
@@ -15,7 +15,7 @@ import { useI18n } from "../../../i18n/index.tsx";
 import { useEnv, useRead, useRun } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
 import { useDeskT } from "../../i18n/index.ts";
-import { say } from "../../store.ts";
+import { go, say } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { Latin, Skeleton } from "../../ui.tsx";
 import { Banner, Btn, Btns, Card, Empty, Field, H, P, Page, Row, Rows, Switch, Table } from "../../hr/parts.tsx";
@@ -116,7 +116,7 @@ function UnreadCard() {
       ) : (
         <Rows>
           {read.value.map((u) => (
-            <Row key={u.id} compact icon="file-text" iconTone="neutral" title={<Latin>{u.title}</Latin>} meta={t("reports.unreadOf", { n: u.unread, of: u.audience, v: u.version })} value={String(u.unread)} />
+            <Row key={u.id} compact icon="file-text" iconTone="neutral" title={<Latin>{u.title}</Latin>} meta={t("reports.unreadOf", { n: u.unread, of: u.audience, v: u.version })} value={String(u.unread)} onClick={() => go("handbook")} />
           ))}
         </Rows>
       )}

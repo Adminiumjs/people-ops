@@ -17,9 +17,12 @@ export interface HrState {
   closeYear: number | null;
   /** What Recount opens with when another screen sends HR there (a pattern just changed). */
   recountAsk: { kind: "recount" | "terms"; reason: string } | null;
+  /** Company documents' policies and the confidential area's documents, counted, for their top lines. */
+  docs: number | null;
+  confidential: number | null;
 }
 
-export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null, recountAsk: null }));
+export const useHr = create<HrState>(() => ({ slips: [], people: null, groups: null, closeYear: null, recountAsk: null, docs: null, confidential: null }));
 
 /** A slip for a person replaces any earlier one of theirs: only the newest code works. */
 export function keepSlip(slip: SlipCard): void {

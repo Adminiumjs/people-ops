@@ -46,7 +46,7 @@ const refusedRead = (error: unknown): boolean => error instanceof SessionPortErr
 export interface DeskDoorOptions {
   /** The server's clock less the device's, as the config said it. */
   skew?: number;
-  /** HR's file upload only (a raw CSV body the JSON transport does not send). The page's own `fetch` when left out. */
+  /** HR's uploads only (a raw CSV or file body the JSON transport does not send). The page's own `fetch` when left out. */
   fetchImpl?: typeof fetch;
 }
 
@@ -87,7 +87,7 @@ export class AdminiumDesk implements DeskDoor {
         }),
       shaped: (table, row) => this.shaped(table, row),
       forget: (table) => this.forget(table),
-      upload: (path, text) => this.run(() => this.uploadCsv(options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init)), path, text)),
+      upload: (path, body, type) => this.run(() => this.uploadRaw(options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init)), path, body, type ?? "text/csv")),
     });
   }
 
@@ -100,22 +100,23 @@ export class AdminiumDesk implements DeskDoor {
     return this.cfg.tables[table] ?? `hr_${table}`;
   }
   /**
-   * A CSV file as the raw `text/csv` body `/imports/upload` takes, over the
-   * same session with the session's write token and this install's header.
+   * A raw body: a CSV as the `text/csv` `/imports/upload` takes, or a file as
+   * `/files` takes it, in its own type. Over the same session, with the
+   * session's write token and this install's header.
    * A refusal comes back as the transport's own error, so HR's door reads it
    * as any other.
    */
-  private async uploadCsv<T>(doFetch: typeof fetch, path: string, text: string): Promise<T> {
+  private async uploadRaw<T>(doFetch: typeof fetch, path: string, body: string | Blob, type: string): Promise<T> {
     await this.t.port.config();
     const res = await doFetch(path, {
       method: "POST",
       credentials: "same-origin",
-      headers: { accept: "application/json", "content-type": "text/csv", ...(this.cfg.csrfToken === null ? {} : { "x-adminium-csrf": this.cfg.csrfToken }), ...(this.cfg.installId === null ? {} : { "x-adminium-install": this.cfg.installId }) },
-      body: text,
+      headers: { accept: "application/json", "content-type": type, ...(this.cfg.csrfToken === null ? {} : { "x-adminium-csrf": this.cfg.csrfToken }), ...(this.cfg.installId === null ? {} : { "x-adminium-install": this.cfg.installId }) },
+      body,
     });
-    const body = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string; details?: Record<string, unknown> } } | null;
-    if (!res.ok) throw new ApiError(res.status, body?.error?.code ?? "HTTP_ERROR", body?.error?.message ?? `HTTP ${String(res.status)}`, body?.error?.details ?? {});
-    return body as T;
+    const reply = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string; details?: Record<string, unknown> } } | null;
+    if (!res.ok) throw new ApiError(res.status, reply?.error?.code ?? "HTTP_ERROR", reply?.error?.message ?? `HTTP ${String(res.status)}`, reply?.error?.details ?? {});
+    return reply as T;
   }
   protected async conn(): Promise<string> {
     return this.cfg.connectionId ?? (await this.t.connection());

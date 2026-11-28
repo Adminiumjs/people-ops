@@ -220,12 +220,31 @@ export type HrResult<T> = { ok: true; value: T } | { ok: false; refusal: HrRefus
 /** The `children` of a tree create, by the app's table refs: one-to-one rows made with their parent, in one write. */
 export type Children = Partial<Record<Table, Record<string, unknown>[]>>;
 
+/** One row of a batch of creates: made, or refused with the server's code. `NOT_RUN` is a row the call ran out of time for, which may be sent again. */
+export interface Made {
+  index: number;
+  ok: boolean;
+  row?: Row;
+  code?: string;
+}
+
+/** A file as Adminium stored it: its id, and the value its column takes. */
+export interface StoredFile {
+  id: string;
+  ref: string;
+  filename: string;
+}
+
 export interface HrDoor {
   /** A new row, with its one-to-one rows under it in the same write. Refused: the server's field codes. */
   create(table: Table, values: Record<string, unknown>, children?: Children): Promise<HrResult<Row>>;
   /** A change to a row. `seen` holds columns as the screen saw them, so a change made since is refused. */
   save(table: Table, id: Id, values: Record<string, unknown>, seen?: Record<string, unknown>): Promise<HrResult<Row>>;
   remove(table: Table, id: Id): Promise<HrResult<null>>;
+  /** Many new rows, each judged on its own: a refused row never stops the next. At most 500 a call; the door asks in pages. */
+  createMany(table: Table, rows: readonly Record<string, unknown>[]): Promise<HrResult<Made[]>>;
+  /** A file for a table's file column, before its row exists: the row's create then holds `ref`, and Adminium attaches the file to it. */
+  uploadFile(table: Table, column: string, file: Blob, filename: string): Promise<HrResult<StoredFile>>;
 
   /** Where each person's account stands. At most 100 rows a call; the door asks in pages. */
   access(rows: readonly string[]): Promise<PersonAccess[]>;
@@ -281,13 +300,15 @@ export interface HrWire {
   shaped(table: Table, row: Row): Row;
   /** What this desk keeps of a table is dropped, so the next read is fresh. */
   forget(table: Table): void;
-  /** A raw CSV body, which `send` (JSON) cannot carry. */
-  upload<T>(path: string, text: string): Promise<T>;
+  /** A raw body, which `send` (JSON) cannot carry: a CSV by default, or a file of its own type. */
+  upload<T>(path: string, body: string | Blob, contentType?: string): Promise<T>;
 }
 
 /** The install's key in the people door's routes. */
 const APP = "hr";
 const PAGE = 100;
+/** The most rows one `one-by-one` call takes. */
+const MANY = 500;
 
 /** A 4xx is the server's answer to this request; a lost session, a rate limit and a 5xx are not. */
 const isRefusal = (error: unknown): boolean => isApiError(error) && error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 429;
@@ -341,6 +362,25 @@ export function makeHr(wire: HrWire): HrDoor {
           return null;
         }),
       ),
+
+    createMany: (table, rows) =>
+      refusable(() =>
+        writing(table, async () => {
+          const out: Made[] = [];
+          for (let at = 0; at < rows.length; at += MANY) {
+            const page = rows.slice(at, at + MANY);
+            const reply = await wire.send<{ results: { index?: number; ok: boolean; data?: Row; error?: { code: string } }[] }>("POST", await data(table, "/one-by-one"), { creates: page });
+            reply.results.forEach((one, i) => out.push({ index: at + (one.index ?? i), ok: one.ok, ...(one.data === undefined ? {} : { row: wire.shaped(table, one.data) }), ...(one.error === undefined ? {} : { code: one.error.code }) }));
+          }
+          return out;
+        }),
+      ),
+    uploadFile: (table, column, file, filename) =>
+      refusable(async () => {
+        const query = new URLSearchParams({ filename, connectionId: await wire.connection(), table: wire.table(table), column });
+        const reply = await wire.upload<{ data: { id: string; filename: string }; ref?: string }>(`/api/v1/files?${query.toString()}`, file, file.type === "" ? "application/octet-stream" : file.type);
+        return { id: reply.data.id, filename: reply.data.filename, ref: reply.ref ?? reply.data.id };
+      }),
 
     async access(rows) {
       const out: PersonAccess[] = [];

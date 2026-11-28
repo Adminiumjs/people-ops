@@ -7,7 +7,7 @@
  * Setup screens are for a computer (comp 812): under the desk's phone width
  * they say "Open this on a computer" and draw nothing else.
  */
-import { ArchiveRestore, BarChart3, CalendarCheck, CircleAlert, CircleStop, Contact, Copy, FileBarChart, FilePen, FileSpreadsheet, FileUp, KeyRound, ListTodo, Loader, MapPin, Monitor, Play, Plus, Printer, RefreshCw, Repeat, Rocket, Scale, ScrollText, Server, Settings, ShieldX, Trash2, TriangleAlert, Undo, Undo2, UserPlus, UserX, type LucideIcon } from "lucide-react";
+import { ArchiveRestore, BarChart3, FileLock, Upload, CalendarCheck, CircleAlert, CircleStop, Contact, Copy, FileBarChart, FilePen, FileSpreadsheet, FileUp, KeyRound, ListTodo, Loader, MapPin, Monitor, Play, Plus, Printer, RefreshCw, Repeat, Rocket, Scale, ScrollText, Server, Settings, ShieldX, Trash2, TriangleAlert, Undo, Undo2, UserPlus, UserX, type LucideIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { useDeskT } from "../i18n/index.ts";
@@ -20,6 +20,7 @@ const HR_ICONS: Record<string, LucideIcon> = {
   "bar-chart-3": BarChart3,
   copy: Copy,
   "file-bar-chart": FileBarChart,
+  "file-lock": FileLock,
   "file-pen": FilePen,
   "file-spreadsheet": FileSpreadsheet,
   loader: Loader,
@@ -47,6 +48,7 @@ const HR_ICONS: Record<string, LucideIcon> = {
   "trash-2": Trash2,
   "triangle-alert": TriangleAlert,
   undo: Undo,
+  upload: Upload,
   "user-plus": UserPlus,
   "user-x": UserX,
 };
@@ -143,10 +145,10 @@ export function Pill({ tone = "neutral", children }: { tone?: Tone; children: Re
   return <span className={`pd-x-pill pd-x-pill--${tone}`}>{children}</span>;
 }
 
-/** A code or a figure in a chip (comp `cm`). */
-export function MonoChip({ children }: { children: ReactNode }) {
+/** A code or a figure in a chip (comp `cm`). A chip with words in it (a version, a day) takes `dir="auto"`, so it reads in the page's direction. */
+export function MonoChip({ children, dir = "ltr" }: { children: ReactNode; dir?: "ltr" | "auto" }) {
   return (
-    <bdi className="pd-x-mono-chip" dir="ltr">
+    <bdi className="pd-x-mono-chip" dir={dir}>
       {children}
     </bdi>
   );
