@@ -18,7 +18,7 @@
     "internal-tools"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.3.71",
+    "minAdminiumVersion": "0.3.80",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",

@@ -1,143 +1,132 @@
 # People Ops
 
-> **This app is being reworked.** Until then it is kept as it is and may not show what
-> the newest Adminium can do.
+The leave and people desk for a small company, installed into
+[Adminium](https://adminium.dev). Employees see what they have left, ask for
+time off and report sick from their phone; managers decide from the desk; HR
+sets up places, patterns and leave rules and closes the year. Your own database
+holds the records, and Adminium counts every day, balance and status on the
+server, never in the browser.
 
-A complete, production-shaped people desk — built with Vite + React +
-TypeScript, no CSS framework, no backend required. It's an example app that
-ships with [Adminium](https://adminium.dev): check a leave balance, request
-time off and watch the days being counted, approve a queue, and see the month
-fill up — all from built-in demo data.
-
-**There is no payroll in this product.** No payslip, no salary figure, no
-compensation screen, and no type in the codebase has a field for one. Scope is
-leave, people and onboarding; that is a deliberate boundary, not an omission.
-
-The demo is dressed as **Foundry**, a fictional ~120-person design-and-
-manufacturing company, so the requests, decisions and checklists read like a
-quarter already in motion rather than lorem ipsum.
+The demo is dressed as **Foundry**, a fictional design and manufacturing
+company in Sheffield and Hamburg with 48 people and 455 requests, its clock held
+at Tuesday 17 November 2026.
 
 **Live demo → [adminium.dev/demo/people-ops](https://adminium.dev/demo/people-ops)**
 
+## What it needs
+
+- Adminium **0.3.80** or later, on SQLite, Postgres or MySQL.
+- A working mail setup in Adminium, for the 20 e-mails.
+- Nothing else. One add-on is offered at install:
+
+| Add-on | Offered | What it adds | Without it |
+|---|---|---|---|
+| **Holiday calendars** | ticked | Each place's public holidays, from its country's calendar. | Public holidays are entered by hand. |
+
 ## What it does
 
-- **Two personas in one build.** The demo dock switches between an employee's
-  self-service view and the HR manager's working queues. The loop closes across
-  the switch: submit a request as the employee, switch to HR, approve it, and
-  the balance card on Home has already moved.
+**For employees**, each signed in with a staff account that opens only the
+desk (people with no company mailbox get a printed sign-in slip):
 
-- **A leave engine that shows its working.**
-  [`src/lib/leave.ts`](src/lib/leave.ts) is a pure, React-free module: working
-  days excluding weekends and public holidays, per-policy accrual (upfront vs
-  monthly, so a balance reads "12.25 of 21 accrued as of Jul 28"), balances
-  that charge pending days as well as approved ones, and the manager → People
-  ops chain that engages past five working days. 46 assertions in
-  [`leave.test.ts`](src/lib/leave.test.ts) run against the shipped seed.
+- See what they have left this year and next.
+- Ask for time off while the working days are counted for their place and work
+  pattern.
+- Report sick in two taps, without giving a reason.
+- See who is away, but never why.
+- Keep their own details up to date, read company documents and follow their
+  first weeks.
 
-- **A form that never refuses without saying why.** As you pick dates the
-  count recomputes, the skipped days are named (weekend, or the holiday by
-  name), and the approval chain is previewed before you submit. When the
-  balance is short the panel turns amber, states exactly how short, and the
-  submit button disables *with that reason attached* rather than disappearing.
+**For managers:** they are told when a request arrives, see who else is off on
+those days, and decide from the desk. A request has one or two fixed steps, and
+who may decide is worked out at that moment: the manager, whoever covers for
+them that day, or HR. A manager reaches their direct reports and the people
+they cover for, and no further.
 
-- **Dates as day serials.** Leave is counted in whole days, so dates are stored
-  as whole days since the epoch in UTC rather than `Date` objects — a serial
-  cannot drift across a timezone boundary the way a local midnight can.
+**For HR:** setup of places and their public holidays, teams and positions,
+work patterns, leave rules for each group of people, and opening balances
+brought in from a file. A balance is dated lots of days, used oldest first.
+Closing the year is previewed, then applied one person at a time; days lapse
+only after a notice sent in good time. HR also runs joining and leaving
+checklists, a leaver's statement of days, a confidential documents area, and a
+leave report for whoever runs your wages. Every export is logged.
 
-- **Eight languages, including a right-to-left one.** English, German, French,
-  Czech, Danish, Simplified and Traditional Chinese, and Egyptian Arabic. The
-  seeded fiction — job titles, holiday names, decision notes, onboarding
-  checklists — is translated too, not just the chrome. Plurals go through
-  `Intl.PluralRules` in each locale's own CLDR order.
+**Five roles** come with it: New starter, Employee, Manager, HR and
+Confidential records. Each is limited by Adminium on the server.
 
-- **RTL by construction.** Every positional rule is a CSS logical property, so
-  `dir="rtl"` mirrors the sidebar, the calendar grid, the balance cards'
-  coloured edge and the demo dock with no second stylesheet.
+**Leave rules** start from presets for England and Wales, Germany and the
+United States. Each is a starting point to check with your adviser, and each
+lists what it does not model. None works out holiday pay or statutory sick pay.
 
-- **Light / dark themes** via CSS custom properties, following the OS on first
-  load with a toggle that latches it.
+**Eight languages:** English, German, French, Danish, Czech, Egyptian Arabic
+(right to left), and Simplified and Traditional Chinese.
 
-- **A pinned clock.** Nothing reads `Date.now()`. "Now" is Tuesday 28 July
-  2026, so every machine shows the same balances and the same two-week request
-  sitting mid-chain in the HR queue.
+## What it does not do
 
-- **No bitmaps, no external requests.** People are initials on tinted
-  gradients. Fonts are self-hosted woff2. The app works offline.
+No payroll, rota, time clock, reviews, recruiting, expenses or e-signature. The
+app holds no pay, bank, tax or national ID numbers and no diagnosis.
+Confidential documents are restricted and every opening is logged, but the top
+administrator can technically open them.
+
+## Installing it
+
+Install People Ops from Adminium's app catalog and choose the database it
+should use. Adminium creates its 43 `hr_*` tables, two console pages (Overview
+and Departments), the five roles and the e-mails. Tick sample data at the
+install step to start with Foundry, or leave it off to start empty.
+
+Once installed, the desk opens at `/a/hr/` inside Adminium.
+
+**Coming from the old example.** The earlier version of this repo was a
+standalone demo that saved nothing. 0.2.0 replaces it: the app now installs
+into Adminium, on tables of its own. There is nothing to update from.
 
 ## Local development
 
 ```bash
 npm install
-```
-
-```bash
 npm run dev
 ```
 
-Then open the URL Vite prints (default http://localhost:5173).
-
-### Driving the demo
-
-| Control | What it does |
-| --- | --- |
-| **Employee / HR** | Switches persona. The loop closes across it. |
-| **Language** | Eight locales, including Arabic, which flips the layout to RTL. |
-| **Theme** | Latches light or dark over the OS preference. |
-| **Reset** | Puts the seeded requests and checklists back. |
-
-A sixty-second tour: Home → note 2.25 annual days left → Request leave → pick
-10–21 August and watch the panel turn amber, name the skipped weekend, and
-preview the two-signature chain → shorten it to 10–14 August → submit as
-LR-305 → switch to **HR** → Approvals → approve it → switch back → the balance
-card has moved.
-
-## Deploy
-
-- **Vercel** — import the repo. Build command `npm run build`, output `dist`.
-- **DigitalOcean App Platform** — import the repo; same build command.
-- **Host anywhere** — `npm run build` produces a static `dist/`. Or build the
-  container:
-
-  ```bash
-  docker build -t people-ops .
-  ```
-
-### Build scripts
+Then open the URL Vite prints (default http://localhost:5173). It runs the
+demo: the desk over a copy of Foundry held in the page, which keeps nothing.
 
 | Script | What it does |
 | --- | --- |
-| `npm run dev` | Start the Vite dev server. |
-| `npm run build` | Type-check + build to `dist/` at base `/`. |
-| `npm run build:demo` | Build at base `/demo/people-ops/` (Adminium demo). |
-| `npm run preview` | Preview a production build locally. |
-| `npm test` | Run the test suite. |
+| `npm run dev` | Start the Vite dev server (the demo). |
+| `npm run build` | Type-check and build to `dist/`. |
+| `npm run build:demo` | Build the website's demo, at base `/demo/people-ops/app/`. |
+| `npm run build:surface` | Build the staff desk Adminium serves (`dist-surface/`). |
+| `npm run manifest` | Write `manifest.json` from `src/manifest/`. |
+| `npm run manifest:check` | Check `manifest.json` with Adminium's validator. |
+| `npm run sample` | Write the sample in `seeds/`. |
+| `npm test` | Run the unit tests. |
+| `npm run contract` | Run the contract tests against a built Adminium. |
 
-## The split: the desk and the back office
+The contract tests install the app on a real server and drive it as each role.
+They need a built Adminium checkout and a built add-ons checkout. SQLite always
+runs. Postgres and MySQL run when their URLs are set:
 
-| In this app | In the generated dashboard |
-| --- | --- |
-| Requesting leave and deciding on it | Every table as records, with full CRUD |
-| Balances, the team calendar, onboarding | Joining, editing and offboarding people |
-| The employee's own view of their year | Reporting across the whole company |
-
-## What is deliberately out of scope
-
-- **Payroll, in every form.** See above. This is a boundary, not a backlog item.
-- **Notification email.** Approvals raise a toast, not a message; outbound mail
-  needs a job runner this version does not have.
-- **Document e-signing.** Onboarding tracks tasks, not signatures.
-- **Per-person time zones.** Leave resolves against one company calendar.
+```bash
+ADMINIUM_REPO=../adminium ADD_ONS_REPO=../add-ons \
+TEST_POSTGRES_URL=postgres://… TEST_MYSQL_URL=mysql://… \
+npm run contract
+```
 
 ## Project structure
 
 ```
+manifest.json  what Adminium installs (written from src/manifest/)
+seeds/         the Foundry sample
 src/
-  desk/        the staff desk Adminium serves (being rebuilt)
-  demo/        the website's demo (being rebuilt)
-  i18n/        8-locale runtime and locale registry
-  manifest/    the manifest, written from modules
-  styles/      tokens.css, base.css
-public/fonts/  self-hosted Manrope + JetBrains Mono (woff2)
+  manifest/    the tables and rules, pages, roles and e-mails
+  desk/        the desk: employees, managers and HR
+  demo/        the in-page company the demo runs on, and the demo card's words
+  leave-core/  Adminium's day counting, vendored so the demo counts the same
+  sample/      the sample's figures
+  contract/    the contract tests
+  testing/     Adminium's manifest validator, vendored for the tests
+  i18n/        the eight locales
+public/fonts/  the app's fonts (woff2)
 ```
 
 ## License

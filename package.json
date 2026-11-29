@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:demo": "tsc -b && vite build --base=/demo/people-ops/app/",
+    "build:surface": "VITE_ADMINIUM_SURFACE_SIDE=staff tsc -b && VITE_ADMINIUM_SURFACE_SIDE=staff vite build --base=/apps/hr/staff/ --outDir dist-surface/hr/staff",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",

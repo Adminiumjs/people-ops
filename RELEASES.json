@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "releases": [
+    {
+      "name": "@adminiumjs/app-hr",
+      "version": "0.2.0",
+      "integrity": "sha512-oinRPn/d0NRELuAxnMay0QEAUFLf/ml63TbKIOejlkCzVl4SGuYG+IxNnVr1A6q1Kli+t8WCwYx5WnzzPMHa4A==",
+      "publishedAt": "2026-11-29T04:10:34.000Z"
+    }
+  ]
+}

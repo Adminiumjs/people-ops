@@ -162,12 +162,15 @@ describe.skipIf(why !== null)(`the Overview${why === null ? "" : ` — skipped: 
       it("shows the year's close as things stand, writing no run (P5 row 4)", async () => {
         const runs = (await stand.rows("period_runs")).length;
         // By key: the engine words each line's label in the reader's language now (p81-core's leave figure labels).
-        const closing = Object.fromEntries(((await answer("closing")).items ?? []).map((i) => [i.key, num(i.value)]));
+        const items = (await answer("closing")).items ?? [];
+        const closing = Object.fromEntries(items.map((i) => [i.key, num(i.value)]));
         // 45 people, Callum left to his leaving run (Found 43); Maya and Gethin have no notice that counts (Found 46).
         // DEPARTURE E-D92 (S42): the comp's close is 32 · 8 · 2 · 3. Lotte's and Sibel's days carry only once HR records
         // their reasons in the close run; this projection runs with none, so they would lapse, and the card says a
         // reason HR records can carry them.
         expect(closing).toEqual({ carries: 30, wouldLapse: 10, noNotice: 2, away: 3 });
+        // Since 0.3.80 each group's label is a word in the reader's language, the key beside it (d5bc2228b).
+        expect(items.map((i) => i.label)).toEqual(["Carry over", "Would lapse", "Can’t lapse (no notice)", "Can’t lapse (away)"]);
         expect((await stand.rows("period_runs")).length).toBe(runs);
       });
 
