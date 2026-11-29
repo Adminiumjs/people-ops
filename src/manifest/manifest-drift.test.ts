@@ -27,8 +27,11 @@ describe("manifest.json", () => {
     expect(untranslated()).toEqual([]);
   });
 
-  it("is 0.2.0, on the engine that reads the leave words, and refuses an update from the old example", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.0", LEAVE_MIN, ">=0.2.0"]);
+  it("is 0.2.1, on release 2's engine, and refuses an update from the old example", () => {
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.1", "0.3.81", ">=0.2.0"]);
+    // Never below the engine that first reads the leave words.
+    const [a, b] = [MIN_ADMINIUM, LEAVE_MIN].map((v) => v.split(".").map(Number));
+    expect(a![0]! * 1e6 + a![1]! * 1e3 + a![2]! >= b![0]! * 1e6 + b![1]! * 1e3 + b![2]!).toBe(true);
   });
 });
 

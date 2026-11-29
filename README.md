@@ -15,7 +15,7 @@ at Tuesday 17 November 2026.
 
 ## What it needs
 
-- Adminium **0.3.80** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.3.81** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the 20 e-mails.
 - Nothing else. One add-on is offered at install:
 

@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "hr",
   "name": "People Ops",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -18,7 +18,7 @@
     "internal-tools"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.3.80",
+    "minAdminiumVersion": "0.3.81",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",
