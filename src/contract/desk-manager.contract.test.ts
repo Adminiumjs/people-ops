@@ -10,11 +10,9 @@
  * These are SOURCE engines: the app's tables on SQLite, Postgres or MySQL, the
  * meta store the harness's SQLite.
  *
- * `CONTRACT_HAS` names what the engine under test has beyond `59846637a`:
- * `S19` (a cover by their employee row), `S20` (every verb answers to the
- * card's `may`), `S23` (giving up approved leave), `S24a` (its reason),
- * `S24c` (covers named). Without them, the screens' honest fallbacks are
- * what's proved.
+ * The contract runs on the app's floor (0.3.80) or later, which has S19 (a
+ * cover by their employee row), S20 (every verb answers to the card's `may`),
+ * S23 (giving up approved leave), S24 a (its reason) and S24 c (covers named).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -40,7 +38,6 @@ const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the manager's contract must run here, and cannot: ${why}`);
 
 const DB = "lane_e_manager";
-const HAS = new Set((process.env["CONTRACT_HAS"] ?? "").split(",").map((one) => one.trim()));
 const at = (day: string, time = "09:40") => Date.parse(`${day}T${time}:00Z`);
 /** What is left of annual leave in 2027, from the person's own figures. */
 const leftIn2027 = (state: LeaveStanding | null): number | null => state?.types.find((t) => t.code === "annual")?.years.find((y) => y.year === 2027)?.left ?? null;
@@ -152,8 +149,8 @@ describe.skipIf(why !== null)(`the manager's side as its people${why === null ? 
         const stale = await decideCard(mia.desk, card, "declined", null, await today());
         expect(!stale.ok && stale.refusal.code).toBe("LEAVE_MOVED");
         const decided = await cardOf(mia, a1);
-        // S20 offers the decider "withdraw" on approved leave; before it, the card offers nothing.
-        expect(cardView(decided)).toBe(HAS.has("S20") ? "withdraw" : "decided");
+        // S20 offers the decider "withdraw" on approved leave.
+        expect(cardView(decided)).toBe("withdraw");
 
         const no = await decideCard(mia.desk, await cardOf(mia, b1), "declined", "The launch lands that week.", await today());
         expect(no.ok && no.value.status).toBe("declined");
@@ -221,7 +218,7 @@ describe.skipIf(why !== null)(`the manager's side as its people${why === null ? 
         expect([done.value.last_day, done.value.units, done.value.proposal_last_day, outcomeOf("back", "approved", done.value)]).toEqual(["2026-11-19", 2000, null, "back"]);
       }, 180_000);
 
-      it.runIf(HAS.has("S23"))("giving up approved leave (S23): asked with a reason, kept once, then cancelled and the days back", async () => {
+      it("giving up approved leave (S23): asked with a reason, kept once, then cancelled and the days back", async () => {
         const id = await ask(alice, "2027-04-05", "2027-04-06");
         ok(await door(stand).decide(co.mia.caller, id, "approved"));
         const booked = await own(alice, id);
@@ -241,7 +238,7 @@ describe.skipIf(why !== null)(`the manager's side as its people${why === null ? 
         const line = (await readQueue(mia.desk)).lines.find((l) => l.id === id)!;
         expect([line.status, chipOf(line, await today())]).toEqual(["approved", "cancel"]);
         const card = await cardOf(mia, id);
-        expect([cardView(card), moveKindOf(card, await today()), card.proposal?.reason ?? null]).toEqual(["change", "cancel", HAS.has("S24a") ? "Plans fell through." : null]);
+        expect([cardView(card), moveKindOf(card, await today()), card.proposal?.reason ?? null]).toEqual(["change", "cancel", "Plans fell through."]);
         const kept = await decideCard(mia.desk, card, "declined", "We need you for the stocktake.", await today());
         if (!kept.ok) throw new Error(`refused: ${kept.refusal.wireCode} ${kept.refusal.message}`);
         expect([kept.value.status, kept.value.proposal_first_day, outcomeOf("cancel", "declined", kept.value)]).toEqual(["approved", null, "kept"]);
@@ -310,11 +307,9 @@ describe.skipIf(why !== null)(`the manager's side as its people${why === null ? 
         // Found for lane D: the manager role reads no `absence_limits`, so Approvals lists no limit for Mia.
         const limits = await readLimits(mia.desk, await today());
         // Lane D's S31 grant: the manager reads the company's limits, the sample's among them.
-        if (HAS.has("D-limits")) expect(limits.limits.map((l) => String(l.id))).toContain(limitId);
-        else expect(limits.limits).toEqual([]);
+        expect(limits.limits.map((l) => String(l.id))).toContain(limitId);
         const read = await readContested(mia.desk, limitId);
-        // Without a read of the limit, the screen can't ask: it says there's nothing here for this person.
-        expect(read.limit === null).toBe(!HAS.has("D-limits"));
+        expect(read.limit).not.toBeNull();
 
         const preview = await mia.desk.leave.contested(limitId, days);
         if (!preview.ok) throw new Error(`refused: ${preview.refusal.wireCode} ${preview.refusal.message}`);
@@ -358,32 +353,25 @@ describe.skipIf(why !== null)(`the manager's side as its people${why === null ? 
 
       it("a cover (D14): named, in the cover's queue as Time off, decided, and ended", async () => {
         const from = await today();
-        let coverId: string;
         const named = await setCover(mia.desk, co.carl.employeeId, from, "2026-11-27");
-        if (HAS.has("S19")) {
-          if (!named.ok) throw new Error(`refused: ${named.refusal.wireCode} ${named.refusal.message}`);
-          expect([named.value.for_user_id, named.value.cover_user_id, named.value.cover_employee_id]).toEqual([co.mia.userId, co.carl.userId, co.carl.employeeId]);
-          coverId = String(named.value.id);
-          const self = await setCover(mia.desk, co.mia.employeeId, "2027-03-01", "2027-03-05");
-          const report = await setCover(mia.desk, co.alice.employeeId, "2027-03-01", "2027-03-05");
-          // Cora has no team of her own and isn't HR.
-          const peer = await setCover(mia.desk, co.cora.employeeId, "2027-03-01", "2027-03-05");
-          const code = (r: typeof self) => (r.ok ? "ok" : String((r.refusal.details["fields"] as Record<string, { code?: string }> | undefined)?.["cover"]?.code ?? (r.refusal.details["fields"] as Record<string, { code?: string }> | undefined)?.["cover_user_id"]?.code ?? r.refusal.code));
-          expect([code(self), code(report), code(peer)]).toEqual(["self", "own-report", "cannot-decide"]);
-          const twice = await setCover(mia.desk, co.carl.employeeId, from, "2026-11-25");
-          expect(!twice.ok && twice.refusal.code).toBe("LEAVE_OVERLAP");
-        } else {
-          // Before S19 the door takes an account id only: the picker's row id is refused, and nothing is stored.
-          expect(!named.ok && named.refusal.code).toBe("VALIDATION_FAILED");
-          coverId = ok(await door(stand).cover(co.mia.caller, co.mia.userId, co.carl.userId, from, "2026-11-27"), 201).data.id;
-        }
+        if (!named.ok) throw new Error(`refused: ${named.refusal.wireCode} ${named.refusal.message}`);
+        expect([named.value.for_user_id, named.value.cover_user_id, named.value.cover_employee_id]).toEqual([co.mia.userId, co.carl.userId, co.carl.employeeId]);
+        const coverId = String(named.value.id);
+        const self = await setCover(mia.desk, co.mia.employeeId, "2027-03-01", "2027-03-05");
+        const report = await setCover(mia.desk, co.alice.employeeId, "2027-03-01", "2027-03-05");
+        // Cora has no team of her own and isn't HR.
+        const peer = await setCover(mia.desk, co.cora.employeeId, "2027-03-01", "2027-03-05");
+        const code = (r: typeof self) => (r.ok ? "ok" : String((r.refusal.details["fields"] as Record<string, { code?: string }> | undefined)?.["cover"]?.code ?? (r.refusal.details["fields"] as Record<string, { code?: string }> | undefined)?.["cover_user_id"]?.code ?? r.refusal.code));
+        expect([code(self), code(report), code(peer)]).toEqual(["self", "own-report", "cannot-decide"]);
+        const twice = await setCover(mia.desk, co.carl.employeeId, from, "2026-11-25");
+        expect(!twice.ok && twice.refusal.code).toBe("LEAVE_OVERLAP");
         const mine = await readCovers(mia.desk, mia.me.employee.id, from);
         expect(mine.mine.map((c) => String(c.id))).toEqual([coverId]);
         // The picker leaves out Mia and her own reports.
         const pickable = mine.people.map((p) => String(p.id));
         expect([pickable.includes(co.carl.employeeId), pickable.includes(co.mia.employeeId), pickable.includes(co.alice.employeeId), pickable.includes(co.bob.employeeId)]).toEqual([true, false, false, false]);
-        // The stored row names an account, not a person: without the server's name (S24 c), the screen names nobody.
-        expect(coverName(mine.mine[0]!, mine.everyone)).toBe(HAS.has("S24c") ? "Carl Real" : null);
+        // The stored row names an account, not a person: the server's name (S24 c) is what the screen shows.
+        expect(coverName(mine.mine[0]!, mine.everyone)).toBe("Carl Real");
 
         // While Mia is away and covered, Carl decides her team's requests and reads no type (D06, P2a-F2).
         const away = await ask(mia, from, "2026-11-20");
