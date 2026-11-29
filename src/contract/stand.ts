@@ -9,7 +9,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { ADD_ONS, addOnBundle, addSample, appBundle, boot, Caller, ok, type Engine, type Server } from "./harness.ts";
+import { ADD_ONS, addOnBundle, addSample, appBundle, boot, Caller, ok, type Bundle, type Engine, type Server } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
 
 export const ADMIN = { email: process.env["E2E_ADMIN_EMAIL"] ?? "e2e@adminium.local", password: process.env["E2E_ADMIN_PASSWORD"] ?? "adminium-e2e-password" };
@@ -37,8 +37,11 @@ export interface Stand {
   patch(ref: string, id: unknown, values: Row): Promise<Row>;
 }
 
-/** Boot, install, set London's clock, and add the sample unless asked not to. */
-export async function standUp(engine: Engine, port: number, name: string, options: { sample?: boolean; clock?: number; manifest?: string; built?: boolean } = {}): Promise<Stand> {
+/**
+ * Boot, install, set London's clock, and add the sample unless asked not to.
+ * `app` installs a package as it is (a released tarball's own bytes) rather than this repo's.
+ */
+export async function standUp(engine: Engine, port: number, name: string, options: { sample?: boolean; clock?: number; manifest?: string; built?: boolean; app?: Bundle & { key: string; version: string } } = {}): Promise<Stand> {
   const clock = options.clock ?? CLOCK;
   const server = await boot(engine, port, clock - 60_000, { database: dbName(name, engine) });
   try {
@@ -58,7 +61,7 @@ export async function standUp(engine: Engine, port: number, name: string, option
       const staged = await staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(addOn.integrity)}`, addOn.buffer);
       if (![200, 201].includes(staged.status)) throw new Error(`${addOn.key} upload: ${JSON.stringify(staged.body).slice(0, 600)}`);
     }
-    const app = appBundle({ manifest: options.manifest ?? MANIFEST_TEXT, built: options.built === true });
+    const app = options.app ?? appBundle({ manifest: options.manifest ?? MANIFEST_TEXT, built: options.built === true });
     const staged = await staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(app.integrity)}`, app.buffer);
     if (![200, 201].includes(staged.status)) throw new Error(`upload: ${JSON.stringify(staged.body).slice(0, 1500)}`);
     const body = { key: app.key, version: app.version, connectionId };
