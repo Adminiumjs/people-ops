@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "description": "People Ops \u2014 an open-source leave-and-people example app for Adminium.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

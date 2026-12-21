@@ -131,7 +131,7 @@ public/fonts/  the app's fonts (woff2)
 
 ## License
 
-[AGPL-3.0](LICENSE) © 2026 People Ops. A demo shipped with Adminium.
+[MIT](LICENSE) © 2026 People Ops. A demo shipped with Adminium.
 
 ## Building on this app with a coding agent
 

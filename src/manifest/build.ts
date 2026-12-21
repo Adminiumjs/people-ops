@@ -42,7 +42,7 @@ export function buildManifest(): Record<string, unknown> {
     name: "People Ops",
     version: VERSION,
     publisher: { id: "adminium", name: "Adminium", url: "https://adminium.dev" },
-    license: "AGPL-3.0-only",
+    license: "MIT",
     description: {
       key: "mft.hr.desc",
       fallback: "Time off, a people directory, joining and leaving checklists and company documents, with every rule decided by your own database.",
