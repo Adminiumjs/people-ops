@@ -12,6 +12,12 @@
       "version": "0.2.1",
       "integrity": "sha512-YFgPIk7xBO3zlsrPomaetY0Fqye071OYd7QPdmXISQmvg6+QWV/ekinhdE0P9I5hJ0oh7nkFXbya+1VSZIXRDA==",
       "publishedAt": "2026-11-29T11:03:25.000Z"
+    },
+    {
+      "name": "@adminiumjs/app-hr",
+      "version": "0.2.2",
+      "integrity": "sha512-Lk5dTIkWaih7EGXYyon52UVm6cXF2zVZVjyt4G5UneMMQ7bWPWv8Eza8VlJAjzXP7z8BfTx3zEBCi42+wKw65g==",
+      "publishedAt": "2026-12-21T16:35:47.000Z"
     }
   ]
 }
