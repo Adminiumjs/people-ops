@@ -80,6 +80,10 @@ Once installed, the desk opens at `/a/hr/` inside Adminium.
 standalone demo that saved nothing. 0.2.0 replaces it: the app now installs
 into Adminium, on tables of its own. There is nothing to update from.
 
+**Updating to 0.2.2.** 0.2.2 needs Adminium 0.3.81 or later, as 0.2.1 did. It
+updates a 0.2.1 install in place, changes no table and keeps every row. It is
+the first version licensed under MIT (earlier versions stay AGPL-3.0).
+
 ## Local development
 
 ```bash

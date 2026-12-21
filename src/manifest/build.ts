@@ -15,8 +15,8 @@ import { RECORD_ADDRESSES } from "./rule-mails.ts";
 import { ROLES, STAFF_ACCOUNTS } from "./roles.ts";
 import { TABLES } from "./tables/index.ts";
 
-/** Release 2 of the rework, a patch (every app release is one). The manifest alone carries an app's version (`package.json`'s is never read). */
-export const VERSION = "0.2.1";
+/** Release 3 of the rework, a patch (every app release is one): the first licensed under MIT. The manifest alone carries an app's version (`package.json`'s is never read). */
+export const VERSION = "0.2.2";
 
 /**
  * The engine release that first reads release 2's words (the leave word's
