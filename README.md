@@ -90,7 +90,8 @@ not brought over. While the add-on is switched off, leave and sick reports go on
 here, and the days arrive once it is on again. Only days the rota already has
 can't be changed until then: a sickness it knows of can't be made longer or
 ended. Leave taken back while the add-on is disconnected altogether stays in the
-rota; take it out there.
+rota. Whoever makes the rota takes it out there: they open the person and press
+**Take back** beside the days.
 
 **If you already have Staff rota, update it first,** to 1.0.69 or later, and
 People after it. An older one lets whoever plans or leads a place read when an

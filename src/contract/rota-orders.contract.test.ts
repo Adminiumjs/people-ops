@@ -15,7 +15,7 @@ import { LAST_RELEASE, lastRelease } from "./released.ts";
 import { ADMIN, CLOCK, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
 const why = missing() ?? missingAddOn("staff-rota") ?? (rotaBeforeHere() ? null : "CONTRACT_ROTA_BEFORE is not set (the built add-ons 1.0.68)") ?? (lastRelease() === null ? `the tag v${LAST_RELEASE} is not in this clone` : null);
-if (why !== null && rotaBeforeHere() && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the rota contract must run here, and cannot: ${why}`);
+if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the rota contract must run here, and cannot: ${why}`);
 const day = (value: unknown): string => String(value).slice(0, 10);
 
 describe.skipIf(why !== null)(`Staff rota 1.0.68 and People ${LAST_RELEASE}${why === null ? "" : ` — skipped: ${why}`}`, () => {

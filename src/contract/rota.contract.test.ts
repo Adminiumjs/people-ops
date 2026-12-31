@@ -10,6 +10,8 @@
  *     at every place the person works; changed days move, taken back is gone;
  *   - a sick day and a day's holiday are the same to whoever reads the rota:
  *     the planner, the lead, a colleague, and what is kept behind it;
+ *   - a planner can take such days out of the rota: leave goes on here as if
+ *     nothing had happened, and days that change arrive again;
  *   - somebody nobody is linked to comes with a staff reference, never a name;
  *   - switched off, leave and sick reports go on, and the days that still
  *     stand arrive once it is on again; only days it already has can't be
@@ -179,6 +181,27 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
         const kept = JSON.stringify([await read("away"), await read("day_receipts")]);
         for (const word of ["sick", "annual", "holiday", "leave_type", "reason", "reported", "Alice", "Bob"]) expect([word, kept.includes(word)]).toEqual([word, false]);
       }, 600_000);
+
+      it("days a planner took out of the rota: the leave here stands, can still be changed and taken back", async () => {
+        const takeOut = async (): Promise<void> => {
+          const rows = (await read("away", viewers.planner)).filter((row) => String(row["person_row"]) === co.alice.employeeId && day(row["first_day"]).startsWith("2027-02"));
+          expect(rows.length).toBe(2);
+          for (const row of rows) {
+            expect([403, 404]).toContain((await viewers.lead.patch(`${rota("away")}/${String(row["id"])}`, { values: { state: "withdrawn" } })).status);
+            ok(await viewers.planner.patch(`${rota("away")}/${String(row["id"])}`, { values: { state: "withdrawn" } }));
+          }
+          expect((await active(co.alice)).filter((row) => row.includes(" 2027-02"))).toEqual([]);
+        };
+        const asked = await approve(co.alice, "2027-02-08", "2027-02-09");
+        await takeOut();
+        expect((await stand.rows("leave_requests")).find((row) => String(row["id"]) === String(asked["id"]))!["status"]).toBe("approved");
+        ok(await verb(co.alice.caller, asked["id"], "change/ask", { first_day: "2027-02-09", last_day: "2027-02-10" }));
+        ok(await verb(co.mia.caller, asked["id"], "change/decide", { to: "approved" }));
+        expect((await active(co.alice)).filter((row) => row.includes(" 2027-02"))).toEqual(["alice@A 2027-02-09–2027-02-10", "alice@B 2027-02-09–2027-02-10"]);
+        await takeOut();
+        ok(await verb(co.mia.caller, asked["id"], "withdraw", { reason: "Moved." }));
+        expect((await active(co.alice)).filter((row) => row.includes(" 2027-02"))).toEqual([]);
+      }, 300_000);
 
       it("what HR records for somebody nobody is linked to waits there with a staff reference, and never a name", async () => {
         const asked = await approve(co.alice, "2026-12-30", "2026-12-30");
