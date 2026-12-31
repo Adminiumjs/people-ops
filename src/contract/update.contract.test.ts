@@ -14,10 +14,11 @@
  *      Year, which carries days (a carried lot) and holds the rest (a held lot);
  *   3. every balance, lot, request, notice and audit entry is recorded, and
  *      what each person may read;
- *   4. this build (0.2.1) is uploaded and checked as the dashboard checks it:
+ *   4. this build is uploaded and checked as the dashboard checks it:
  *      the check asks for no new grant, role table, public key or add-on, and
  *      its only table changes are the new words' values (the weekly note's
- *      outbox kind; France, Denmark and Czechia); the update is sent with what
+ *      outbox kind; France, Denmark and Czechia) and the staff reference beside
+ *      a request (0.2.3); the update is sent with what
  *      the dialog sends, and nothing more;
  *   5. after it, every row of every table is as it was, every balance and
  *      audit entry too, and nothing anyone could read is now refused;
@@ -156,7 +157,7 @@ function manifestDiff(a: unknown, b: unknown, path = ""): string[] {
   return [`~ ${path}`];
 }
 
-/** Release 2's manifest words, and nothing else: what 0.2.1 adds to 0.2.0. */
+/** Every manifest word since 0.2.0, and nothing else: release 2's (0.2.1), and 0.2.3's below them. */
 const RELEASE_2_WORDS = [
   "+ .emailTemplates[hr-leave-weekly]",
   "+ .outbox.classes.leave-weekly",
@@ -172,6 +173,10 @@ const RELEASE_2_WORDS = [
   "+ .requiredSchema.tables[policy_groups].columns[preset].rules.enumLabels.labels.france",
   "~ .compatibility.minAdminiumVersion",
   "~ .version",
+  // 0.2.3: Staff rota is told that somebody is away, with a staff reference in place of a name.
+  "+ .addOns.suggests[staff-rota]",
+  "+ .requiredSchema.tables[leave_requests].columns[staff_ref]",
+  "+ .requiredSchema.tables[leave_requests].postings",
 ].sort();
 
 // ── people who sign in again after a long jump of the clock ──────────────────
@@ -186,7 +191,7 @@ interface Person {
 }
 
 describe.skipIf(why !== null)(`the update of a live People ${RELEASED_FROM} install to ${TO}, with live lots${why === null ? "" : ` — skipped: ${why}`}`, () => {
-  it(`adds release 2's words to the released ${RELEASED_FROM}'s manifest, and nothing else`, () => {
+  it(`adds these words to the released ${RELEASED_FROM}'s manifest, and nothing else`, () => {
     const released = JSON.parse(releasedBundle().manifest) as unknown;
     expect(manifestDiff(released, JSON.parse(MANIFEST_TEXT)).sort()).toEqual(RELEASE_2_WORDS);
   });
@@ -420,7 +425,7 @@ describe.skipIf(why !== null)(`the update of a live People ${RELEASED_FROM} inst
 
       // ── the update, as the dashboard checks and sends it ───────────────────
 
-      it(`checks ${TO} as the dialog does: no new grant, role table, key or add-on; only the new words' values`, async () => {
+      it(`checks ${TO} as the dialog does: no new grant, role table, key or add-on; only the new words' values and the staff reference`, async () => {
         const app = appBundle();
         expect(app.version).toBe(TO);
         const staged = await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(app.integrity)}`, app.buffer);
@@ -442,7 +447,7 @@ describe.skipIf(why !== null)(`the update of a live People ${RELEASED_FROM} inst
           afterInstall: 0,
           instance: false,
           newTables: [],
-          edits: ["outbox.kind enum-values leave-weekly", "policy_groups.preset enum-values czechia,denmark,france"],
+          edits: ["leave_requests.staff_ref add-column ", "outbox.kind enum-values leave-weekly", "policy_groups.preset enum-values czechia,denmark,france"],
         });
         // So Update sends the check's checksum and nothing else.
         expect(dialogBody(plan)).toEqual({ planChecksum: plan.checksum });
@@ -459,7 +464,7 @@ describe.skipIf(why !== null)(`the update of a live People ${RELEASED_FROM} inst
 
       it("keeps every row of every table as it was: lots, balances, requests, sick days, runs, the leaver, notices", async () => {
         const after = await tables();
-        for (const table of TABLES) expect(after[table.ref], `the rows of ${table.ref}`).toEqual(before.tables[table.ref]);
+        for (const table of TABLES) expect(after[table.ref]!.map(({ staff_ref: _new, ...row }) => (table.ref === "leave_requests" ? row : { ...row, ...(_new === undefined ? {} : { staff_ref: _new }) })), `the rows of ${table.ref}`).toEqual(before.tables[table.ref]);
         expect(await balances()).toEqual(before.balances);
         expect(await readNotices(desks["hana"]!, 2026)).toEqual(before.notices);
       }, 300_000);
