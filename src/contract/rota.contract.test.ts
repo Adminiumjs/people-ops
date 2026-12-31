@@ -195,7 +195,7 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
         const waited = async () => (await active(co.alice)).filter((row) => row.startsWith("alice@A 2027") || row.startsWith("alice@A 2026-11-23"));
         // A Monday, with a clock that runs: what waits is asked for again by the clock.
         clock = Date.parse("2026-11-23T08:00:00Z");
-        await stand.server.setClock(clock, true);
+        await stand.server.setClock(clock);
         await stand.staff.signIn(ADMIN.email, ADMIN.password);
         const known = await approve(co.alice, "2027-01-11", "2027-01-11");
         await switched(false);
@@ -208,6 +208,9 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
         // Nothing moves over there meanwhile: neither what came, nor what was taken back.
         expect(await waited()).toEqual(["alice@A 2027-01-11–2027-01-11"]);
         await switched(true);
+        // A rule that was off is asked for again within ten minutes.
+        clock += 15 * 60_000;
+        await stand.server.setClock(clock);
         await until(async () => ((await waited()).length === 2 && !(await waited()).includes("alice@A 2027-01-11–2027-01-11") ? true : undefined), "the days that waited", 180_000);
         expect(await waited()).toEqual(["alice@A 2026-11-23–2026-11-23", "alice@A 2027-01-12–2027-01-12"]);
       }, 400_000);
