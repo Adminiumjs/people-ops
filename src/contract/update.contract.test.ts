@@ -173,6 +173,8 @@ const RELEASE_2_WORDS = [
   "+ .requiredSchema.tables[policy_groups].columns[preset].rules.enumLabels.labels.france",
   "~ .compatibility.minAdminiumVersion",
   "~ .version",
+  // 0.2.2: MIT.
+  "~ .license",
   // 0.2.3: Staff rota is told that somebody is away, with a staff reference in place of a name.
   "+ .addOns.suggests[staff-rota]",
   "+ .requiredSchema.tables[leave_requests].columns[staff_ref]",
