@@ -86,8 +86,16 @@ install from 0.2.0 on in place and keeps every row; requests get one hidden
 column. New: with the **Staff rota** add-on connected, the rota shows that
 somebody is away, and from when until when. It never learns why, and never
 whether it is sickness. Time off approved before the add-on was connected is
-not brought over. While the add-on is switched off everything here goes on, and
-the days arrive once it is on again.
+not brought over. While the add-on is switched off, leave and sick reports go on
+here, and the days arrive once it is on again. Only days the rota already has
+can't be changed until then: a sickness it knows of can't be made longer or
+ended. Leave taken back while the add-on is disconnected altogether stays in the
+rota; take it out there.
+
+**If you already have Staff rota, update it first,** to 1.0.69 or later, and
+People after it. An older one lets whoever plans or leads a place read when an
+absence was written and which ones were taken back, and a sickness that is
+written day by day can be told from a holiday by that.
 
 ## Local development
 

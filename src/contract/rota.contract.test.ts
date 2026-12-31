@@ -12,7 +12,8 @@
  *     the planner, the lead, a colleague, and what is kept behind it;
  *   - somebody nobody is linked to comes with a staff reference, never a name;
  *   - switched off, leave and sick reports go on, and the days that still
- *     stand arrive once it is on again.
+ *     stand arrive once it is on again; only days it already has can't be
+ *     changed meanwhile, and nothing of such a change is kept.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -198,6 +199,7 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
         await stand.server.setClock(clock);
         await stand.staff.signIn(ADMIN.email, ADMIN.password);
         const known = await approve(co.alice, "2027-01-11", "2027-01-11");
+        const ill = ok(await leave.sick(co.bob.caller, "2026-11-23"), 201).data;
         await switched(false);
         await approve(co.alice, "2027-01-12", "2027-01-12");
         const undone = await approve(co.alice, "2027-01-14", "2027-01-14");
@@ -205,6 +207,10 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
         const sick = ok(await leave.sick(co.alice.caller, "2026-11-23"), 201).data;
         expect(sick["status"]).toBe("reported");
         ok(await verb(co.mia.caller, known["id"], "withdraw", { reason: "Moved." }));
+        // Days it already has stay as they are until then, here and there.
+        const longer = await verb(co.bob.caller, ill.id, "sick/extend", { day: "2026-11-24" });
+        expect([longer.status, longer.code]).toEqual([409, "POSTING_REFUSED"]);
+        expect(day((await stand.rows("leave_requests")).find((row) => String(row["id"]) === String(ill.id))!["last_day"])).toBe("2026-11-23");
         // Nothing moves over there meanwhile: neither what came, nor what was taken back.
         expect(await waited()).toEqual(["alice@A 2027-01-11–2027-01-11"]);
         await switched(true);
@@ -213,6 +219,8 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
         await stand.server.setClock(clock);
         await until(async () => ((await waited()).length === 2 && !(await waited()).includes("alice@A 2027-01-11–2027-01-11") ? true : undefined), "the days that waited", 180_000);
         expect(await waited()).toEqual(["alice@A 2026-11-23–2026-11-23", "alice@A 2027-01-12–2027-01-12"]);
+        ok(await verb(co.bob.caller, ill.id, "sick/extend", { day: "2026-11-24" }));
+        expect((await active(co.bob)).filter((row) => row.includes("2026-11-23"))).toEqual(["bob@A 2026-11-23–2026-11-24", "bob@B 2026-11-23–2026-11-24"]);
       }, 400_000);
     });
   });
