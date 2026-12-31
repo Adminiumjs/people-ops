@@ -66,7 +66,7 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
 
       it(`a company on ${LAST_RELEASE} has leave of its own, and is updated in place with every row kept`, async () => {
         await approve(co.alice, "2026-12-01", "2026-12-02");
-        const sick = ok(await leave.sick(co.bob.caller, "2026-11-17")).data;
+        const sick = ok(await leave.sick(co.bob.caller, "2026-11-17"), 201).data;
         ok(await verb(co.bob.caller, sick.id, "sick/end", { day: "2026-11-17" }));
         clock += 600_000;
         await stand.server.setClock(clock, true);
@@ -90,7 +90,8 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
 
       it("Staff rota is added: leave from before stays where it was", async () => {
         const addOn = addOnBundle("staff-rota");
-        expect([200, 201]).toContain((await stand.staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(addOn.integrity)}`, addOn.buffer)).status);
+        const staged = await stand.staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(addOn.integrity)}`, addOn.buffer);
+        expect([200, 201], JSON.stringify(staged.body).slice(0, 1500)).toContain(staged.status);
         const where = { key: addOn.key, version: addOn.version, attachTo: ["hr"], connectionId: stand.connectionId };
         const { plan } = ok(await stand.staff.post<{ plan: { checksum?: string; installable?: boolean } }>("/api/v1/add-ons/plan", where));
         const added = await stand.staff.post("/api/v1/add-ons", { ...where, ...(plan.checksum === undefined ? {} : { planChecksum: plan.checksum }), publicAccess: true, roleTables: true });
@@ -144,7 +145,7 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
           await stand.staff.signIn(ADMIN.email, ADMIN.password);
         };
         await at("2026-11-18T08:00:00Z");
-        const sick = ok(await leave.sick(co.alice.caller, "2026-11-18")).data;
+        const sick = ok(await leave.sick(co.alice.caller, "2026-11-18"), 201).data;
         expect(await active(co.alice)).toEqual(["alice@A 2026-11-18–2026-11-18", "alice@B 2026-11-18–2026-11-18"]);
         await at("2026-11-19T08:00:00Z");
         ok(await verb(co.alice.caller, sick.id, "sick/extend", { day: "2026-11-19" }));
@@ -173,7 +174,7 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
       }, 600_000);
 
       it("what HR records for somebody nobody is linked to waits there with a staff reference, and never a name", async () => {
-        const asked = await approve(co.alice, "2026-12-28", "2026-12-28");
+        const asked = await approve(co.alice, "2026-12-30", "2026-12-30");
         ok(await verb(co.mia.caller, asked["id"], "withdraw", { reason: "Moved." }));
         const mine = await leave.ask(co.carl.caller, co.carl.employeeId, annual, "2026-12-10", "2026-12-11");
         ok(await leave.decide(co.hana.caller, mine["id"], "approved", "No manager."));

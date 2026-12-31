@@ -238,7 +238,7 @@ export async function boot(engine: Engine, port: number, now: number, options: B
     ...process.env,
     // An add-on packed from a checkout has no catalogue to vouch for its bytes:
     // a developer's server runs it by name. Ignored in production.
-    ADMINIUM_ADD_ON_DEV_TRUST: "holiday-calendars",
+    ADMINIUM_ADD_ON_DEV_TRUST: "holiday-calendars,staff-rota",
     NODE_ENV: "test",
     E2E_ENGINE: engine,
     E2E_PORT: String(port),
