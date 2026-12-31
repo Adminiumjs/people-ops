@@ -191,20 +191,24 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
       }, 300_000);
 
       it("switched off, leave goes on, and the days arrive once it is on again: those that still stand", async () => {
-        const known = await approve(co.alice, "2027-01-11", "2027-01-11");
         const switched = async (enabled: boolean) => ok(await stand.staff.patch("/api/v1/add-ons/staff-rota", { attachedTo: "hr", enabled }));
-        const january = async () => (await active(co.alice)).filter((row) => row.startsWith("alice@A 2027"));
+        const waited = async () => (await active(co.alice)).filter((row) => row.startsWith("alice@A 2027") || row.startsWith("alice@A 2026-11-23"));
+        // A Monday, with a clock that runs: what waits is asked for again by the clock.
+        clock = Date.parse("2026-11-23T08:00:00Z");
+        await stand.server.setClock(clock, true);
+        await stand.staff.signIn(ADMIN.email, ADMIN.password);
+        const known = await approve(co.alice, "2027-01-11", "2027-01-11");
         await switched(false);
         await approve(co.alice, "2027-01-12", "2027-01-12");
         const undone = await approve(co.alice, "2027-01-14", "2027-01-14");
         ok(await verb(co.mia.caller, undone["id"], "withdraw", { reason: "Moved." }));
-        const sick = ok(await leave.sick(co.alice.caller, "2027-01-15"), 201).data;
+        const sick = ok(await leave.sick(co.alice.caller, "2026-11-23"), 201).data;
         expect(sick["status"]).toBe("reported");
         ok(await verb(co.mia.caller, known["id"], "withdraw", { reason: "Moved." }));
-        expect(await january()).not.toContain("alice@A 2027-01-12–2027-01-12");
+        expect(await waited()).toEqual([]);
         await switched(true);
-        await until(async () => ((await january()).length === 2 ? true : undefined), "the days that waited", 180_000);
-        expect(await january()).toEqual(["alice@A 2027-01-12–2027-01-12", "alice@A 2027-01-15–2027-01-15"]);
+        await until(async () => ((await waited()).length === 2 ? true : undefined), "the days that waited", 180_000);
+        expect(await waited()).toEqual(["alice@A 2026-11-23–2026-11-23", "alice@A 2027-01-12–2027-01-12"]);
       }, 400_000);
     });
   });

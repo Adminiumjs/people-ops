@@ -17,11 +17,12 @@ at Tuesday 17 November 2026.
 
 - Adminium **0.4.31** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the 20 e-mails.
-- Nothing else. One add-on is offered at install:
+- Nothing else. Two add-ons are offered at install:
 
 | Add-on | Offered | What it adds | Without it |
 |---|---|---|---|
 | **Holiday calendars** | ticked | Each place's public holidays, from its country's calendar. | Public holidays are entered by hand. |
+| **Staff rota and time clock** | not ticked | The rota shows that somebody is away, and when: never why. Needs 1.0.69 or later. | Whoever makes the rota learns of leave in another way. |
 
 ## What it does
 
@@ -85,7 +86,8 @@ install from 0.2.0 on in place and keeps every row; requests get one hidden
 column. New: with the **Staff rota** add-on connected, the rota shows that
 somebody is away, and from when until when. It never learns why, and never
 whether it is sickness. Time off approved before the add-on was connected is
-not brought over.
+not brought over. While the add-on is switched off everything here goes on, and
+the days arrive once it is on again.
 
 ## Local development
 
