@@ -141,9 +141,14 @@ export function packedAddOnVersion(key: string): { version: string; rehearsed: b
   return { version: checkout, rehearsed: false };
 }
 
+/** The add-ons as 1.0.68 released them, built: a company that has the Staff rota of that day. */
+export const ROTA_BEFORE = process.env["CONTRACT_ROTA_BEFORE"] ?? "";
+export const rotaBeforeHere = (): boolean => ROTA_BEFORE !== "" && existsSync(join(ROTA_BEFORE, "packages", "staff-rota", "dist", "server.js"));
+
 /** An add-on, packed as its release packs it: `files[]`, the name rewritten, no dev-only fields. */
-export function addOnBundle(key: string): Bundle & { key: string; version: string } {
-  const dir = addOnDir(key);
+export function addOnBundle(key: string, repo?: string): Bundle & { key: string; version: string } {
+  // Another checkout is an earlier release: packed as the version it says it is.
+  const dir = repo === undefined ? addOnDir(key) : join(repo, "packages", key);
   const pkg = JSON.parse(read(join(dir, "package.json"))) as Record<string, unknown> & { name: string; version: string; files: string[] };
   const files: Record<string, Buffer> = {};
   const add = (path: string) => {
@@ -156,7 +161,7 @@ export function addOnBundle(key: string): Bundle & { key: string; version: strin
     files[relative(dir, absolute).split("\\").join("/")] = readFileSync(absolute);
   };
   for (const entry of pkg.files) add(entry);
-  const { version } = packedAddOnVersion(key);
+  const { version } = repo === undefined ? packedAddOnVersion(key) : pkg;
   const { devDependencies: _dev, scripts: _scripts, ...shipped } = pkg;
   files["package.json"] = Buffer.from(JSON.stringify({ ...shipped, name: pkg.name.replace(/^@adminium\//, "@adminiumjs/"), version }));
   const manifest = JSON.parse(read(join(dir, "manifest.json"))) as { key: string; version: string };
