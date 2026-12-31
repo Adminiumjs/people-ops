@@ -290,16 +290,21 @@ describe.skipIf(why !== null)(`the update of a live People ${RELEASED_FROM} inst
         }
         return out;
       };
+      /** A clock that stands still never gives a minute's budget of requests back, so it is put on by a minute, and stands again. */
+      const standOn = (by = 61_000) => setClock(clock + by, true);
       /** Two reads a few seconds apart agree: no job is still at a row. */
       const still = () =>
         until(
           async () => {
+            await standOn();
             const a = await tables();
             await new Promise((resolve) => setTimeout(resolve, 3_000));
             const b = await tables();
             // A task that shows itself on its day still will, a moment after the clock jumped there.
             const today = new Date(clock).toISOString().slice(0, 10);
             if (b["checklist_tasks"]!.some((task) => task["visibility"] === "hidden" && task["visible_from"] !== null && String(task["visible_from"]).slice(0, 10) <= today)) return undefined;
+            // Leo has left: a job that runs every quarter of an hour ends the access and takes the login off the row.
+            if (b["employees"]!.some((one) => key(one["id"]) === people["leo"]!.employeeId && one["user_id"] !== null)) return undefined;
             return JSON.stringify(a) === JSON.stringify(b) ? b : undefined;
           },
           "the tables to be still",
@@ -414,9 +419,10 @@ describe.skipIf(why !== null)(`the update of a live People ${RELEASED_FROM} inst
       it("records every row, balance, notice and audit entry, and what each person may read", async () => {
         const reached = await reach();
         const figures = await balances();
-        // The clock stands still from here to the comparison: no day turns, no job wakes.
-        await setClock(clock, true);
+        // The clock stands still from here to the comparison, but for a minute's step before a long read: no day turns.
+        await standOn(600_000);
         const rows = await still();
+        await standOn();
         before = { tables: rows, balances: figures, audit: await audit(), reach: reached, notices: await readNotices(desks["hana"]!, 2026) };
         const lots = rows["leave_lots"]!;
         console.info(`[update, ${engine}] before: ${Object.values(rows).reduce((n, list) => n + list.length, 0)} rows, ${lots.length} lots (${lots.filter((l) => l["state"] === "held").length} held, ${lots.filter((l) => String(l["post_key"]).startsWith("carry:")).length} carried), ${before.audit.size} audit entries, ${Object.keys(reached).length} reads`);
@@ -468,6 +474,7 @@ describe.skipIf(why !== null)(`the update of a live People ${RELEASED_FROM} inst
       }, 300_000);
 
       it("keeps every row of every table as it was: lots, balances, requests, sick days, runs, the leaver, notices", async () => {
+        await standOn();
         const after = await tables();
         for (const table of TABLES) expect(after[table.ref]!.map(({ staff_ref: _new, ...row }) => (table.ref === "leave_requests" ? row : { ...row, ...(_new === undefined ? {} : { staff_ref: _new }) })), `the rows of ${table.ref}`).toEqual(before.tables[table.ref]);
         expect(await balances()).toEqual(before.balances);
@@ -475,6 +482,7 @@ describe.skipIf(why !== null)(`the update of a live People ${RELEASED_FROM} inst
       }, 300_000);
 
       it("keeps every audit entry as it was, and adds the update's own", async () => {
+        await standOn();
         const after = await audit();
         const changed = [...before.audit].filter(([id, entry]) => JSON.stringify(after.get(id)) !== JSON.stringify(entry)).map(([id]) => id);
         expect(changed).toEqual([]);
@@ -484,6 +492,7 @@ describe.skipIf(why !== null)(`the update of a live People ${RELEASED_FROM} inst
       }, 300_000);
 
       it("refuses nobody anything they could read before", async () => {
+        await standOn();
         const now = await reach();
         const refused = Object.entries(before.reach).filter(([read, status]) => status < 400 && now[read] !== status);
         expect(refused).toEqual([]);
