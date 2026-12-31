@@ -11,14 +11,15 @@
  *   - a sick day and a day's holiday are the same to whoever reads the rota:
  *     the planner, the lead, a colleague, and what is kept behind it;
  *   - somebody nobody is linked to comes with a staff reference, never a name;
- *   - switched off, leave goes on and nothing arrives.
+ *   - switched off, leave and sick reports go on, and the days that still
+ *     stand arrive once it is on again.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { TABLES } from "../manifest/tables/index.ts";
 import { makeCompany, type Company, type Person } from "./company.ts";
 import { door, seenOf, type Card } from "./door.ts";
-import { addOnBundle, appBundle, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, type Engine, type Reply } from "./harness.ts";
+import { addOnBundle, appBundle, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine, type Reply } from "./harness.ts";
 import { LAST_RELEASE, lastRelease } from "./released.ts";
 import { ADMIN, CLOCK, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
@@ -165,8 +166,13 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
           expect([name, ill]).toEqual([name, off]);
           expect([name, ill.length]).toEqual([name, name === "colleague" ? 0 : 2]);
           expect([403, 404]).toContain((await who.get(rota("day_receipts"))).status);
-          // Nor in a roundabout way: by the order it was written in.
-          expect([name, (await who.get(`${rota("away")}?limit=5&sort=-created_at`)).status]).toEqual([name, 400]);
+          // Nor in a roundabout way: by the order it was written in, or by asking for what is taken back.
+          for (const asked of ["order=created_at.desc", `where=${encodeURIComponent(JSON.stringify({ column: "created_at", op: "gt", value: "2026-01-01T00:00:00.000Z" }))}`]) {
+            const said = await who.get(`${rota("away")}?limit=5&${asked}`);
+            expect([name, asked, said.status, [400, 403, 422].includes(said.status)]).toEqual([name, asked, said.status, true]);
+          }
+          const back = ok(await who.get<{ data: Row[] }>(`${rota("away")}?limit=5&where=${encodeURIComponent(JSON.stringify({ column: "state", op: "eq", value: "withdrawn" }))}`)).data;
+          expect([name, back]).toEqual([name, []]);
         }
         // Nor behind it, where only an administrator looks: no kind, no reason, no sickness.
         const kept = JSON.stringify([await read("away"), await read("day_receipts")]);
@@ -176,25 +182,30 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
       it("what HR records for somebody nobody is linked to waits there with a staff reference, and never a name", async () => {
         const asked = await approve(co.alice, "2026-12-30", "2026-12-30");
         ok(await verb(co.mia.caller, asked["id"], "withdraw", { reason: "Moved." }));
+        ok(await stand.staff.patch(`${stand.data("employees")}/${co.carl.employeeId}`, { values: { staff_ref: "F-07" } }));
         const mine = await leave.ask(co.carl.caller, co.carl.employeeId, annual, "2026-12-10", "2026-12-11");
         ok(await leave.decide(co.hana.caller, mine["id"], "approved", "No manager."));
         const waiting = (await read("away")).filter((row) => String(row["person_row"]) === co.carl.employeeId);
-        const reference = (await stand.rows("employees")).find((row) => String(row["id"]) === co.carl.employeeId)!["staff_ref"];
-        expect(waiting.map((row) => [row["member_id"], row["who"], row["state"]])).toEqual([[null, String(reference), "active"]]);
+        expect(waiting.map((row) => [row["member_id"], row["who"], row["state"]])).toEqual([[null, "F-07", "active"]]);
         expect(JSON.stringify(waiting)).not.toContain("Carl");
       }, 300_000);
 
-      it("switched off, leave goes on and nothing arrives; what is taken back meanwhile is taken back", async () => {
+      it("switched off, leave goes on, and the days arrive once it is on again: those that still stand", async () => {
         const known = await approve(co.alice, "2027-01-11", "2027-01-11");
         const switched = async (enabled: boolean) => ok(await stand.staff.patch("/api/v1/add-ons/staff-rota", { attachedTo: "hr", enabled }));
+        const january = async () => (await active(co.alice)).filter((row) => row.startsWith("alice@A 2027"));
         await switched(false);
         await approve(co.alice, "2027-01-12", "2027-01-12");
-        expect(await active(co.alice)).not.toContain("alice@A 2027-01-12–2027-01-12");
+        const undone = await approve(co.alice, "2027-01-14", "2027-01-14");
+        ok(await verb(co.mia.caller, undone["id"], "withdraw", { reason: "Moved." }));
+        const sick = ok(await leave.sick(co.alice.caller, "2027-01-15"), 201).data;
+        expect(sick["status"]).toBe("reported");
         ok(await verb(co.mia.caller, known["id"], "withdraw", { reason: "Moved." }));
+        expect(await january()).not.toContain("alice@A 2027-01-12–2027-01-12");
         await switched(true);
-        await approve(co.alice, "2027-01-13", "2027-01-13");
-        expect((await active(co.alice)).filter((row) => row.startsWith("alice@A 2027"))).toEqual(["alice@A 2027-01-13–2027-01-13"]);
-      }, 300_000);
+        await until(async () => ((await january()).length === 2 ? true : undefined), "the days that waited", 180_000);
+        expect(await january()).toEqual(["alice@A 2027-01-12–2027-01-12", "alice@A 2027-01-15–2027-01-15"]);
+      }, 400_000);
     });
   });
 });
