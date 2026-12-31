@@ -297,6 +297,9 @@ describe.skipIf(why !== null)(`the update of a live People ${RELEASED_FROM} inst
             const a = await tables();
             await new Promise((resolve) => setTimeout(resolve, 3_000));
             const b = await tables();
+            // A task that shows itself on its day still will, a moment after the clock jumped there.
+            const today = new Date(clock).toISOString().slice(0, 10);
+            if (b["checklist_tasks"]!.some((task) => task["visibility"] === "hidden" && task["visible_from"] !== null && String(task["visible_from"]).slice(0, 10) <= today)) return undefined;
             return JSON.stringify(a) === JSON.stringify(b) ? b : undefined;
           },
           "the tables to be still",

@@ -208,6 +208,9 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
         expect(sick["status"]).toBe("reported");
         ok(await verb(co.mia.caller, known["id"], "withdraw", { reason: "Moved." }));
         // Days it already has stay as they are until then, here and there.
+        clock = Date.parse("2026-11-24T08:00:00Z");
+        await stand.server.setClock(clock);
+        await stand.staff.signIn(ADMIN.email, ADMIN.password);
         const longer = await verb(co.bob.caller, ill.id, "sick/extend", { day: "2026-11-24" });
         expect([longer.status, longer.code]).toEqual([409, "POSTING_REFUSED"]);
         expect(day((await stand.rows("leave_requests")).find((row) => String(row["id"]) === String(ill.id))!["last_day"])).toBe("2026-11-23");

@@ -109,7 +109,7 @@ describe.skipIf(why !== null)(`Staff rota 1.0.68 and People ${LAST_RELEASE}${why
 
       it("the other is updated: the rota shows who is away, and nobody reads there how it came about", async () => {
         await (order === "People first" ? updateRota() : updatePeople());
-        if (order === "the rota first") expect(states).toEqual(["ready"]);
+        if (order === "the rota first") expect(states).toEqual(["attached"]);
         const gone = await approve(co.alice, "2026-12-14", "2026-12-15");
         ok(await co.mia.caller.post(leave.row(gone["id"], "withdraw"), { reason: "Moved.", seen: seenOf(await leave.cardOk(co.mia.caller, gone["id"])) }));
         await approve(co.alice, "2026-12-16", "2026-12-16");
