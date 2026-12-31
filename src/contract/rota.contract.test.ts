@@ -205,9 +205,10 @@ describe.skipIf(why !== null)(`leave that reaches Staff rota${why === null ? "" 
         const sick = ok(await leave.sick(co.alice.caller, "2026-11-23"), 201).data;
         expect(sick["status"]).toBe("reported");
         ok(await verb(co.mia.caller, known["id"], "withdraw", { reason: "Moved." }));
-        expect(await waited()).toEqual([]);
+        // Nothing moves over there meanwhile: neither what came, nor what was taken back.
+        expect(await waited()).toEqual(["alice@A 2027-01-11–2027-01-11"]);
         await switched(true);
-        await until(async () => ((await waited()).length === 2 ? true : undefined), "the days that waited", 180_000);
+        await until(async () => ((await waited()).length === 2 && !(await waited()).includes("alice@A 2027-01-11–2027-01-11") ? true : undefined), "the days that waited", 180_000);
         expect(await waited()).toEqual(["alice@A 2026-11-23–2026-11-23", "alice@A 2027-01-12–2027-01-12"]);
       }, 400_000);
     });
