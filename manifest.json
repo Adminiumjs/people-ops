@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "hr",
   "name": "People Ops",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -18,7 +18,7 @@
     "internal-tools"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.3.81",
+    "minAdminiumVersion": "0.4.31",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",
@@ -45,6 +45,20 @@
           "ar-EG": "املأ العطل الرسمية لكل موقع من تقويم بلده بدلًا من كتابتها يدويًا.",
           "zh-CN": "根据所在国家的日历填入每个工作地点的法定节假日，无需手动输入。",
           "zh-TW": "依所在國家的日曆填入每個工作地點的國定假日，無須手動輸入。"
+        }
+      },
+      {
+        "key": "staff-rota",
+        "range": "^1.0.69",
+        "reason": {
+          "en-US": "Shows in the staff rota that somebody is away, and from when until when. Never why.",
+          "de-DE": "Zeigt im Dienstplan, dass jemand abwesend ist, und von wann bis wann. Nie den Grund.",
+          "fr-FR": "Indique dans le planning qu’une personne est absente, et de quand à quand. Jamais pourquoi.",
+          "da-DK": "Viser i vagtplanen, at en person er væk, og fra hvornår til hvornår. Aldrig hvorfor.",
+          "cs-CZ": "V rozpisu směn ukáže, že někdo chybí a od kdy do kdy. Nikdy proč.",
+          "ar-EG": "يُظهر في جدول الورديات أن شخصًا ما خارج العمل، ومن متى إلى متى. ولا يُظهر السبب أبدًا.",
+          "zh-CN": "在排班表中显示某人不在，以及从何时到何时。绝不显示原因。",
+          "zh-TW": "在班表中顯示某人不在，以及從何時到何時。絕不顯示原因。"
         }
       }
     ]
@@ -2434,6 +2448,42 @@
             "identity": true
           }
         ],
+        "postings": [
+          {
+            "id": "away",
+            "into": {
+              "addOn": "staff-rota",
+              "ledger": "days",
+              "action": "away"
+            },
+            "post": {
+              "on": {
+                "to": [
+                  "approved",
+                  "reported",
+                  "recorded"
+                ]
+              }
+            },
+            "reverse": {
+              "on": {
+                "to": [
+                  "withdrawn",
+                  "cancelled"
+                ]
+              }
+            },
+            "onChange": "repost",
+            "map": {
+              "employee": "employee_id",
+              "who": "staff_ref",
+              "first_day": "first_day",
+              "last_day": "last_day",
+              "first_part": "first_part",
+              "last_part": "last_part"
+            }
+          }
+        ],
         "leave": {
           "version": 1,
           "tables": {
@@ -3094,6 +3144,30 @@
               "zh-TW": "更新時間"
             },
             "nullable": true
+          },
+          {
+            "ref": "staff_ref",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Staff reference",
+              "de-DE": "Personalnummer",
+              "fr-FR": "Matricule",
+              "da-DK": "Medarbejdernummer",
+              "cs-CZ": "Osobní číslo",
+              "ar-EG": "الرقم الوظيفي",
+              "zh-CN": "员工编号",
+              "zh-TW": "員工編號"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "copy": {
+                "via": "employee_id",
+                "from": "staff_ref",
+                "mode": "always"
+              }
+            }
           }
         ],
         "access": "named"

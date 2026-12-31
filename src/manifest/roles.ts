@@ -60,7 +60,7 @@ const SETTINGS_READS = ["id", "company_name", "help_line", "default_language", .
 /** The company handbook: every policy, and each version once it is published. A fact about the company, so a starter reads it too (S25). */
 const HANDBOOK_READS = reads("handbook", "handbook_versions");
 const PUBLISHED = { rows: { read: { reach: "all", while: { column: "state", in: ["published"] } } } };
-const REQUEST_READS = allBut("leave_requests", "client_key");
+const REQUEST_READS = allBut("leave_requests", "client_key", "staff_ref");
 const NOTE_READS = allBut("request_notes", "client_key");
 /**
  * What a person asks for. Everything else on a request is the engine's, the

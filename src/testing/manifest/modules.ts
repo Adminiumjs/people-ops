@@ -112,6 +112,12 @@ export function shapeIsOptional(document: unknown, table: { module?: string | un
   return (featureNeeds(document).get(table.module) ?? []).includes(addOn);
 }
 
+/** Whether a feature of the app needs the add-on (`addOns.features[].requires`): anything gated by it runs only with it. */
+export function featureNeedsAddOn(document: unknown, feature: string, addOn: string): boolean {
+  if (!isDoc(document)) return false;
+  return list(isDoc(document['addOns']) ? document['addOns']['features'] : undefined).some((one) => isDoc(one) && one['id'] === feature && list(one['requires']).includes(addOn));
+}
+
 /**
  * The add-ons the app can be installed without although a table is built on
  * their shape, each with the modules that are left out while it is absent.
@@ -153,7 +159,9 @@ export function modulesLeftOut(document: unknown, has: (addOn: string) => boolea
  * column into one (and an index or a way of belonging that reads the column),
  * a kept total over one (the column stays, empty), a page bound to one, a
  * role's grants and limits on one, a rule or a public entry on one, an
- * outbox link and producer on one (and the class of a kind that went), a
+ * outbox link and producer on one (and the class of a kind that went, and
+ * the document or calendar entry a template no kind sends any more carried
+ * through that link), a
  * starting row for one, a people table and a copy of a person kept on one, a
  * payable that names one ({@link paymentsWithout}). A role left with
  * no module is gone too. The modules themselves stay declared: one that is
@@ -252,6 +260,13 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
     for (const ref of Object.keys(frontend['records'])) if (goneTables.has(ref)) delete frontend['records'][ref];
     if (Object.keys(frontend['records']).length === 0) delete frontend['records'];
   }
+  // What a phone keeps without a signal: rows of tables that are here, or nothing.
+  for (const frontend of list(out['frontends'])) {
+    if (!isDoc(frontend) || !isDoc(frontend['offline'])) continue;
+    const reads = list(frontend['offline']['reads']).filter((ref) => typeof ref === 'string' && !goneTables.has(ref));
+    if (reads.length === 0) delete frontend['offline'];
+    else frontend['offline']['reads'] = reads;
+  }
 
   if (Array.isArray(out['automations'])) {
     const kept = list(out['automations']).filter((rule) => {
@@ -263,6 +278,26 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
   }
 
   paymentsWithout(out, goneTables, lostColumns);
+
+  // What is booked goes with its table, its payments or its drawer; and with the last of the takings goes the word.
+  if (isDoc(out['books'])) {
+    const books = out['books'];
+    const payable = (table: unknown): boolean => isDoc(out['payments']) && list(out['payments']['payables']).some((entry) => isDoc(entry) && entry['table'] === table);
+    const takings = list(books['takings']).filter((entry) => !(isDoc(entry) && (onGoneTable(entry['table']) || !payable(entry['table']))));
+    if (Array.isArray(books['drawers'])) {
+      const drawers = list(books['drawers']).filter((drawer) => !(isDoc(drawer) && onGoneTable(drawer['table'])));
+      if (drawers.length === 0) delete books['drawers'];
+      else books['drawers'] = drawers;
+    }
+    const { cards } = books;
+    if (isDoc(cards) && (onGoneTable(cards['table']) || (isDoc(cards['balances']) && onGoneTable(cards['balances']['table'])))) delete books['cards'];
+    if (takings.length > 0) books['takings'] = takings;
+    else {
+      delete books['takings'];
+      delete books['drawers'];
+      if (books['cards'] === undefined) delete out['books'];
+    }
+  }
 
   if (Array.isArray(out['documents'])) {
     const kept = list(out['documents']).filter((entry) => !(inGone(entry) || (isDoc(entry) && onGoneTable(entry['table']))));
@@ -283,6 +318,27 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
       for (const name of Object.keys(out['publicKeys'])) if (name !== 'customer' && before.has(name) && !after.has(name)) delete out['publicKeys'][name];
       if (Object.keys(out['publicKeys']).length === 0) delete out['publicKeys'];
     }
+  }
+
+  // A page of a table that is not made goes, and so do the lines of one: a link is never left to half a page.
+  if (Array.isArray(out['statusPages'])) {
+    // One whose lines alone say how far it is goes with them.
+    const kept = list(out['statusPages']).filter((page) => !(isDoc(page) && (onGoneTable(page['table']) || (page['steps'] === undefined && isDoc(page['lines']) && onGoneTable(page['lines']['table'])) || (typeof page['person'] === 'string' && lostColumns.get(text(page['table']) ?? '')?.has(page['person']) === true))));
+    for (const page of kept) if (isDoc(page) && isDoc(page['lines']) && onGoneTable(page['lines']['table'])) delete page['lines'];
+    // What is answered goes with any table of it, and so does what is paid.
+    for (const page of kept) {
+      if (!isDoc(page)) continue;
+      const answers = page['answers'];
+      if (isDoc(answers)) {
+        const [lines, record] = [isDoc(answers['lines']) ? answers['lines'] : {}, isDoc(answers['record']) ? answers['record'] : {}];
+        const tables = [answers['table'], lines['table'], record['table'], isDoc(record['lines']) ? record['lines']['table'] : undefined];
+        const hangs = lostColumns.get(text(answers['table']) ?? '')?.has(text(answers['via']) ?? '') === true;
+        if (hangs || tables.some((table) => onGoneTable(table))) delete page['answers'];
+      }
+      if (isDoc(page['pay']) && onGoneTable(page['pay']['table'])) delete page['pay'];
+    }
+    if (kept.length === 0) delete out['statusPages'];
+    else out['statusPages'] = kept;
   }
 
   if (Array.isArray(out['seeds'])) {
@@ -312,11 +368,41 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
       const had = new Set(list((isDoc(manifest['outbox']) ? manifest['outbox']['producers'] : undefined) as unknown).flatMap((producer) => (isDoc(producer) && typeof producer['kind'] === 'string' ? [producer['kind']] : [])));
       if (isDoc(outbox['kinds'])) for (const kind of Object.keys(outbox['kinds'])) if (had.has(kind) && !sent.has(kind)) delete outbox['kinds'][kind];
     }
+    // A status link goes with its kind, and with its page.
+    if (Array.isArray(outbox['statusLinks'])) {
+      const kinds = isDoc(outbox['kinds']) ? outbox['kinds'] : {};
+      const pages = new Set(list(out['statusPages']).flatMap((page) => (isDoc(page) ? [page['id']] : [])));
+      const kept = list(outbox['statusLinks']).filter((entry) => !(isDoc(entry) && (kinds[String(entry['kind'])] === undefined || !pages.has(entry['page']))));
+      if (kept.length === 0) delete outbox['statusLinks'];
+      else outbox['statusLinks'] = kept;
+    }
     // A kind that went says no class either.
     if (isDoc(outbox['classes'])) {
       const kinds = isDoc(outbox['kinds']) ? outbox['kinds'] : {};
       for (const kind of Object.keys(outbox['classes'])) if (kinds[kind] === undefined) delete outbox['classes'][kind];
       if (Object.keys(outbox['classes']).length === 0) delete outbox['classes'];
+    }
+    /*
+     * A document a template carries through a link that went (the invoice of a part left out) goes with the part:
+     * the template is sent by no kind any more, so nothing would ever carry it. A template a kind still sends keeps
+     * its document, unless it may go without one (`attach.optional`): such a message would lose the document it is
+     * for, so the install without the add-on is refused (`attach.link` names no link of the outbox).
+     */
+    const links = new Set(Object.keys(isDoc(outbox['links']) ? outbox['links'] : {}));
+    const still = new Set(Object.values(isDoc(outbox['kinds']) ? outbox['kinds'] : {}).filter((key): key is string => typeof key === 'string'));
+    for (const template of list(out['emailTemplates'])) {
+      if (!isDoc(template)) continue;
+      const attach = isDoc(template['attach']) ? template['attach'] : undefined;
+      if (attach !== undefined && typeof attach['link'] === 'string' && !links.has(attach['link']) && (!still.has(String(template['key'])) || attach['optional'] === true)) {
+        delete template['attach'];
+        // What is said only beside the document goes with it.
+        for (const content of Object.values(isDoc(template['locales']) ? template['locales'] : {})) {
+          if (!isDoc(content) || !Array.isArray(content['blocks'])) continue;
+          content['blocks'] = list(content['blocks']).filter((block) => !(isDoc(block) && isDoc(block['data']) && block['data']['withAttachment'] === true));
+        }
+      }
+      const calendar = isDoc(template['calendar']) ? template['calendar'] : undefined;
+      if (calendar !== undefined && typeof calendar['link'] === 'string' && !links.has(calendar['link']) && !still.has(String(template['key']))) delete template['calendar'];
     }
   }
 
@@ -339,6 +425,18 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
       const copies = list(entry['copies']).filter((copy) => {
         if (!isDoc(copy)) return true;
         if (onGoneTable(copy['table'])) return false;
+        // A copy on the rows a posting made goes when the posting did, with its table.
+        if (copy['posting'] !== undefined) return tablesOf(out).some((table) => list(table['postings']).some((posting) => isDoc(posting) && posting['id'] === copy['posting']));
+        if (Array.isArray(copy['via'])) {
+          // A chain goes when one of its links went with a table left out: walked through the tables as declared.
+          let at = text(copy['table']) ?? '';
+          for (const link of copy['via']) {
+            if (typeof link !== 'string' || (lostColumns.get(at) ?? new Set<string>()).has(link)) return false;
+            const column = list(tablesOf(out).find((table) => table['ref'] === at)?.['columns']).find((one) => isDoc(one) && one['ref'] === link);
+            at = isDoc(column) ? (text(column['references']) ?? '') : '';
+          }
+          return true;
+        }
         return !(typeof copy['via'] === 'string' && (lostColumns.get(text(copy['table']) ?? '') ?? new Set<string>()).has(copy['via']));
       });
       if (copies.length === 0) delete entry['copies'];
@@ -423,6 +521,7 @@ function payableNeeds(entry: Doc): [string, string | undefined][] {
   const refundOn = isDoc(entry['refundOn']) ? entry['refundOn'] : undefined;
   if (refundOn !== undefined) {
     setting(refundOn['switch']);
+    if (isDoc(refundOn['amount'])) on(table, refundOn['amount']['column']);
     if (isDoc(refundOn['before'])) {
       on(table, refundOn['before']['column']);
       setting(refundOn['before']['hours']);

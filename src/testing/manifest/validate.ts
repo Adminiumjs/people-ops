@@ -21,6 +21,7 @@
 
 import {
   FIRST_PARTY_PUBLISHER_ID,
+  LOCAL_KEY_PREFIX,
   LOCAL_PUBLISHER_ID,
   RESERVED_KEYS,
   addOnIssues,
@@ -31,9 +32,14 @@ import {
   PHONE_SIDE,
   PUBLIC_PICTURE_MAX_BYTES,
 } from './schema.ts';
-import { plainTextLengthWarnings, type ChildEntry, type PublicAccess } from './public-access.ts';
+import { heldColumns, namedByHolds, plainTextLengthWarnings, type ChildEntry, type PublicAccess } from './public-access.ts';
 import { ledgerIndexIssues } from './ledger-indexes.ts';
+import { limitsNotKept } from './kept-limits.ts';
+import { emptyMailWarnings } from './outbox-readers.ts';
+import { recordByWarnings, refundedTwiceWarnings } from './saved-parts.ts';
+import { statusLinkWarnings } from './status-pages.ts';
 import { tableShapeIssues } from './table-shapes.ts';
+import { NAMES_SHOWN_FLOOR, namesOnlyShown } from './words.ts';
 
 export interface ManifestIssue {
   /** Dotted path to the offending field, e.g. `publisher.id`. */
@@ -57,15 +63,37 @@ export interface ValidateManifestOptions {
   /**
    * Allow the publisher `local`: an app made on this install and installed
    * from a file. Narrower than the option above on purpose — it lets exactly
-   * one id through, and never for an add-on, whose server half would run in
-   * the host process.
+   * one id through. An add-on may always carry it, with a `local-` key and no
+   * server part; the doors keep it to uploads.
    */
   allowLocalPublisher?: boolean;
   /** Installed app keys, so an add-on's `attaches` can be checked. */
   knownAppKeys?: readonly string[];
   /** The host app's table refs, so an add-on's `scopes` can be bounded. */
   hostTables?: readonly string[];
+  /**
+   * Read a template package (an add-on with a `template` block): only where a
+   * template is reviewed, packed or remixed. Every other caller leaves it off,
+   * so wherever an add-on is installed, restored, seeded or copied, a template
+   * is refused: it is remixed into an app of its own, never installed. With it
+   * on, anything but a template package is refused.
+   */
+  template?: boolean;
+  /**
+   * The document is coming IN: installed, updated, checked, copied, saved or
+   * reviewed, not one an install already keeps. A limit on values that is not
+   * kept (`kept-limits.ts`) is then refused; everywhere else it is a warning,
+   * so what is installed goes on running.
+   */
+  incoming?: boolean;
 }
+
+/** A template package's key: `template-<slug>`, whoever publishes it. */
+export const TEMPLATE_KEY_PREFIX = 'template-';
+/** The category a template package is filed under, alone. */
+export const TEMPLATE_CATEGORY = 'template';
+/** What a template package's own manifest may hold: who it is, and the block. Its app is in the package's `app/`. */
+const TEMPLATE_PACKAGE_FIELDS: ReadonlySet<string> = new Set(['kind', 'manifestVersion', 'key', 'name', 'version', 'publisher', 'license', 'description', 'categories', 'compatibility', 'addOn']);
 
 /**
  * A warning is advice, never a refusal: a manifest with warnings validates.
@@ -78,7 +106,7 @@ export type ValidateManifestResult =
   | { ok: false; issues: ManifestIssue[]; warnings: ManifestIssue[] };
 
 /** Rules that fill a column, so an insert may leave it out. */
-const FILLING_RULES = ['copy', 'sequence', 'code', 'rollup', 'stamp', 'formula', 'format', 'default', 'lookup', 'band', 'perNight'] as const;
+const FILLING_RULES = ['copy', 'sequence', 'code', 'rollup', 'stamp', 'formula', 'format', 'default', 'lookup', 'band', 'linkBy', 'perNight'] as const;
 
 /** A setting key that reads like bank details (an IBAN, an account or routing number). */
 const BANK_SETTING = /(^|_)(bank|iban|swift|routing)(_|$)|account_?(number|no|name)|sort_?code/i;
@@ -148,7 +176,7 @@ function createEntryWarnings(entries: readonly PublicAccess[], tables: readonly 
     if (!entry.methods.includes('POST')) return;
     const base = `publicAccess.${String(e)}`;
     const claim = entry.claim !== undefined && 'by' in entry.claim ? entry.claim.column : undefined;
-    check(entry.table, entry, [entry.claimedBy?.column, entry.identity?.link, entry.shareLink, entry.newLink?.column, entry.clientKey, claim], base);
+    check(entry.table, entry, [entry.claimedBy?.column, entry.identity?.link, entry.shareLink, entry.newLink?.column, entry.clientKey, entry.heldBy?.address, claim], base);
     walk(entry.children, base);
   });
   return out;
@@ -160,7 +188,7 @@ function createEntryWarnings(entries: readonly PublicAccess[], tables: readonly 
  * a draft saved half-filled is refused. Every app round has hit this once.
  */
 export function manifestWarnings(manifest: Manifest): ManifestIssue[] {
-  if (manifest.kind !== 'app') return [];
+  if (manifest.kind !== 'app') return sharedRowWarnings(manifest.requiredSchema?.tables ?? []);
   const out: ManifestIssue[] = [];
   const declared = new Set((manifest.requiredSchema?.tables ?? []).map((table) => table.ref));
   (manifest.requiredSchema?.tables ?? []).forEach((table, t) => {
@@ -197,8 +225,43 @@ export function manifestWarnings(manifest: Manifest): ManifestIssue[] {
   });
   // A guest's create that leaves out a column the table cannot store empty: refused, naming no column.
   out.push(...createEntryWarnings(manifest.publicAccess ?? [], manifest.requiredSchema?.tables ?? []));
+  // A count of strangers' creates where every caller is signed in: it is never reached.
+  (manifest.publicAccess ?? []).forEach((entry, e) => {
+    const { perValue, perKeyHour, perIpHour } = entry.anonymous ?? {};
+    const counts = perValue !== undefined || perKeyHour !== undefined || perIpHour !== undefined;
+    if (!counts || entry.claimedBy === undefined || entry.claimedBy.optional === true) return;
+    out.push({
+      path: `publicAccess.${String(e)}.anonymous`,
+      message: `anonymous counts only what nobody signed in for, and every create on "${entry.table}" here is signed in, so it counts nothing: limit what one person makes with perPerson`,
+    });
+  });
+  // A table one person makes so many rows of, which somebody not signed in makes as many of as they like: signing out goes round the number.
+  (manifest.publicAccess ?? []).forEach((entry, e) => {
+    const signedIn = entry.claimedBy === undefined ? entry.level !== undefined || entry.visibleWith !== undefined || entry.holds !== undefined || entry.claim !== undefined : entry.claimedBy.optional !== true;
+    if (signedIn || !entry.methods.includes('POST')) return;
+    const { perValue, perKeyHour, perIpHour } = entry.anonymous ?? {};
+    if (perValue !== undefined || perKeyHour !== undefined || perIpHour !== undefined) return;
+    const made = [entry.table, ...Object.keys(entry.children ?? {})];
+    const limited = made.find((table) => (manifest.publicAccess ?? []).some((other) => other.table === table && other.perPerson !== undefined && (other.key ?? 'customer') === (entry.key ?? 'customer')));
+    if (limited === undefined) return;
+    out.push({
+      path: `publicAccess.${String(e)}`,
+      message: `perPerson limits what a signed-in person makes of "${limited}", and this entry makes its rows for somebody who is not signed in, with no limit: say one with anonymous (perIpHour), or ask for a sign-in`,
+    });
+  });
   // A plain-text column longer than its plain text takes: the end of what a guest types is refused.
   out.push(...plainTextLengthWarnings(manifest.publicAccess ?? [], manifest.requiredSchema?.tables ?? []));
+  // What a caller names: a row only holders see that nobody asks about, or one no entry shows them.
+  const naming = namesOnlyShown(manifest) ? unreadReferenceWarnings : gatedReferenceWarnings;
+  out.push(...naming(manifest.publicAccess ?? [], manifest.requiredSchema?.tables ?? []));
+  // A mail by the clock that lists its reader's own rows, sent also when there are none.
+  for (const warning of emptyMailWarnings(manifest.outbox, manifest.emailTemplates ?? [])) out.push({ path: warning.path.map(String).join('.'), message: warning.message });
+  // A payment anybody who may change the record could record.
+  for (const warning of recordByWarnings(manifest)) out.push({ path: warning.path.map(String).join('.'), message: warning.message });
+  // Refunds an app keeps as rows, and is told of once more in the payment's own column.
+  for (const warning of refundedTwiceWarnings(manifest)) out.push({ path: warning.path.map(String).join('.'), message: warning.message });
+  // A message that may go without its status link, in words that need it.
+  for (const warning of statusLinkWarnings(manifest)) out.push({ path: warning.path.map(String).join('.'), message: warning.message });
   // A picture visitors see, in a column that takes files larger than one served to them.
   out.push(...pictureSizeWarnings(manifest.publicAccess ?? [], manifest.requiredSchema?.tables ?? []));
   // A capped balance worked out from a formula whose columns stay open while the capped rows exist.
@@ -218,8 +281,132 @@ export function manifestWarnings(manifest: Manifest): ManifestIssue[] {
   return out;
 }
 
+/**
+ * Advice about a create or a change that lets its writer point at rows only holders see, in an app written for an
+ * older Adminium. A create seen with a parent, one held by the row it names, and one that goes the way of an order
+ * check that the person may see each row they name; any other create or change is told how to have it checked.
+ */
+export function gatedReferenceWarnings(publicAccess: readonly PublicAccess[], tables: readonly NamingTable[]): ManifestIssue[] {
+  const out: ManifestIssue[] = [];
+  publicAccess.forEach((entry, e) => {
+    // A row seen with a parent is checked as it is made, and a change never moves what it names.
+    if (entry.visibleWith !== undefined) return;
+    const makes = entry.methods.includes('POST') && !checksWhatItNames(entry);
+    const changes = entry.methods.includes('PATCH') || entry.methods.includes('PUT');
+    if (!makes && !changes) return;
+    const judged = entry.holds === undefined ? [] : heldColumns(entry.holds);
+    const named = entry.holds === undefined ? [] : namedByHolds(entry.holds);
+    for (const column of namingColumns(entry, tables)) {
+      const made = makes && !named.includes(column.ref);
+      const changed = changes && !(judged.includes(column.ref) && entry.holds?.changes === true);
+      const readers = readersOf(publicAccess, entry, column.references);
+      // Rows anyone may list tell nobody anything.
+      if ((!made && !changed) || !readers.some((one) => one.holds !== undefined) || readers.some(readByAll)) continue;
+      out.push({
+        path: `publicAccess.${String(e)}.writable`,
+        message:
+          `"${entry.table}.${column.ref}" names a row of "${column.references}", which is open only to people who hold something. ` +
+          `From minAdminiumVersion ${NAMES_SHOWN_FLOOR} on, every row an entry's caller names is checked` +
+          (made ? '; before that, give the entry "clientKey", which has every row its create names checked, or hold it through that row (holds.via)' : ''),
+      });
+    }
+  });
+  return out;
+}
+
+/**
+ * Advice about a create or a change whose every row named is refused: an app written for an Adminium that holds what
+ * its callers name to what they may see, with no list of those rows on the entry's key, or one of their own row only.
+ */
+export function unreadReferenceWarnings(publicAccess: readonly PublicAccess[], tables: readonly NamingTable[]): ManifestIssue[] {
+  const out: ManifestIssue[] = [];
+  publicAccess.forEach((entry, e) => {
+    const makes = entry.methods.includes('POST');
+    const changes = entry.methods.includes('PATCH') || entry.methods.includes('PUT');
+    if (entry.visibleWith !== undefined || (!makes && !changes)) return;
+    const judged = entry.holds === undefined ? [] : heldColumns(entry.holds);
+    const named = entry.holds === undefined ? [] : namedByHolds(entry.holds);
+    for (const column of namingColumns(entry, tables)) {
+      const readers = readersOf(publicAccess, entry, column.references);
+      // The table people sign in by, read through their own row alone: they can name nobody else.
+      const themselves = readers.length > 0 && readers.every((one) => one.claim !== undefined);
+      // The gate says it itself of a new row, and a row held through its own columns never changes them.
+      const asked = (makes && !named.includes(column.ref)) || (changes && !(judged.includes(column.ref) && entry.holds?.changes === true));
+      if (!asked || (readers.length > 0 && !themselves)) continue;
+      out.push({
+        path: `publicAccess.${String(e)}.writable`,
+        message:
+          `"${entry.table}.${column.ref}" names a row of "${column.references}", and ` +
+          (themselves
+            ? `the only entry of the same key that reads that table shows each person their own row: a caller names only rows they may see, so naming anybody else is refused. Name a table they read others in, or add an entry that shows the rows they may name`
+            : `no entry of the same key reads that table: a caller names only rows they may see, so every value here is refused. Add an entry that reads it, or take the column out of writable`),
+      });
+    }
+  });
+  return out;
+}
+
+interface NamingTable {
+  ref: string;
+  columns: readonly { ref: string; type?: string | undefined; references?: string | undefined }[];
+}
+
+/** The columns an entry's caller writes that name another row. */
+const namingColumns = (entry: PublicAccess, tables: readonly NamingTable[]): { ref: string; references: string }[] =>
+  (tables.find((table) => table.ref === entry.table)?.columns ?? []).flatMap((column) =>
+    column.references === undefined || entry.writable?.includes(column.ref) !== true ? [] : [{ ref: column.ref, references: column.references }],
+  );
+
+/** The entries of the same key whose rows a caller may name: a staff member's own screen is never one. */
+const readersOf = (publicAccess: readonly PublicAccess[], entry: PublicAccess, table: string): PublicAccess[] =>
+  publicAccess.filter((one) => one.table === table && one.methods.includes('GET') && one.ofStaff === undefined && (one.key ?? '') === (entry.key ?? ''));
+
+/** Whether a create goes the way of an order, whose every reference is checked against what the person may see. */
+const checksWhatItNames = (entry: PublicAccess): boolean =>
+  Object.keys(entry.children ?? {}).length > 0 ||
+  entry.dryRun === true ||
+  entry.expect !== undefined ||
+  entry.clientKey !== undefined ||
+  entry.identity !== undefined ||
+  entry.shareLink !== undefined ||
+  (entry.agrees?.length ?? 0) > 0 ||
+  entry.pay === true;
+
+/** Whether an entry lists all its rows to whoever asks. */
+const readByAll = (entry: PublicAccess): boolean =>
+  entry.holds === undefined &&
+  entry.claim === undefined &&
+  entry.claimedBy === undefined &&
+  entry.heldBy === undefined &&
+  entry.visibleWith === undefined &&
+  entry.unlockBy === undefined &&
+  entry.family === undefined &&
+  entry.ofStaff === undefined &&
+  // Some of its rows stay hidden: a row it leaves out is one a try by number would find.
+  (entry.filters?.length ?? 0) === 0;
+
 /** A size in MiB as people read it: `5 MiB`, `7.5 MiB`. */
 const mebibytes = (bytes: number): string => `${String(Math.round((bytes / (1024 * 1024)) * 10) / 10)} MiB`;
+
+/**
+ * Advice about an add-on's rows that are somebody's, on a table apps' roles
+ * read, with no column for the app a row is of. A role that also reads the
+ * rows nobody has yet then reads the other apps' too.
+ */
+export function sharedRowWarnings(tables: readonly { ref: string; belongs?: unknown; appGrants?: { actions: readonly string[]; appColumn?: string | undefined } | undefined }[]): ManifestIssue[] {
+  return tables.flatMap((table, t) =>
+    table.belongs === undefined || table.appGrants === undefined || !table.appGrants.actions.includes('read') || table.appGrants.appColumn !== undefined
+      ? []
+      : [
+          {
+            path: `requiredSchema.tables.${String(t)}.appGrants`,
+            message:
+              `"${table.ref}" says whose its rows are and names no "appColumn": when two apps use this add-on, a role that also reads the rows nobody has yet ("unowned") reads the other app's too, ` +
+              'so name the column that holds the app a row is of, or say in your guide that the rows are shared',
+          },
+        ],
+  );
+}
 
 /**
  * Advice about a picture every visitor sees (an entry's `pictures`) whose
@@ -303,12 +490,36 @@ export function validateManifest(
   const issues: ManifestIssue[] = [];
 
   const publisher = manifest.publisher.id;
-  if (publisher === LOCAL_PUBLISHER_ID && manifest.kind === 'add-on') {
-    // Before the third-party option, which would otherwise let it through.
+  /*
+   * THE PUBLISHER `local` ON AN ADD-ON: one made here and uploaded as a file.
+   * Its key starts `local-`, so it can never take a catalogue add-on's key,
+   * and it carries no server part: nothing of it runs inside Adminium. Which
+   * door it came by (an upload, never a catalogue) is the door's to check.
+   */
+  const localKey = manifest.key.startsWith(LOCAL_KEY_PREFIX);
+  const template = templateIssues(manifest, input, opts.template === true);
+  issues.push(...template.issues);
+  if (localKey && publisher !== LOCAL_PUBLISHER_ID) {
     issues.push({
-      path: 'publisher.id',
-      message: `an add-on cannot carry the publisher "${LOCAL_PUBLISHER_ID}"`,
+      path: 'key',
+      message: `a key that starts "${LOCAL_KEY_PREFIX}" belongs to a package made on this install: its publisher must be "${LOCAL_PUBLISHER_ID}"`,
     });
+  }
+  if (publisher === LOCAL_PUBLISHER_ID && manifest.kind === 'add-on') {
+    // Before the third-party option, which would otherwise let it through. A template's key is `template-` whoever made it: it is never installed, so it never takes a catalogue add-on's key.
+    if (!localKey && !template.is) {
+      issues.push({
+        path: 'key',
+        message: `an add-on with the publisher "${LOCAL_PUBLISHER_ID}" needs a key that starts "${LOCAL_KEY_PREFIX}"`,
+      });
+    }
+    const block = manifest.addOn as { provides?: readonly unknown[]; events?: readonly { server?: unknown }[] };
+    if ((block.provides ?? []).length > 0 || (block.events ?? []).some((event) => event.server !== undefined)) {
+      issues.push({
+        path: 'addOn',
+        message: `an add-on with the publisher "${LOCAL_PUBLISHER_ID}" runs nothing inside Adminium: it may not provide a contract or an event's server half`,
+      });
+    }
   } else if (publisher === LOCAL_PUBLISHER_ID && !(opts.allowThirdPartyPublishers ?? false)) {
     if (!(opts.allowLocalPublisher ?? false)) {
       issues.push({
@@ -321,6 +532,14 @@ export function validateManifest(
       path: 'publisher.id',
       message: `third-party publishers are not accepted in v1 (expected "${FIRST_PARTY_PUBLISHER_ID}")`,
     });
+  }
+
+  // A skin package is data its app draws: no tables, settings, pages, widgets or capabilities of its own.
+  if (manifest.kind === 'add-on' && (manifest.addOn as { skin?: unknown }).skin !== undefined) {
+    const m = manifest as unknown as Record<string, unknown>;
+    for (const block of ['requiredSchema', 'settings', 'pages', 'widgets', 'capabilities']) {
+      if (m[block] !== undefined) issues.push({ path: block, message: `a skin package carries no ${block}` });
+    }
   }
 
   // Apps and add-ons share one key namespace, and these keys shadow a
@@ -346,8 +565,39 @@ export function validateManifest(
   if (manifest.kind === 'app') issues.push(...tableShapeIssues(manifest));
 
   const warnings = manifestWarnings(manifest);
+  // A limit on a new row's values in a column whose value Adminium works out: it reads as kept, and is not.
+  const unkept = limitsNotKept(manifest as Parameters<typeof limitsNotKept>[0]).map((issue) => ({ path: issue.path.map(String).join('.'), message: issue.message }));
+  (opts.incoming === true ? issues : warnings).push(...unkept);
   if (issues.length > 0) return { ok: false, issues, warnings };
   return { ok: true, manifest, warnings };
+}
+
+/**
+ * A template package's own rules, and the refusal of one where it is not read as a template: whether the manifest is
+ * one (by its block, its category or its key), and every issue.
+ */
+function templateIssues(manifest: Manifest, input: unknown, reading: boolean): { is: boolean; issues: ManifestIssue[] } {
+  const issues: ManifestIssue[] = [];
+  const addOn = manifest.kind === 'add-on' ? manifest : null;
+  const block = addOn !== null && addOn.addOn.template !== undefined;
+  const filed = addOn !== null && (addOn.categories as readonly string[]).includes(TEMPLATE_CATEGORY);
+  const keyed = manifest.key.startsWith(TEMPLATE_KEY_PREFIX);
+  const is = block || filed || (addOn !== null && keyed);
+  if (!reading) {
+    if (is) issues.push({ code: 'TEMPLATE_NOT_INSTALLED', path: 'addOn.template', message: 'is a template: it is remixed into an app of its own, never installed as an add-on' });
+    return { is, issues };
+  }
+  if (!block) {
+    issues.push({ code: 'NOT_A_TEMPLATE', path: addOn === null ? 'kind' : 'addOn.template', message: 'is not a template package: a template is an add-on-shaped package with a template block' });
+    return { is, issues };
+  }
+  if (addOn.categories.length !== 1 || !filed) issues.push({ code: 'TEMPLATE_CATEGORY', path: 'categories', message: `a template is filed under "${TEMPLATE_CATEGORY}" alone` });
+  if (!keyed) issues.push({ code: 'TEMPLATE_KEY', path: 'key', message: `a template's key starts "${TEMPLATE_KEY_PREFIX}"` });
+  // The document as written: a default the schema fills in is no part the author wrote.
+  for (const field of Object.keys(input as Record<string, unknown>)) {
+    if (!TEMPLATE_PACKAGE_FIELDS.has(field)) issues.push({ code: 'TEMPLATE_PART', path: field, message: `a template package carries no ${field}: its app's parts are in its app/ folder` });
+  }
+  return { is, issues };
 }
 
 /**
@@ -368,6 +618,10 @@ export function hasPhoneSide(manifest: Manifest): boolean {
 /** `sampleData.people` and `.teams`: an app's, each key once, each role one of the app's own, each team of the people listed. */
 function samplePeopleIssues(manifest: Manifest): ManifestIssue[] {
   const out: ManifestIssue[] = [];
+  // Sample memberships are recorded from the sample's member rows: an app's, with a member table to read them from.
+  if ((manifest.sampleData as { memberships?: true } | undefined)?.memberships === true && (manifest.kind !== 'app' || (manifest.memberships ?? []).length === 0)) {
+    out.push({ path: 'sampleData.memberships', message: 'sample memberships are recorded from an app\'s member rows: the app maps them in "memberships"' });
+  }
   const sample = manifest.sampleData as { people?: { key: string; role?: string | undefined }[] | undefined; teams?: { name: string; lead?: string | undefined; members: string[] }[] | undefined } | undefined;
   const people = sample?.people;
   const teams = sample?.teams;

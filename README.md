@@ -15,7 +15,7 @@ at Tuesday 17 November 2026.
 
 ## What it needs
 
-- Adminium **0.3.81** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.4.31** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the 20 e-mails.
 - Nothing else. One add-on is offered at install:
 
@@ -80,9 +80,12 @@ Once installed, the desk opens at `/a/hr/` inside Adminium.
 standalone demo that saved nothing. 0.2.0 replaces it: the app now installs
 into Adminium, on tables of its own. There is nothing to update from.
 
-**Updating to 0.2.2.** 0.2.2 needs Adminium 0.3.81 or later, as 0.2.1 did. It
-updates a 0.2.1 install in place, changes no table and keeps every row. It is
-the first version licensed under MIT (earlier versions stay AGPL-3.0).
+**Updating to 0.2.3.** 0.2.3 needs Adminium 0.4.31 or later. It updates an
+install from 0.2.0 on in place and keeps every row; requests get one hidden
+column. New: with the **Staff rota** add-on connected, the rota shows that
+somebody is away, and from when until when. It never learns why, and never
+whether it is sickness. Time off approved before the add-on was connected is
+not brought over.
 
 ## Local development
 

@@ -22,6 +22,7 @@ export interface Column {
   maxLength?: number;
   unique?: true;
   index?: true;
+  hidden?: true;
   rules?: Record<string, unknown>;
   label?: Labels;
 }
@@ -37,6 +38,8 @@ export interface Table {
   states?: Record<string, unknown>;
   belongs?: Record<string, unknown>[];
   leave?: Record<string, unknown>;
+  /** What a row hands to an add-on's ledger, and when. */
+  postings?: Record<string, unknown>[];
   access?: "named";
   readLog?: { subject: string };
   /** The holders of a read-logged table are told, with a count and the first date only, that its rows run out (S39). */

@@ -15,16 +15,15 @@ import { RECORD_ADDRESSES } from "./rule-mails.ts";
 import { ROLES, STAFF_ACCOUNTS } from "./roles.ts";
 import { TABLES } from "./tables/index.ts";
 
-/** Release 3 of the rework, a patch (every app release is one): the first licensed under MIT. The manifest alone carries an app's version (`package.json`'s is never read). */
-export const VERSION = "0.2.2";
+/** Release 4 of the rework, a patch (every app release is one): time off reaches the staff rota. The manifest alone carries an app's version (`package.json`'s is never read). */
+export const VERSION = "0.2.3";
 
 /**
- * The engine release that first reads release 2's words (the leave word's
- * `absenceByTeam`, the weekly note's outbox kind, France, Denmark and
- * Czechia): the next engine patch after 0.3.80, never below the release that
- * first reads the leave words (`LEAVE_MIN`, the engine's own).
+ * The engine release this version is tested on. The word it needs is a
+ * request that hands its days to an add-on (`leave.ts`, `AWAY`): an older
+ * engine refuses the posting, or never tells it of a decision.
  */
-export const MIN_ADMINIUM = "0.3.81";
+export const MIN_ADMINIUM = "0.4.31";
 
 /** 0.1.x kept its tables unprefixed and in another shape: it cannot be updated in place. */
 export const UPDATES_FROM = ">=0.2.0";

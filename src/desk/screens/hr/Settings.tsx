@@ -82,6 +82,7 @@ function SettingsBody({ row, onSaved, t }: { row: NonNullable<Awaited<ReturnType
             />
             <P kind="small">{t(form.away === "team" ? "settings.away.teamSub" : "settings.away.everyoneSub")}</P>
             <P kind="small">{t("settings.away.never")}</P>
+            {door.facts().addOns.includes("staff-rota") && <P kind="small">{t("settings.away.rota")}</P>}
           </Card>
           <Card title={t("settings.on")}>
             {SWITCH_COLUMNS.map((column) => (

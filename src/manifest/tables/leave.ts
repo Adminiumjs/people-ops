@@ -22,7 +22,7 @@ import {
   type LeaveColumnKind,
   type LeaveKeptKey,
 } from "../../leave-core/leave-shape.ts";
-import { HOLIDAY_CALENDARS } from "../add-ons.ts";
+import { HOLIDAY_CALENDARS, STAFF_ROTA } from "../add-ons.ts";
 import { MINE, at, bool, choice, date, fk, id, int, json, named, opt, personOf, staff, text, type Column, type Table, type Tone } from "../columns.ts";
 
 const PARTS = { full: "Whole day", am: "Morning", pm: "Afternoon" };
@@ -242,10 +242,31 @@ const LEAVE_REFS: Readonly<Record<string, string>> = {
 /** The day Foundry's rows were written for: a sample person's figures read as of this day, for ever (S11). */
 export const SAMPLE_AS_OF = "2026-11-17";
 
+/**
+ * What Staff rota is told of a request, while it is connected: whose row it
+ * is, and the days. A request approved, a sickness reported and a day recorded
+ * by HR are the same row there. Days that move, or a sickness that runs on,
+ * move there too; a request taken back is taken back. "Closed" is not on the
+ * list: somebody who left was still away.
+ *
+ * No name goes along. A copy of it on the request would stay behind when the
+ * person is erased, because the law keeps the request (`record-classes.ts`).
+ * The staff reference goes instead, for the planner to match once.
+ */
+export const AWAY = {
+  id: "away",
+  into: { addOn: STAFF_ROTA, ledger: "days", action: "away" },
+  post: { on: { to: ["approved", "reported", "recorded"] } },
+  reverse: { on: { to: ["withdrawn", "cancelled"] } },
+  onChange: "repost",
+  map: { employee: "employee_id", who: "staff_ref", first_day: "first_day", last_day: "last_day", first_part: "first_part", last_part: "last_part" },
+};
+
 const REQUESTS: Table = {
   ref: "leave_requests",
   ...named("Leave request", "Leave requests"),
   belongs: MINE,
+  postings: [AWAY],
   leave: {
     version: 1,
     tables: Object.fromEntries(LEAVE_TABLE_KEYS.map((key) => [key, LEAVE_REFS[key]])),
@@ -281,6 +302,8 @@ const REQUESTS: Table = {
     choice("proposal_last_part", "Proposed last day is", PARTS, opt),
     at("asked_at", "Asked", opt),
     at("updated_at", "Updated", opt),
+    // The person's staff reference when they asked, for the rota (`AWAY`): a column that follows its row can't be handed on.
+    text("staff_ref", 40, "Staff reference", { ...opt, hidden: true, rules: { copy: { via: "employee_id", from: "staff_ref", mode: "always" } } }),
   ],
 };
 

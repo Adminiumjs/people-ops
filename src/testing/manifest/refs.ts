@@ -69,6 +69,9 @@ export const wordsOrLabels = z.union([
   z.record(bcp47TagSchema, z.string().min(1).max(300)).refine((labels) => labels['en-US'] !== undefined, { message: 'labels must include en-US' }),
 ]);
 
+/** The words a refused value is told with, by language: chosen for the reader where they read them, US English where theirs is missing. */
+export const refusalWordsSchema = z.record(bcp47TagSchema, z.string().min(1).max(300)).refine((words) => words['en-US'] !== undefined, { message: 'the words must include en-US' });
+
 /** One column of the app's one-row settings table, read when the rule runs. */
 export const settingRefSchema = z.object({ table: refSchema, column: refSchema }).strict();
 
@@ -85,6 +88,11 @@ export const addOnSettingRefSchema = z
   .strict();
 export const settingSourceSchema = z.union([settingRefSchema, addOnSettingRefSchema]);
 export type SettingSource = z.infer<typeof settingSourceSchema>;
+
+/** A stretch of the day nobody is told anything in, on the business's own clock: from one time of day to another, over midnight too. An empty setting: none. */
+const timeOfDay = z.union([z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'a time such as 22:00'), settingRefSchema]);
+export const quietSchema = z.object({ from: timeOfDay, to: timeOfDay }).strict();
+export type Quiet = z.infer<typeof quietSchema>;
 
 /**
  * A number the manifest states, or one the app's own settings row holds — so
@@ -284,11 +292,24 @@ export const plainMomentSchema: z.ZodType<PlainMoment> = z.object(momentFields).
  */
 export interface Moment extends PlainMoment {
   or?: PlainMoment[] | undefined;
+  /** The latest of this one and `or`, not the first that is filled in. Only in what a move or a create waits for (`requires.time`). */
+  latest?: true | undefined;
 }
 export const momentSchema: z.ZodType<Moment> = z
   .object({ ...momentFields, or: z.array(plainMomentSchema).min(1).max(3).optional() })
   .strict()
   .refine(oneShift, ONE_SHIFT);
+
+/**
+ * A moment a move waits for, which may be the LATEST of several: somebody
+ * promised a longer time to cancel keeps it, and has the class's own when
+ * that is later still.
+ */
+export const boundMomentSchema: z.ZodType<Moment> = z
+  .object({ ...momentFields, or: z.array(plainMomentSchema).min(1).max(3).optional(), latest: z.literal(true).optional() })
+  .strict()
+  .refine(oneShift, ONE_SHIFT)
+  .refine((m) => m.latest === undefined || m.or !== undefined, { message: 'the latest is one of several: name the others in "or"' });
 
 /** The weekday values a weekly hours table's weekday enum holds, in this order. */
 const WEEKDAY_VALUES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;

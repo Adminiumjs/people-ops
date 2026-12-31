@@ -143,6 +143,9 @@ export const adjusterReadSchema = ledgerReadSchema
 
 const whereSchema = z.object({ column: refSchema, eq: scalarSchema.optional(), in: z.array(scalarSchema).min(1).max(16).optional() }).strict();
 
+/** A condition on a voucher's row: equal, one of several, or simply filled in. */
+const unheldWhereSchema = z.union([whereSchema.refine((where) => (where.eq === undefined) !== (where.in === undefined), { message: 'says "eq" or "in"' }), z.object({ column: refSchema, set: z.literal(true) }).strict()]);
+
 export const adjusterSchema = z
   .object({
     /** What is read before the question is put: offers, their rules, their limits. */
@@ -159,6 +162,11 @@ export const adjusterSchema = z
         prefixes: z.array(z.string().regex(/^[A-Z]{2,4}-$/, 'a prefix such as VC-')).min(1).max(4),
         /** The column naming a voucher's holder: a row that has one may be named `held:<key>`, and the add-on then holds it to the proved customer. */
         held: refSchema.optional(),
+        /**
+         * Which rows WITHOUT a holder a signed-in staff member may name the same way: those every condition here meets, and
+         * only a row that person may read. Absent: none. Never a visitor, and never a row that has a holder.
+         */
+        unheld: z.object({ where: z.array(unheldWhereSchema).min(1).max(4) }).strict().optional(),
       })
       .strict(),
     /** The rows Adminium rewrites with what was applied, by the source row and line. */
@@ -172,7 +180,8 @@ export const adjusterSchema = z
     /** Read only for a proved customer: the groups they are in, and what they used before. */
     person: z
       .object({
-        groups: z.object({ table: refSchema, member: refSchema, group: refSchema }).strict(),
+        /** A person's groups; `active`, a yes/no column, keeps a row whose person is out of the group while it says no. */
+        groups: z.object({ table: refSchema, member: refSchema, group: refSchema, active: refSchema.optional() }).strict(),
         uses: z.object({ table: refSchema, customer: refSchema, offer: refSchema, state: refSchema, counted: z.array(scalarSchema).min(1).max(8) }).strict(),
         orders: z.literal(true).optional(),
       })
@@ -328,8 +337,8 @@ export function adjustIssues(
       const found = need(of, what.column, [...path, 'what', w, 'column']);
       if (found === undefined) return;
       const link = found.type === 'fk' || found.rules?.['addOnLink'] !== undefined;
-      if (what.as === 'tag' ? !['text', 'enum'].includes(found.type) : !link) {
-        out.push({ path: [...path, 'what', w], message: what.as === 'tag' ? `a tag is a text or an enum column; "${of.ref}.${what.column}" is ${found.type}` : `"${of.ref}.${what.column}" says which ${what.as} a line is: a foreign key, or a link into an add-on's table` });
+      if (what.as === 'tag' ? !['text', 'enum'].includes(found.type) && !link : !link) {
+        out.push({ path: [...path, 'what', w], message: what.as === 'tag' ? `a tag is a text, an enum or a link (its row's key, as text); "${of.ref}.${what.column}" is ${found.type}` : `"${of.ref}.${what.column}" says which ${what.as} a line is: a foreign key, or a link into an add-on's table` });
       }
     });
     if ('self' in part) {
@@ -507,6 +516,15 @@ export function adjusterIssues(adjuster: Adjuster, tables: ReadonlyMap<string, A
 
   need(own(adjuster.codes.table, at('codes', 'table')), adjuster.codes.column, at('codes', 'column'));
   need(own(adjuster.vouchers.table, at('vouchers', 'table')), adjuster.vouchers.column, at('vouchers', 'column'));
+  const { held, unheld } = adjuster.vouchers;
+  if (unheld !== undefined) {
+    const vouchers = tables.get(adjuster.vouchers.table);
+    if (held === undefined) out.push({ path: at('vouchers', 'unheld'), message: 'says which vouchers without a holder staff may name, so "held" says which column names a holder' });
+    unheld.where.forEach((where, w) => {
+      need(vouchers, where.column, at('vouchers', 'unheld', 'where', w, 'column'));
+      if (where.column === held) out.push({ path: at('vouchers', 'unheld', 'where', w, 'column'), message: `"${where.column}" names the holder: a row this is about has none` });
+    });
+  }
   // A typed value is a code or a voucher by the table its row is found in: one table for both could tell neither apart.
   if (adjuster.codes.table === adjuster.vouchers.table) out.push({ path: at('vouchers', 'table'), message: `"${adjuster.vouchers.table}" keeps the discount codes: vouchers are kept in a table of their own, so a typed value is one or the other by where it is found` });
   // A discount code may never look like a voucher's or a card's: every routing prefix is a reserved start.
@@ -532,6 +550,10 @@ export function adjusterIssues(adjuster: Adjuster, tables: ReadonlyMap<string, A
     const groups = own(adjuster.person.groups.table, at('person', 'groups', 'table'));
     need(groups, adjuster.person.groups.member, at('person', 'groups', 'member'));
     need(groups, adjuster.person.groups.group, at('person', 'groups', 'group'));
+    if (adjuster.person.groups.active !== undefined) {
+      const active = need(groups, adjuster.person.groups.active, at('person', 'groups', 'active'));
+      if (active !== undefined && active.type !== 'bool') out.push({ path: at('person', 'groups', 'active'), message: `"${groups?.ref ?? ''}.${active.ref}" says whether the person is still in the group: a yes/no` });
+    }
     const uses = own(adjuster.person.uses.table, at('person', 'uses', 'table'));
     for (const name of ['customer', 'offer', 'state'] as const) need(uses, adjuster.person.uses[name], at('person', 'uses', name));
   }

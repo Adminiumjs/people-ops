@@ -7,15 +7,16 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { LEAVE_COLUMNS, LEAVE_KEPT_KEYS, LEAVE_MIN } from "../leave-core/leave-shape.ts";
-import { ADD_ONS_RANGE, HOLIDAY_CALENDARS } from "./add-ons.ts";
+import { ADD_ONS_RANGE, HOLIDAY_CALENDARS, STAFF_ROTA, STAFF_ROTA_RANGE } from "./add-ons.ts";
 import { AUTOMATIONS, JOINING_RULE } from "./automations.ts";
 import { buildManifest, manifestText, MIN_ADMINIUM, UPDATES_FROM, VERSION } from "./build.ts";
 import { untranslated } from "./labels.ts";
 import { PERSON_IMPORT } from "./person-import.ts";
 import { NOT_SWEPT, RECORD_CLASSES } from "./record-classes.ts";
-import { CONFIDENTIAL_SWITCH, STAFF_ACCOUNTS, SWITCHES } from "./roles.ts";
+import { CONFIDENTIAL_SWITCH, ROLES, STAFF_ACCOUNTS, SWITCHES } from "./roles.ts";
 import { RULE_MAILS } from "./rule-mails.ts";
 import { TABLES } from "./tables/index.ts";
+import { AWAY } from "./tables/leave.ts";
 
 describe("manifest.json", () => {
   it("is what the modules write", () => {
@@ -27,8 +28,8 @@ describe("manifest.json", () => {
     expect(untranslated()).toEqual([]);
   });
 
-  it("is 0.2.2, on release 2's engine, and refuses an update from the old example", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.2", "0.3.81", ">=0.2.0"]);
+  it("is 0.2.3, on the engine it is tested on, and refuses an update from the old example", () => {
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.3", "0.4.31", ">=0.2.0"]);
     // Never below the engine that first reads the leave words.
     const [a, b] = [MIN_ADMINIUM, LEAVE_MIN].map((v) => v.split(".").map(Number));
     expect(a![0]! * 1e6 + a![1]! * 1e3 + a![2]! >= b![0]! * 1e6 + b![1]! * 1e3 + b![2]!).toBe(true);
@@ -260,7 +261,7 @@ describe("Holiday Calendars (T10, CR-HOL-2)", () => {
 
   it("is suggested, never required, from the release that attaches to People 0.2.0", () => {
     expect(manifest.addOns.requires).toBeUndefined();
-    expect(manifest.addOns.suggests.map((s) => [s.key, s.range])).toEqual([[HOLIDAY_CALENDARS, ADD_ONS_RANGE]]);
+    expect(manifest.addOns.suggests.map((s) => [s.key, s.range])).toEqual([[HOLIDAY_CALENDARS, ADD_ONS_RANGE], [STAFF_ROTA, STAFF_ROTA_RANGE]]);
     expect(ADD_ONS_RANGE).toBe("^1.0.38");
     expect(manifest.addOns.suggests[0]!.reason["en-US"]).not.toBe("");
   });
@@ -277,6 +278,30 @@ describe("Holiday Calendars (T10, CR-HOL-2)", () => {
     expect(column.references).toBeUndefined();
     const links = TABLES.flatMap((t) => t.columns.filter((c) => c.rules?.["addOnLink"] !== undefined).map((c) => `${t.ref}.${c.ref}`));
     expect(links).toEqual(["days.holiday_id"]);
+  });
+});
+
+describe("Staff rota is told that somebody is away, and nothing of why", () => {
+  const requests = TABLES.find((t) => t.ref === "leave_requests")!;
+
+  it("hands on whose row it is and the days, and no other column", () => {
+    expect(TABLES.filter((t) => t.postings !== undefined).map((t) => t.ref)).toEqual(["leave_requests"]);
+    expect(requests.postings).toEqual([AWAY]);
+    expect(AWAY.map).toEqual({ employee: "employee_id", who: "staff_ref", first_day: "first_day", last_day: "last_day", first_part: "first_part", last_part: "last_part" });
+  });
+
+  it("does so when a request counts, and takes it back when it is taken back; a closed one stays", () => {
+    const states = (requests.states as { moves: Record<string, unknown> }).moves;
+    const [on, back] = [AWAY.post.on.to, AWAY.reverse.on.to];
+    expect(Object.keys(states).filter((state) => !on.includes(state) && !back.includes(state)).sort()).toEqual(["closed", "declined", "pending"]);
+    expect(AWAY.onChange).toBe("repost");
+  });
+
+  it("keeps no name on the request, and shows the reference on it to nobody", () => {
+    expect(requests.columns.filter((c) => /name|email/.test(c.ref))).toEqual([]);
+    const reading = ROLES.flatMap((r) => (r as { limits?: Record<string, { readable?: string[] }> }).limits?.["leave_requests"]?.readable ?? []);
+    expect(reading).toContain("employee_id");
+    expect(reading).not.toContain("staff_ref");
   });
 });
 
