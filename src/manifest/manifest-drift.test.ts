@@ -299,7 +299,7 @@ describe("Staff rota is told that somebody is away, and nothing of why", () => {
 
   it("keeps no name on the request, and shows the reference on it to nobody", () => {
     expect(requests.columns.filter((c) => /name|email/.test(c.ref))).toEqual([]);
-    const reading = ROLES.flatMap((r) => (r as { limits?: Record<string, { readable?: string[] }> }).limits?.["leave_requests"]?.readable ?? []);
+    const reading = ROLES.flatMap((r) => (r as unknown as { limits?: Record<string, { readable?: string[] }> }).limits?.["leave_requests"]?.readable ?? []);
     expect(reading).toContain("employee_id");
     expect(reading).not.toContain("staff_ref");
   });

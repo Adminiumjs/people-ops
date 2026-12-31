@@ -8,6 +8,7 @@
  *
  * Tests only; nothing that ships imports it.
  */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -67,4 +68,19 @@ export function releasedBundle(): Bundle & { key: string; version: string; manif
   const parsed = JSON.parse(manifest.toString("utf8")) as { key: string; version: string };
   if (parsed.version !== RELEASED_FROM) throw new Error(`${TARBALL}'s manifest says ${parsed.version}, not ${RELEASED_FROM}`);
   return { buffer, integrity, key: parsed.key, version: parsed.version, manifest: manifest.toString("utf8") };
+}
+
+/** The last release before this build: what a company has today. Its manifest and sample are read from its tag. */
+export const LAST_RELEASE = "0.2.2";
+
+/** The last release as its tag holds it, with stand-in pages (`appBundle`), or null when the tag is not in this clone. */
+export function lastRelease(): { manifest: string; sample: string } | null {
+  const file = (path: string) => execFileSync("git", ["show", `v${LAST_RELEASE}:${path}`], { cwd: new URL("../../", import.meta.url), stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 }).toString("utf8");
+  try {
+    const manifest = file("manifest.json");
+    const { sampleData } = JSON.parse(manifest) as { sampleData?: { file: string } };
+    return { manifest, sample: sampleData === undefined ? "" : file(sampleData.file) };
+  } catch {
+    return null;
+  }
 }
