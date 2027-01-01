@@ -14,6 +14,9 @@ import { sampleBundle, WORLD } from "../sample/foundry.ts";
 import { addSample, ENGINES, missing, ok, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
 import { CLOCK, num, PORT_BASE, standUp, type Row, type Stand } from "./stand.ts";
 
+/** What an install starts with: one settings row, and the types of leave. The sample leaves both alone. */
+const SEEDED: Readonly<Record<string, number>> = { settings: 1, leave_types: 5 };
+
 const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the sample contract must run here, and cannot: ${why}`);
 
@@ -48,7 +51,7 @@ describe.skipIf(why !== null)(`Foundry's sample on a built Adminium${why === nul
 
       it("holds every row of the bundle, in every table", async () => {
         console.info(`[timing] ${engine} sample add: ${(addMs / 1000).toFixed(1)} s, ${String([...expected.values()].reduce((a, b) => a + b, 0))} rows`);
-        for (const table of TABLES) expect((await stand.rows(table.ref)).length, table.ref).toBe(table.ref === "settings" ? 1 : (expected.get(table.ref) ?? 0));
+        for (const table of TABLES) expect((await stand.rows(table.ref)).length, table.ref).toBe((SEEDED[table.ref] ?? 0) + (expected.get(table.ref) ?? 0));
       }, 300_000);
 
       it("makes each sample person an account, and follows it onto their rows", async () => {
@@ -166,7 +169,7 @@ describe.skipIf(why !== null)(`Foundry's sample on a built Adminium${why === nul
         expect(differ.sort()).toEqual(["Order PPE set and workshop badge: Sam Whitfield", "Workshop safety induction with Henrik: Henrik Voss"]);
       }, 120_000);
 
-      it("removes the sample and leaves only the seeded row", async () => {
+      it("removes the sample and leaves only the starting rows", async () => {
         const plan = ok(await stand.staff.post<{ kept: unknown[]; changed: unknown[]; total: number }>("/api/v1/apps/hr/sample-data/remove-plan"));
         expect([plan.kept.length, plan.changed.length]).toEqual([0, 0]);
         const started = performance.now();
@@ -174,7 +177,7 @@ describe.skipIf(why !== null)(`Foundry's sample on a built Adminium${why === nul
         console.info(`[timing] ${engine} sample remove: ${((performance.now() - started) / 1000).toFixed(1)} s, ${String(removed.removed)} rows`);
         expect(removed.kept).toBe(0);
         expect(total(await accounts()), "the sample people's accounts go with their rows").toBe(accountsBefore);
-        for (const table of TABLES) expect((await stand.rows(table.ref)).length, table.ref).toBe(table.ref === "settings" ? 1 : 0);
+        for (const table of TABLES) expect((await stand.rows(table.ref)).length, table.ref).toBe(SEEDED[table.ref] ?? 0);
       }, 900_000);
 
       it("can be added again after it is removed", async () => {

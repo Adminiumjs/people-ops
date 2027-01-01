@@ -49,7 +49,6 @@ function proofManifest(seeds: readonly unknown[] = []): string {
 const NOTICE = { source_year: 2026, kind: "yearly", generation: 1, at_risk: 3000, carry_units: 0, text: "You have 3 days of 2026 left.", language: "en" };
 /** The expiry stand holds one person with no manager and nobody else who may decide: a sole owner, whose request is recorded (D7). */
 const EXPIRY_SEEDS = [
-  { table: "leave_types", rows: [{ "@label": "type:annual", code: "annual", name: "Annual leave", short_name: "Annual" }, { "@label": "type:unpaid", code: "unpaid", name: "Unpaid leave", short_name: "Unpaid", kind: "tracked", needs_approval: true }] },
   { table: "locations", rows: [{ "@label": "location:solo", name: "Solo", country: "GB", time_zone: "Europe/London" }] },
   { table: "calendar_years", rows: [{ location_id: { "@ref": "location:solo" }, year: 2026, confirmed_at: "2025-12-01T09:00:00.000Z" }] },
   { table: "work_patterns", rows: [{ "@label": "pattern:solo", name: "Solo week", share: 1000, weeks: 1 }] },

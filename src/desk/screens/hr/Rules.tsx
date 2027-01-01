@@ -22,6 +22,7 @@ import { carryWords, changeFrom, changeMissing, daysFigure, DEFAULT_DAYS, floorD
 import { addGroup, changePolicy, confirmDays, readRules } from "./rules/reads.ts";
 import { groupLimits, presetLimits } from "./rules/limits.ts";
 import { Limits } from "./rules/Limits.tsx";
+import { addMissingTypes, missingTypes } from "./rules/types.ts";
 import { useHr } from "./store.ts";
 import { typeWord } from "../../typeWord.ts";
 
@@ -56,6 +57,7 @@ export function Rules() {
             </Banner>
           </Card>
           <Card title={t("rules.types")}>
+            {missingTypes(types).length > 0 && <MissingTypes onAdded={read.reload} names={missingTypes(types).map((type) => typeWord(t, type.code, type.name) ?? type.name)} />}
             <Table
               minWidth={720}
               cols={[t("rules.col.type"), t("rules.col.kind"), t("rules.col.show"), t("rules.col.approval")]}
@@ -77,6 +79,38 @@ export function Rules() {
         </>
       }
     />
+  );
+}
+
+/** A company from before the types came with the install, running without the sample: nobody can ask for time off until HR adds them. */
+function MissingTypes({ names, onAdded }: { names: string[]; onAdded: () => void }) {
+  const t = useDeskT();
+  const { locale } = useI18n();
+  const { busy, run } = useRun();
+  const [refused, setRefused] = useState(false);
+  const add = () =>
+    void run(async (d) => {
+      const out = await addMissingTypes(d);
+      if (out !== null) return setRefused(true);
+      toast(t("rules.types.added"));
+      onAdded();
+    });
+  return (
+    <>
+      <Banner tone="warn" icon="triangle-alert" title={t("rules.types.missing")}>
+        {t("rules.types.missingBody", { types: new Intl.ListFormat(locale, { type: "conjunction" }).format(names) })}
+      </Banner>
+      {refused && (
+        <Banner tone="danger" icon="circle-alert" role="alert">
+          {t("rules.refused")}
+        </Banner>
+      )}
+      <Btns>
+        <Btn kind="pri" busy={busy} onClick={add}>
+          {t("rules.types.add")}
+        </Btn>
+      </Btns>
+    </>
   );
 }
 

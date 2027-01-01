@@ -68,18 +68,41 @@ app holds no pay, bank, tax or national ID numbers and no diagnosis.
 Confidential documents are restricted and every opening is logged, but the top
 administrator can technically open them.
 
+## Points to check
+
+In Adminium, under **Admin**, the app lists 20 points: where employment law, data
+protection or the wages office may ask something of a company like yours, what
+the app does, why it can matter and what we chose. Among them: the works council,
+who learns that somebody is sick, days that lapse at the end of the year, how
+long things are kept, and unused days in the United States. Each says whether to
+ask a lawyer or a tax adviser. They are product research, not legal advice, and
+nothing is blocked while one is open.
+
 ## Installing it
 
 Install People Ops from Adminium's app catalog and choose the database it
 should use. Adminium creates its 43 `hr_*` tables, two console pages (Overview
 and Departments), the five roles and the e-mails. Tick sample data at the
-install step to start with Foundry, or leave it off to start empty.
+install step to start with Foundry, or leave it off to start
+empty: the five types of leave are there either way.
 
 Once installed, the desk opens at `/a/hr/` inside Adminium.
 
 **Coming from the old example.** The earlier version of this repo was a
 standalone demo that saved nothing. 0.2.0 replaces it: the app now installs
 into Adminium, on tables of its own. There is nothing to update from.
+
+**Updating to the next version.** Update Adminium to 0.4.34 first. The app then
+updates in place from 0.2.0 on and keeps every row; the update asks nothing.
+
+- **Without the sample, one thing to do afterwards.** Until now the types of leave
+  (annual, sick, parental, unpaid and time in lieu) came only with the sample
+  data. A company that started empty, or removed the sample, had none, so nobody
+  there could ask for time off or report sick. Open **Leave rules** on HR's desk
+  once: if any are missing, the page says so, and **Add them** makes them. A new
+  install now brings them itself. Do this before adding the sample, too: its
+  requests need the types to be there.
+- **New:** 20 points to check, in Adminium under **Admin**.
 
 **Updating to 0.2.3.** 0.2.3 needs Adminium 0.4.31 or later. It updates an
 install from 0.2.0 on in place and keeps every row; requests get one hidden

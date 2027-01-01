@@ -179,6 +179,9 @@ const RELEASE_2_WORDS = [
   "+ .addOns.suggests[staff-rota]",
   "+ .requiredSchema.tables[leave_requests].columns[staff_ref]",
   "+ .requiredSchema.tables[leave_requests].postings",
+  // 0.2.4: the points to check; and the types of leave come with the install, no more with the sample.
+  "+ .points",
+  "~ .seeds",
 ].sort();
 
 // ── people who sign in again after a long jump of the clock ──────────────────

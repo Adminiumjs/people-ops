@@ -3,6 +3,8 @@
  * checked in; `npm run manifest` writes it and the drift test holds the two
  * together.
  */
+import { LEAVE_TYPES } from "../leave-types.ts";
+import { POINTS_TO_CHECK } from "../legal/points-to-check.ts";
 import { SAMPLE_PEOPLE } from "../sample/foundry.ts";
 import { ADD_ONS } from "./add-ons.ts";
 import { AUTOMATIONS } from "./automations.ts";
@@ -30,8 +32,11 @@ export const UPDATES_FROM = ">=0.2.0";
 
 export const STAFF_ROUTES = { home: "/" };
 
-/** The one row a new company starts with. Who sees an absence starts narrow (Q16). */
-const SEEDS = [{ table: "settings", rows: [{ away_scope: "team" }] }];
+/** What a new company starts with: one settings row, in which who sees an absence starts narrow (Q16), and the types of leave. The sample's rows point at the types by their label. */
+const SEEDS = [
+  { table: "settings", rows: [{ away_scope: "team" }] },
+  { table: "leave_types", rows: LEAVE_TYPES.map((type) => ({ "@label": `type:${type.code}`, ...type })) },
+];
 
 export function buildManifest(): Record<string, unknown> {
   return {
@@ -66,6 +71,7 @@ export function buildManifest(): Record<string, unknown> {
     outbox: OUTBOX,
     emailTemplates: emailTemplates(),
     automations: AUTOMATIONS,
+    points: POINTS_TO_CHECK,
     sampleData: { file: "seeds/hr.sample.json", people: SAMPLE_PEOPLE },
   };
 }

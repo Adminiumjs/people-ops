@@ -7,6 +7,7 @@ import { newForm } from "../patterns/model.ts";
 import { hrOf, readPeople } from "../people/reads.ts";
 import { fillYear, readHolidays } from "../places/reads.ts";
 import { addGroup } from "../rules/reads.ts";
+import { addMissingTypes } from "../rules/types.ts";
 import { addPlace, confirmYear, saveCompany, saveGoLive } from "./reads.ts";
 import { PRESET_OF, placeFormOf, teamDays, teamPlan, type TeamForm, type TeamStep } from "./team.ts";
 
@@ -56,6 +57,11 @@ export async function setUpTeam(door: DeskDoor, form: TeamForm, names: TeamNames
   let holidays: number | null = null;
   let reporting = 0;
   const year = Number(today.slice(0, 4));
+
+  // Nothing can be asked for without the types of leave. A new install brings them; an older one may have none.
+  const types = await addMissingTypes(door);
+  const noTypes = types === null ? null : failed("rules", types);
+  if (noTypes !== null) return noTypes;
 
   for (const step of steps) {
     if (step === "company") {

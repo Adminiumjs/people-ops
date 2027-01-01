@@ -13,6 +13,9 @@ import { TABLES } from "../manifest/tables/index.ts";
 import { ENGINES, missing, ok, packedAddOnVersion, PORTS_PER_ENGINE, type Engine } from "./harness.ts";
 import { PORT_BASE, PREFIX, standUp, type Stand } from "./stand.ts";
 
+/** What an install starts with: one settings row, and the types of leave. The sample leaves both alone. */
+const SEEDED: Readonly<Record<string, number>> = { settings: 1, leave_types: 5 };
+
 const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the install contract must run here, and cannot: ${why}`);
 
@@ -41,7 +44,7 @@ describe.skipIf(why !== null)(`a new company${why === null ? "" : ` — skipped:
       });
 
       it("holds only its one settings row, with who sees an absence starting narrow", async () => {
-        for (const table of TABLES) expect((await stand.rows(table.ref)).length, table.ref).toBe(table.ref === "settings" ? 1 : 0);
+        for (const table of TABLES) expect((await stand.rows(table.ref)).length, table.ref).toBe(SEEDED[table.ref] ?? 0);
         expect((await stand.rows("settings"))[0]?.["away_scope"]).toBe("team");
       }, 120_000);
 

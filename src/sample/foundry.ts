@@ -112,7 +112,7 @@ function setupTables(w: World): SampleTable[] {
   return [
     // Each group names its days a year (S44), as a company that has confirmed its rules: England and Wales with its 8 bank holidays (33), Germany 28.
     { ref: "policy_groups", rows: w.groups.map((g) => ({ "@label": `group:${g["id"]}`, name: g["name"], preset: PRESETS[g["id"]], days_per_year: daysPerYear(g), carry_rule: g["carry"]["rule"], part_time_rule: g["partTimeRule"], holiday_rule: g["holidays"], rounding: g["rounding"] })) },
-    { ref: "leave_types", rows: w.types.map((t) => ({ "@label": `type:${t["id"]}`, code: t["id"], name: t["name"], short_name: t["short"], icon: t["icon"], color: t["color"], kind: t["kind"], visibility: t["visibility"], needs_approval: !["sick", "parental"].includes(t["id"]), asks_reason: t["reasonField"] })) },
+    // The types of leave come with the install (`src/leave-types.ts`): the rows below name those.
     { ref: "leave_policies", rows: w.policies.map((p) => ({ policy_group_id: ref(`group:${p["group"]}`), version: p["version"], valid_from: p["from"], threshold_days: p["thresholdDays"], min_notice_days: p["minNoticeDays"], grace_days: p["graceDays"], wait_days: p["waitDays"], summary: p["summary"] })) },
     { ref: "departments", rows: w.departments.map((d) => ({ "@label": `department:${d["id"]}`, name: d["name"], lead: who(d["lead"]) })) },
     { ref: "positions", rows: w.positions.map((p) => ({ "@label": `position:${p["id"]}`, name: p["name"], department_id: ref(`department:${p["department"]}`) })) },

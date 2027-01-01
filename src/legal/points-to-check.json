@@ -1,0 +1,991 @@
+{
+  "repository": "https://github.com/Adminiumjs/people-ops",
+  "list": [
+    {
+      "key": "works-council",
+      "rev": 1,
+      "ask": "lawyer",
+      "countries": [
+        "DE",
+        "FR"
+      ],
+      "where": [
+        "setting:settings.absence_by_team_on",
+        "setting:settings.away_scope"
+      ],
+      "title": {
+        "en-US": "Ask the works council first",
+        "de-DE": "Erst den Betriebsrat fragen",
+        "fr-FR": "D'abord le comité social et économique",
+        "da-DK": "Spørg samarbejdsudvalget først",
+        "cs-CZ": "Nejdřív se zeptejte rady zaměstnanců",
+        "ar-EG": "اسأل مجلس العمال أولًا",
+        "zh-CN": "先征求企业职工委员会的意见",
+        "zh-TW": "先徵求企業職工委員會的意見"
+      },
+      "does": {
+        "en-US": "The app keeps who was away when, who decided and when, and who opened a confidential file. It ranks nobody and never compares sickness. A table of annual leave by team is off from the start and hides groups under five.",
+        "de-DE": "Die App speichert, wer wann abwesend war, wer wann entschieden hat und wer eine vertrauliche Datei geöffnet hat. Sie stellt niemanden in eine Rangliste und vergleicht nie Krankheit. Eine Tabelle zum Urlaub je Team ist anfangs aus und zeigt keine Gruppen unter fünf.",
+        "fr-FR": "L'application garde qui était absent et quand, qui a décidé et quand, et qui a ouvert un fichier confidentiel. Elle ne classe personne et ne compare jamais les maladies. Un tableau des congés par équipe est désactivé au départ et masque les groupes de moins de cinq.",
+        "da-DK": "Appen gemmer, hvem der var væk hvornår, hvem der afgjorde hvad hvornår, og hvem der åbnede en fortrolig fil. Den rangordner ingen og sammenligner aldrig sygdom. En tabel over ferie pr. team er slået fra fra starten og skjuler grupper under fem.",
+        "cs-CZ": "Aplikace uchovává, kdo kdy chyběl, kdo kdy rozhodl a kdo otevřel důvěrný soubor. Nikoho neřadí do žebříčku a nikdy neporovnává nemoc. Tabulka dovolené podle týmů je od začátku vypnutá a skrývá skupiny menší než pět.",
+        "ar-EG": "يحفظ التطبيق من كان غائبًا ومتى، ومن قرر ومتى، ومن فتح ملفًا سريًا. ولا يرتب أحدًا ولا يقارن المرض أبدًا. وجدول الإجازات حسب الفريق معطّل من البداية ويخفي المجموعات الأقل من خمسة.",
+        "zh-CN": "应用会保存谁在何时不在、谁在何时作出决定，以及谁打开过机密文件。它不给任何人排名，也从不比较病假。按团队统计年假的表格一开始是关闭的，并隐藏少于五人的组。",
+        "zh-TW": "應用程式會保存誰在何時不在、誰在何時作出決定，以及誰開啟過機密檔案。它不給任何人排名，也從不比較病假。按團隊統計年假的表格一開始是關閉的，並隱藏少於五人的組。"
+      },
+      "why": {
+        "en-US": "In Germany a works council has a say in the rules for leave and in software that can watch what people do. In France the committee is heard before such a tool arrives. That you don't want to watch anybody doesn't always matter.",
+        "de-DE": "In Deutschland bestimmt ein Betriebsrat bei den Urlaubsregeln mit und bei Software, die das Verhalten von Beschäftigten überwachen kann. In Frankreich wird das Gremium vorher angehört. Dass Sie niemanden überwachen wollen, ändert daran nicht immer etwas.",
+        "fr-FR": "En Allemagne, le comité d'entreprise a son mot à dire sur les règles de congé et sur les logiciels capables de surveiller le personnel. En France, le comité est consulté avant l'arrivée d'un tel outil. Ne vouloir surveiller personne n'y change pas toujours quelque chose.",
+        "da-DK": "I Tyskland har et samarbejdsudvalg medbestemmelse om ferieregler og om software, der kan overvåge, hvad folk gør. I Frankrig høres udvalget, før sådan et værktøj tages i brug. At du ikke vil overvåge nogen, ændrer ikke altid noget.",
+        "cs-CZ": "V Německu rada zaměstnanců spolurozhoduje o pravidlech dovolené a o softwaru, který může sledovat, co lidé dělají. Ve Francii se výbor vyjadřuje předem. To, že nikoho sledovat nechcete, na tom vždy nic nemění.",
+        "ar-EG": "في ألمانيا لمجلس العمال رأي في قواعد الإجازات وفي البرامج القادرة على مراقبة ما يفعله الناس. وفي فرنسا تُستشار اللجنة قبل وصول أداة كهذه. وكونك لا تريد مراقبة أحد لا يغيّر شيئًا دائمًا.",
+        "zh-CN": "在德国，企业职工委员会对休假规则以及能够监控员工行为的软件有共同决定权。在法国，引入此类工具前要先征询委员会意见。您并不想监控任何人，这一点并不总能改变什么。",
+        "zh-TW": "在德國，企業職工委員會對休假規則以及能夠監控員工行為的軟體有共同決定權。在法國，引入此類工具前要先徵詢委員會意見。您並不想監控任何人，這一點並不總能改變什麼。"
+      },
+      "choice": {
+        "en-US": "If you have a works council, agree in writing what is kept and who sees it, before people sign in. Leave the table by team off until then.",
+        "de-DE": "Wenn Sie einen Betriebsrat haben, vereinbaren Sie schriftlich, was gespeichert wird und wer es sieht, bevor sich die Leute anmelden. Lassen Sie die Tabelle je Team bis dahin aus.",
+        "fr-FR": "Si vous avez un tel comité, convenez par écrit de ce qui est gardé et de qui le voit, avant les premières connexions. Laissez le tableau par équipe désactivé jusque-là.",
+        "da-DK": "Har I et samarbejdsudvalg, så aftal skriftligt, hvad der gemmes, og hvem der ser det, før folk logger ind. Lad tabellen pr. team være slået fra indtil da.",
+        "cs-CZ": "Máte-li radu zaměstnanců, dohodněte písemně, co se uchovává a kdo to vidí, než se lidé přihlásí. Tabulku podle týmů do té doby nechte vypnutou.",
+        "ar-EG": "إذا كان لديكم مجلس عمال، فاتفقوا كتابةً على ما يُحفظ ومن يراه قبل أن يسجّل الناس الدخول. واترك الجدول حسب الفريق معطّلًا حتى ذلك الحين.",
+        "zh-CN": "如果您有企业职工委员会，请在员工登录之前书面约定保存哪些内容、谁能看到。在此之前请保持按团队统计的表格关闭。",
+        "zh-TW": "如果您有企業職工委員會，請在員工登入之前書面約定保存哪些內容、誰能看到。在此之前請保持按團隊統計的表格關閉。"
+      }
+    },
+    {
+      "key": "tell-the-team",
+      "rev": 1,
+      "ask": "lawyer",
+      "countries": [
+        "EU",
+        "GB"
+      ],
+      "title": {
+        "en-US": "Telling your team what is kept",
+        "de-DE": "Dem Team sagen, was gespeichert wird",
+        "fr-FR": "Dire à l'équipe ce qui est gardé",
+        "da-DK": "At fortælle teamet, hvad der gemmes",
+        "cs-CZ": "Říct týmu, co se uchovává",
+        "ar-EG": "إخبار فريقك بما يُحفظ",
+        "zh-CN": "告诉团队保存了哪些信息",
+        "zh-TW": "告訴團隊保存了哪些資訊"
+      },
+      "does": {
+        "en-US": "Under \"Me\" each person can read what the app records about them, who can see it and how long it stays. The app has no privacy notice of your own company in it.",
+        "de-DE": "Unter „Ich“ kann jede Person lesen, was die App über sie speichert, wer es sieht und wie lange es bleibt. Eine Datenschutzinformation Ihres Unternehmens enthält die App nicht.",
+        "fr-FR": "Sous son profil, chaque personne peut lire ce que l'application enregistre sur elle, qui le voit et combien de temps cela reste. L'application ne contient pas la notice de confidentialité de votre entreprise.",
+        "da-DK": "Under sin egen side kan hver person læse, hvad appen gemmer om vedkommende, hvem der kan se det, og hvor længe det bliver. Appen indeholder ikke jeres virksomheds egen privatlivsinformation.",
+        "cs-CZ": "Na své stránce si každý může přečíst, co o něm aplikace uchovává, kdo to vidí a jak dlouho to zůstává. Informaci o zpracování údajů vaší firmy aplikace neobsahuje.",
+        "ar-EG": "في صفحته الشخصية يستطيع كل شخص أن يقرأ ما يسجله التطبيق عنه ومن يراه وكم يبقى. ولا يحتوي التطبيق على إشعار الخصوصية الخاص بشركتك.",
+        "zh-CN": "每个人都可以在自己的页面上查看应用记录了哪些与自己有关的信息、谁能看到、保存多久。应用中不包含贵公司自己的隐私告知。",
+        "zh-TW": "每個人都可以在自己的頁面上查看應用程式記錄了哪些與自己有關的資訊、誰能看到、保存多久。應用程式中不包含貴公司自己的隱私告知。"
+      },
+      "why": {
+        "en-US": "People must be told by their employer, when their details are collected, what for, on what ground and who receives them. In Germany courts have doubts about the special rule for staff data, so the ground needs a look.",
+        "de-DE": "Der Arbeitgeber muss die Leute informieren, wenn er ihre Daten erhebt: wofür, auf welcher Grundlage und wer sie bekommt. In Deutschland ist die Sonderregel für Beschäftigtendaten seit einem Urteil des EuGH umstritten, daher lohnt ein Blick auf die Grundlage.",
+        "fr-FR": "L'employeur doit informer les gens au moment où il recueille leurs données : pour quoi, sur quel fondement et qui les reçoit. En Allemagne, la règle spéciale pour les données du personnel est discutée depuis un arrêt de la Cour de l'UE ; le fondement mérite donc un regard.",
+        "da-DK": "Arbejdsgiveren skal fortælle folk, når oplysningerne indsamles, hvad de bruges til, på hvilket grundlag, og hvem der får dem. I Tyskland er særreglen for medarbejderdata omstridt efter en EU-dom, så grundlaget bør ses efter.",
+        "cs-CZ": "Zaměstnavatel musí lidem při sběru údajů říct, k čemu jsou, na jakém základě a kdo je dostane. V Německu je zvláštní pravidlo pro údaje zaměstnanců po rozsudku soudu EU sporné, proto se na právní základ podívejte.",
+        "ar-EG": "على صاحب العمل أن يخبر الناس عند جمع بياناتهم لأي غرض وعلى أي أساس ومن يتلقاها. وفي ألمانيا صارت القاعدة الخاصة ببيانات الموظفين محل خلاف بعد حكم لمحكمة الاتحاد الأوروبي، فالأساس يستحق المراجعة.",
+        "zh-CN": "雇主在收集员工信息时，必须告知用途、依据以及谁会收到。在德国，欧盟法院的一项判决之后，员工数据的特别规定存在争议，因此依据值得核实。",
+        "zh-TW": "僱主在收集員工資訊時，必須告知用途、依據以及誰會收到。在德國，歐盟法院的一項判決之後，員工資料的特別規定存在爭議，因此依據值得核實。"
+      },
+      "choice": {
+        "en-US": "Write your own notice and publish it under Documents, so that a new starter can read it before day one.",
+        "de-DE": "Schreiben Sie Ihre eigene Information und veröffentlichen Sie sie unter Dokumente. Neue können sie dann schon vor dem ersten Tag lesen.",
+        "fr-FR": "Rédigez votre propre notice et publiez-la sous Documents : une nouvelle recrue peut alors la lire avant son premier jour.",
+        "da-DK": "Skriv jeres egen information, og udgiv den under Dokumenter, så en nyansat kan læse den før første dag.",
+        "cs-CZ": "Napište vlastní informaci a zveřejněte ji v Dokumentech, aby si ji nováček mohl přečíst ještě před prvním dnem.",
+        "ar-EG": "اكتب إشعارك الخاص وانشره ضمن المستندات ليقرأه الموظف الجديد قبل يومه الأول.",
+        "zh-CN": "请撰写自己的告知，并在“文件”中发布，让新员工在第一天之前就能阅读。",
+        "zh-TW": "請撰寫自己的告知，並在「文件」中發布，讓新員工在第一天之前就能閱讀。"
+      }
+    },
+    {
+      "key": "sickness",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:sick_records.note",
+        "setting:sick_records.certificate_on",
+        "email:hr-leave-sick-reported"
+      ],
+      "title": {
+        "en-US": "Who learns that somebody is sick",
+        "de-DE": "Wer erfährt, dass jemand krank ist",
+        "fr-FR": "Qui apprend que quelqu'un est malade",
+        "da-DK": "Hvem får at vide, at nogen er syg",
+        "cs-CZ": "Kdo se dozví, že je někdo nemocný",
+        "ar-EG": "من يعلم أن شخصًا مريض",
+        "zh-CN": "谁会知道有人生病",
+        "zh-TW": "誰會知道有人生病"
+      },
+      "does": {
+        "en-US": "Somebody reports sick without giving a reason. HR and the person's manager see that it is sickness; colleagues and a cover see only that they are away. HR can also record the day a certificate came and a note.",
+        "de-DE": "Wer sich krankmeldet, nennt keinen Grund. Die Personalabteilung und die Führungskraft sehen, dass es Krankheit ist. Alle anderen und die Vertretung sehen nur die Abwesenheit. Die Personalabteilung kann auch den Tag einer Bescheinigung und eine Notiz festhalten.",
+        "fr-FR": "On se déclare malade sans donner de raison. Les RH et le responsable voient qu'il s'agit d'une maladie ; les collègues et le remplaçant voient seulement l'absence. Les RH peuvent aussi noter le jour d'un certificat et une remarque.",
+        "da-DK": "Man melder sig syg uden at give en grund. HR og lederen ser, at det er sygdom; kolleger og en stedfortræder ser kun, at man er væk. HR kan også notere dagen, hvor en attest kom, og en note.",
+        "cs-CZ": "Nemoc se hlásí bez udání důvodu. Personální oddělení a vedoucí vidí, že jde o nemoc; kolegové a zástup vidí jen nepřítomnost. Personální oddělení může zapsat i den potvrzení a poznámku.",
+        "ar-EG": "يُبلَّغ عن المرض دون ذكر سبب. ترى الموارد البشرية والمدير أنه مرض، ولا يرى الزملاء ومن ينوب عن المدير سوى الغياب. ويمكن للموارد البشرية أيضًا تسجيل يوم وصول شهادة وملاحظة.",
+        "zh-CN": "报病假无需说明原因。人事部门和直属经理能看到是病假；同事和代班人只看到不在。人事部门还可以记录收到证明的日期和备注。",
+        "zh-TW": "報病假無需說明原因。人資部門和直屬主管能看到是病假；同事和代理人只看到不在。人資部門還可以記錄收到證明的日期和備註。"
+      },
+      "why": {
+        "en-US": "That somebody is sick already counts as health data in the EU. Who may know it, and whether the manager needs to, is stricter in some countries than in others.",
+        "de-DE": "Schon dass jemand krank ist, zählt in der EU zu den Gesundheitsdaten. Wer es wissen darf und ob die Führungskraft es muss, wird nicht überall gleich streng gesehen.",
+        "fr-FR": "Le seul fait d'être malade compte dans l'UE parmi les données de santé. Qui peut le savoir, et si le responsable en a besoin, est jugé plus ou moins strictement selon les pays.",
+        "da-DK": "Alene det, at nogen er syg, regnes i EU som helbredsoplysninger. Hvem der må vide det, og om lederen har brug for det, ses der strengere på i nogle lande end i andre.",
+        "cs-CZ": "Už to, že je někdo nemocný, se v EU počítá mezi údaje o zdraví. Kdo to smí vědět a zda to vedoucí potřebuje, se v různých zemích posuzuje různě přísně.",
+        "ar-EG": "مجرد كون شخص مريضًا يُعد في الاتحاد الأوروبي من البيانات الصحية. ومن يجوز له أن يعرف، وهل يحتاج المدير إلى ذلك، تختلف شدته من بلد إلى آخر.",
+        "zh-CN": "在欧盟，某人生病这一事实本身就属于健康数据。谁可以知道、经理是否有必要知道，各国的严格程度不同。",
+        "zh-TW": "在歐盟，某人生病這一事實本身就屬於健康資料。誰可以知道、主管是否有必要知道，各國的嚴格程度不同。"
+      },
+      "choice": {
+        "en-US": "We show the manager the type, because they plan the day and talk to the person. Write no illness into a note: the person may ask to read it.",
+        "de-DE": "Wir zeigen der Führungskraft die Art, weil sie den Tag plant und mit der Person spricht. Schreiben Sie keine Krankheit in eine Notiz: Die Person darf verlangen, sie zu lesen.",
+        "fr-FR": "Nous montrons le type au responsable, parce qu'il organise la journée et parle avec la personne. N'écrivez aucune maladie dans une remarque : la personne peut demander à la lire.",
+        "da-DK": "Vi viser lederen typen, fordi lederen planlægger dagen og taler med personen. Skriv ingen sygdom i en note: personen kan bede om at læse den.",
+        "cs-CZ": "Vedoucímu druh ukazujeme, protože plánuje den a s člověkem mluví. Do poznámky nepište žádnou nemoc: dotyčný si ji může vyžádat.",
+        "ar-EG": "نعرض النوع على المدير لأنه يخطط لليوم ويتحدث مع الشخص. لا تكتب أي مرض في الملاحظة: فللشخص أن يطلب قراءتها.",
+        "zh-CN": "我们向经理显示类型，因为他要安排当天工作并与本人沟通。不要在备注中写任何病情：本人可以要求查看。",
+        "zh-TW": "我們向主管顯示類型，因為他要安排當天工作並與本人溝通。不要在備註中寫任何病情：本人可以要求查看。"
+      }
+    },
+    {
+      "key": "sick-note",
+      "rev": 1,
+      "ask": "lawyer",
+      "countries": [
+        "DE"
+      ],
+      "where": [
+        "setting:sick_records.certificate_on"
+      ],
+      "title": {
+        "en-US": "The doctor's note",
+        "de-DE": "Die Krankschreibung",
+        "fr-FR": "L'arrêt de travail en Allemagne",
+        "da-DK": "Lægeerklæringen i Tyskland",
+        "cs-CZ": "Potvrzení od lékaře v Německu",
+        "ar-EG": "شهادة الطبيب في ألمانيا",
+        "zh-CN": "德国的医生证明",
+        "zh-TW": "德國的醫生證明"
+      },
+      "does": {
+        "en-US": "The app tells people under the German rules that they may need a doctor's note from day four. It doesn't fetch the note from the health insurer. Days of leave spoilt by sickness come back once HR says a certificate is there.",
+        "de-DE": "Die App sagt Beschäftigten unter den deutschen Regeln, dass sie ab dem vierten Tag eine Bescheinigung brauchen können. Sie ruft sie nicht bei der Krankenkasse ab. Urlaubstage, an denen jemand krank war, kommen zurück, sobald die Personalabteilung die Bescheinigung bestätigt.",
+        "fr-FR": "L'application dit aux personnes soumises aux règles allemandes qu'un certificat peut être exigé dès le quatrième jour. Elle ne le récupère pas auprès de la caisse maladie. Les jours de congé passés malade reviennent quand les RH confirment le certificat.",
+        "da-DK": "Appen siger til folk under de tyske regler, at de kan få brug for en lægeerklæring fra fjerde dag. Den henter den ikke hos sygekassen. Feriedage med sygdom kommer tilbage, når HR bekræfter, at erklæringen er der.",
+        "cs-CZ": "Lidem podle německých pravidel aplikace říká, že od čtvrtého dne mohou potřebovat potvrzení od lékaře. Od zdravotní pojišťovny ho nestahuje. Dny dovolené strávené v nemoci se vrátí, jakmile personální oddělení potvrdí, že potvrzení je.",
+        "ar-EG": "يخبر التطبيق من تسري عليهم القواعد الألمانية بأنهم قد يحتاجون إلى شهادة طبيب من اليوم الرابع. ولا يجلبها من صندوق التأمين الصحي. وتعود أيام الإجازة التي مرض فيها الشخص متى أكدت الموارد البشرية وجود الشهادة.",
+        "zh-CN": "对适用德国规则的人员，应用会提示从第四天起可能需要医生证明。它不会从医疗保险机构调取证明。休假期间生病的天数，在人事部门确认已有证明后退回。",
+        "zh-TW": "對適用德國規則的人員，應用程式會提示從第四天起可能需要醫生證明。它不會從醫療保險機構調取證明。休假期間生病的天數，在人資部門確認已有證明後退回。"
+      },
+      "why": {
+        "en-US": "For people in the statutory health insurance, employers fetch the note electronically. Your contracts may ask for one earlier than the law does, and the rules for sick notes are being discussed again.",
+        "de-DE": "Bei gesetzlich Versicherten rufen Arbeitgeber die Bescheinigung elektronisch ab. Ihre Verträge können sie früher verlangen als das Gesetz, und über die Regeln zur Krankschreibung wird gerade wieder gestritten.",
+        "fr-FR": "Pour les assurés du régime légal, l'employeur récupère l'arrêt par voie électronique. Vos contrats peuvent l'exiger plus tôt que la loi, et les règles sont de nouveau en discussion.",
+        "da-DK": "For personer i den lovpligtige sygesikring henter arbejdsgiveren erklæringen elektronisk. Jeres kontrakter kan kræve den tidligere end loven, og reglerne diskuteres igen.",
+        "cs-CZ": "U lidí v zákonném zdravotním pojištění si zaměstnavatel potvrzení stahuje elektronicky. Vaše smlouvy ho mohou žádat dřív než zákon a o pravidlech se znovu jedná.",
+        "ar-EG": "بالنسبة إلى المؤمَّن عليهم في التأمين الصحي القانوني يجلب صاحب العمل الشهادة إلكترونيًا. وقد تطلبها عقودكم قبل الموعد القانوني، والقواعد قيد النقاش من جديد.",
+        "zh-CN": "对于法定医疗保险的参保人，由雇主以电子方式调取证明。您的合同可以要求比法律更早提交，而相关规则正在重新讨论。",
+        "zh-TW": "對於法定醫療保險的參保人，由僱主以電子方式調取證明。您的合約可以要求比法律更早提交，而相關規則正在重新討論。"
+      },
+      "choice": {
+        "en-US": "We say \"may\", because contracts differ. Let your payroll fetch the note, and record only the day it was there.",
+        "de-DE": "Wir schreiben „können“, weil Verträge verschieden sind. Lassen Sie Ihre Lohnabrechnung die Bescheinigung abrufen, und halten Sie hier nur den Tag fest, an dem sie da war.",
+        "fr-FR": "Nous disons « peut », car les contrats diffèrent. Laissez votre paie récupérer le certificat, et ne notez ici que le jour où il était là.",
+        "da-DK": "Vi skriver ”kan”, fordi kontrakter er forskellige. Lad lønkontoret hente erklæringen, og notér her kun dagen, hvor den var der.",
+        "cs-CZ": "Píšeme „mohou“, protože smlouvy se liší. Potvrzení ať stáhne mzdová účtárna a sem zapište jen den, kdy bylo k dispozici.",
+        "ar-EG": "نقول «قد» لأن العقود تختلف. دع قسم الرواتب يجلب الشهادة، وسجّل هنا يوم وصولها فقط.",
+        "zh-CN": "我们写的是“可能”，因为合同各不相同。请由工资部门调取证明，这里只记录收到的日期。",
+        "zh-TW": "我們寫的是「可能」，因為合約各不相同。請由薪資部門調取證明，這裡只記錄收到的日期。"
+      }
+    },
+    {
+      "key": "no-pay",
+      "rev": 1,
+      "ask": "tax",
+      "where": [
+        "setting:leave_types.code"
+      ],
+      "title": {
+        "en-US": "Nothing about pay is worked out",
+        "de-DE": "Zum Lohn wird nichts berechnet",
+        "fr-FR": "Rien n'est calculé sur la paie",
+        "da-DK": "Der regnes intet ud om løn",
+        "cs-CZ": "O mzdě se nic nepočítá",
+        "ar-EG": "لا يُحسب شيء يخص الأجور",
+        "zh-CN": "不计算任何工资",
+        "zh-TW": "不計算任何薪資"
+      },
+      "does": {
+        "en-US": "The app counts days. It works out no holiday pay, no sick pay and no payment for days left when somebody goes. The statement for a leaver names the days, not the money.",
+        "de-DE": "Die App zählt Tage. Sie berechnet weder Urlaubsentgelt noch Krankengeld noch eine Zahlung für übrige Tage beim Austritt. Die Aufstellung für Austretende nennt die Tage und kein Geld.",
+        "fr-FR": "L'application compte des jours. Elle ne calcule ni indemnité de congé, ni indemnité de maladie, ni paiement des jours restants au départ. Le relevé d'un partant donne les jours, pas l'argent.",
+        "da-DK": "Appen tæller dage. Den regner hverken feriepenge, sygeløn eller betaling for dage, der er tilbage, når nogen stopper. Opgørelsen til den, der stopper, nævner dagene og ikke pengene.",
+        "cs-CZ": "Aplikace počítá dny. Nepočítá náhradu za dovolenou, nemocenskou ani proplacení zbylých dnů při odchodu. Přehled pro odcházejícího uvádí dny, ne peníze.",
+        "ar-EG": "يعدّ التطبيق الأيام. ولا يحسب أجر الإجازة ولا أجر المرض ولا مقابل الأيام المتبقية عند المغادرة. ويذكر بيان المغادِر الأيام لا المال.",
+        "zh-CN": "应用只计算天数。它不计算休假工资、病假工资，也不计算离职时剩余天数的补偿。离职说明只列天数，不列金额。",
+        "zh-TW": "應用程式只計算天數。它不計算休假工資、病假工資，也不計算離職時剩餘天數的補償。離職說明只列天數，不列金額。"
+      },
+      "why": {
+        "en-US": "What is owed follows other rules than the days: averages over weeks, overtime, bonuses. In Great Britain statutory sick pay has been due from the first day since April 2026.",
+        "de-DE": "Was zu zahlen ist, folgt anderen Regeln als die Tage: Durchschnitte über Wochen, Überstunden, Zuschläge. In Großbritannien gibt es das gesetzliche Krankengeld seit April 2026 ab dem ersten Tag.",
+        "fr-FR": "Ce qui est dû suit d'autres règles que les jours : moyennes sur des semaines, heures supplémentaires, primes. En Grande-Bretagne, l'indemnité légale de maladie est due dès le premier jour depuis avril 2026.",
+        "da-DK": "Det, der skal betales, følger andre regler end dagene: gennemsnit over uger, overtid, tillæg. I Storbritannien skal den lovpligtige sygeløn siden april 2026 betales fra første dag.",
+        "cs-CZ": "Kolik se má zaplatit, se řídí jinými pravidly než dny: průměry za týdny, přesčasy, příplatky. Ve Velké Británii náleží zákonná nemocenská od dubna 2026 už od prvního dne.",
+        "ar-EG": "ما يُستحق يتبع قواعد غير قواعد الأيام: متوسطات أسابيع وعمل إضافي وعلاوات. وفي بريطانيا العظمى يُستحق أجر المرض القانوني من اليوم الأول منذ أبريل 2026.",
+        "zh-CN": "应付金额适用不同于天数的规则：数周平均、加班、奖金。在英国，自2026年4月起，法定病假工资从第一天起支付。",
+        "zh-TW": "應付金額適用不同於天數的規則：數週平均、加班、獎金。在英國，自2026年4月起，法定病假工資從第一天起支付。"
+      },
+      "choice": {
+        "en-US": "Pay is left to your payroll on purpose. Ask whoever runs it which figures they need, and tell them about each leaver's days.",
+        "de-DE": "Der Lohn bleibt mit Absicht bei Ihrer Lohnabrechnung. Fragen Sie dort, welche Zahlen gebraucht werden, und melden Sie bei jedem Austritt die Tage.",
+        "fr-FR": "La paie reste volontairement à votre service de paie. Demandez-lui quels chiffres il lui faut, et signalez-lui les jours de chaque partant.",
+        "da-DK": "Lønnen er med vilje overladt til lønkontoret. Spørg dem, hvilke tal de har brug for, og giv dem dagene for alle, der stopper.",
+        "cs-CZ": "Mzdy jsou záměrně ponechány vaší mzdové účtárně. Zeptejte se jí, jaké údaje potřebuje, a u každého odchodu jí nahlaste dny.",
+        "ar-EG": "تُركت الأجور لقسم الرواتب عن قصد. اسأله عن الأرقام التي يحتاج إليها، وأبلغه بأيام كل مغادِر.",
+        "zh-CN": "工资有意留给您的工资部门处理。请询问他们需要哪些数字，并告知每位离职者的天数。",
+        "zh-TW": "薪資有意留給您的薪資部門處理。請詢問他們需要哪些數字，並告知每位離職者的天數。"
+      }
+    },
+    {
+      "key": "leave-rules",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:policy_groups.preset",
+        "setting:policy_groups.days_per_year"
+      ],
+      "title": {
+        "en-US": "The leave rules are a starting point",
+        "de-DE": "Die Urlaubsregeln sind ein Ausgangspunkt",
+        "fr-FR": "Les règles de congé sont un point de départ",
+        "da-DK": "Feriereglerne er et udgangspunkt",
+        "cs-CZ": "Pravidla dovolené jsou výchozí bod",
+        "ar-EG": "قواعد الإجازات نقطة بداية",
+        "zh-CN": "休假规则只是起点",
+        "zh-TW": "休假規則只是起點"
+      },
+      "does": {
+        "en-US": "The app counts leave by rules for England and Wales, Germany, France, Denmark, Czechia or the United States. Each list of rules names what it does not cover, such as irregular hours, a six-day week or extra days for disabled people.",
+        "de-DE": "Die App zählt Urlaub nach Regeln für England und Wales, Deutschland, Frankreich, Dänemark, Tschechien oder die USA. Jede Regelgruppe nennt, was sie nicht abdeckt, etwa unregelmäßige Stunden, die Sechstagewoche oder Zusatztage bei Schwerbehinderung.",
+        "fr-FR": "L'application compte les congés selon des règles pour l'Angleterre et le pays de Galles, l'Allemagne, la France, le Danemark, la Tchéquie ou les États-Unis. Chaque groupe dit ce qu'il ne couvre pas, comme les horaires irréguliers, la semaine de six jours ou les jours en plus en cas de handicap.",
+        "da-DK": "Appen tæller ferie efter regler for England og Wales, Tyskland, Frankrig, Danmark, Tjekkiet eller USA. Hver regelgruppe siger, hvad den ikke dækker, for eksempel uregelmæssige timer, seksdagesuge eller ekstra dage ved handicap.",
+        "cs-CZ": "Aplikace počítá dovolenou podle pravidel pro Anglii a Wales, Německo, Francii, Dánsko, Česko nebo USA. Každá skupina uvádí, co nepokrývá, třeba nepravidelnou pracovní dobu, šestidenní týden nebo dny navíc při zdravotním postižení.",
+        "ar-EG": "يحسب التطبيق الإجازات بقواعد إنجلترا وويلز أو ألمانيا أو فرنسا أو الدنمارك أو التشيك أو الولايات المتحدة. وتذكر كل مجموعة ما لا تغطيه، مثل الساعات غير المنتظمة أو أسبوع الأيام الستة أو الأيام الإضافية لذوي الإعاقة.",
+        "zh-CN": "应用按英格兰和威尔士、德国、法国、丹麦、捷克或美国的规则计算休假。每组规则都注明未涵盖的内容，例如不规律工时、六天工作制或残障人士的额外天数。",
+        "zh-TW": "應用程式按英格蘭和威爾斯、德國、法國、丹麥、捷克或美國的規則計算休假。每組規則都註明未涵蓋的內容，例如不規律工時、六天工作制或身心障礙者的額外天數。"
+      },
+      "why": {
+        "en-US": "A collective agreement, a contract or the law of another country can give more days or count them in another way. For a country without rules here, you would be counting by somebody else's.",
+        "de-DE": "Ein Tarifvertrag, ein Arbeitsvertrag oder das Recht eines anderen Landes kann mehr Tage geben oder anders zählen. Für ein Land ohne eigene Regeln hier würden Sie nach fremden zählen.",
+        "fr-FR": "Une convention collective, un contrat ou le droit d'un autre pays peut donner plus de jours ou compter autrement. Pour un pays sans règles ici, vous compteriez selon celles d'un autre.",
+        "da-DK": "En overenskomst, en kontrakt eller et andet lands lov kan give flere dage eller tælle på en anden måde. For et land uden regler her ville I tælle efter et andet lands.",
+        "cs-CZ": "Kolektivní smlouva, pracovní smlouva nebo právo jiné země může dávat víc dnů nebo je počítat jinak. U země, která tu pravidla nemá, byste počítali podle cizích.",
+        "ar-EG": "قد يمنح اتفاق جماعي أو عقد أو قانون بلد آخر أيامًا أكثر أو يعدّها بطريقة أخرى. وفي بلد لا قواعد له هنا ستحسب بقواعد غيره.",
+        "zh-CN": "集体协议、劳动合同或其他国家的法律可能给予更多天数，或采用不同的计算方式。对于这里没有规则的国家，您就是在按别国的规则计算。",
+        "zh-TW": "團體協約、勞動合約或其他國家的法律可能給予更多天數，或採用不同的計算方式。對於這裡沒有規則的國家，您就是在按別國的規則計算。"
+      },
+      "choice": {
+        "en-US": "We never count below the legal minimum the rules know. Read \"Not covered by these rules\" for each group, and set your own number of days before people ask for leave.",
+        "de-DE": "Wir zählen nie unter dem gesetzlichen Mindesturlaub, den die Regeln kennen. Lesen Sie bei jeder Gruppe, was nicht abgedeckt ist, und legen Sie Ihre Tage fest, bevor jemand Urlaub beantragt.",
+        "fr-FR": "Nous ne comptons jamais en dessous du minimum légal que les règles connaissent. Lisez pour chaque groupe ce qui n'est pas couvert, et fixez votre nombre de jours avant les premières demandes.",
+        "da-DK": "Vi tæller aldrig under det lovlige minimum, som reglerne kender. Læs for hver gruppe, hvad der ikke er dækket, og sæt jeres eget antal dage, før nogen søger om ferie.",
+        "cs-CZ": "Nikdy nepočítáme méně než zákonné minimum, které pravidla znají. U každé skupiny si přečtěte, co není pokryto, a nastavte vlastní počet dnů, než začne někdo žádat.",
+        "ar-EG": "لا نحسب أبدًا أقل من الحد الأدنى القانوني الذي تعرفه القواعد. اقرأ في كل مجموعة ما لا تغطيه، وحدد عدد أيامك قبل أن يطلب أحد إجازة.",
+        "zh-CN": "我们从不低于规则所知的法定最低天数计算。请阅读每组规则未涵盖的内容，并在员工申请休假之前设定您自己的天数。",
+        "zh-TW": "我們從不低於規則所知的法定最低天數計算。請閱讀每組規則未涵蓋的內容，並在員工申請休假之前設定您自己的天數。"
+      }
+    },
+    {
+      "key": "lapsing-days",
+      "rev": 1,
+      "ask": "lawyer",
+      "countries": [
+        "EU"
+      ],
+      "where": [
+        "email:hr-leave-expiry",
+        "setting:leave_policies.grace_days",
+        "setting:leave_policies.min_notice_days"
+      ],
+      "title": {
+        "en-US": "Days that lapse at the end of the year",
+        "de-DE": "Tage, die am Jahresende verfallen",
+        "fr-FR": "Les jours perdus en fin d'année",
+        "da-DK": "Dage, der bortfalder ved årets udgang",
+        "cs-CZ": "Dny, které na konci roku propadnou",
+        "ar-EG": "الأيام التي تسقط في نهاية السنة",
+        "zh-CN": "年底失效的天数",
+        "zh-TW": "年底失效的天數"
+      },
+      "does": {
+        "en-US": "Days lapse only when HR closes the year, and only for people who were told in time and have not been sick or on protected leave since. A notice counts as received when they opened it, or when the mail server took it and nothing came back for 14 days.",
+        "de-DE": "Tage verfallen nur, wenn die Personalabteilung das Jahr abschließt, und nur bei Leuten, die rechtzeitig informiert wurden und seither weder krank noch in geschützter Abwesenheit waren. Ein Hinweis gilt als angekommen, wenn er geöffnet wurde oder der Mailserver ihn annahm und 14 Tage nichts zurückkam.",
+        "fr-FR": "Des jours ne sont perdus que si les RH clôturent l'année, et seulement pour les personnes prévenues à temps, ni malades ni en congé protégé depuis. Un avis compte comme reçu s'il a été ouvert, ou si le serveur de messagerie l'a accepté et que rien n'est revenu pendant 14 jours.",
+        "da-DK": "Dage bortfalder kun, når HR lukker året, og kun for folk, der fik besked i tide og hverken har været syge eller på beskyttet orlov siden. Et varsel tæller som modtaget, når det er åbnet, eller når mailserveren tog imod det, og intet kom retur i 14 dage.",
+        "cs-CZ": "Dny propadnou, jen když personální oddělení uzavře rok, a jen lidem, kteří se to dozvěděli včas a od té doby nebyli nemocní ani na chráněném volnu. Upozornění platí za doručené, když ho otevřeli, nebo když ho poštovní server přijal a 14 dní se nic nevrátilo.",
+        "ar-EG": "لا تسقط الأيام إلا حين تغلق الموارد البشرية السنة، ولمن أُبلغوا في الوقت المناسب ولم يمرضوا ولم يكونوا في إجازة محمية منذ ذلك. ويُعد الإشعار مستلمًا إذا فُتح، أو إذا قبله خادم البريد ولم يرتد شيء خلال 14 يومًا.",
+        "zh-CN": "只有人事部门结算年度时天数才会失效，而且仅限于及时收到通知、此后未生病也未休受保护假期的人。通知被打开，或邮件服务器接收后14天内没有退回，即视为已收到。",
+        "zh-TW": "只有人資部門結算年度時天數才會失效，而且僅限於及時收到通知、此後未生病也未休受保護假期的人。通知被開啟，或郵件伺服器接收後14天內沒有退回，即視為已收到。"
+      },
+      "why": {
+        "en-US": "Courts in the EU let leave lapse only after the employer has told the person clearly and in good time. A German court has said that sending an e-mail alone doesn't prove it arrived.",
+        "de-DE": "Gerichte in der EU lassen Urlaub nur verfallen, wenn der Arbeitgeber die Person klar und rechtzeitig darauf hingewiesen hat. Ein deutsches Gericht hat gesagt, dass das Absenden einer E-Mail allein nicht beweist, dass sie ankam.",
+        "fr-FR": "Les tribunaux de l'UE n'admettent la perte de congés que si l'employeur a prévenu la personne clairement et à temps. Un tribunal allemand a dit que l'envoi d'un e-mail ne prouve pas à lui seul son arrivée.",
+        "da-DK": "Domstole i EU lader kun ferie bortfalde, når arbejdsgiveren har sagt det klart og i god tid. En tysk domstol har sagt, at afsendelsen af en e-mail ikke i sig selv beviser, at den kom frem.",
+        "cs-CZ": "Soudy v EU nechají dovolenou propadnout, jen když to zaměstnavatel člověku řekl jasně a včas. Německý soud uvedl, že pouhé odeslání e-mailu nedokazuje jeho doručení.",
+        "ar-EG": "لا تسمح محاكم الاتحاد الأوروبي بسقوط الإجازة إلا إذا أخبر صاحب العمل الشخص بوضوح وفي وقت مناسب. وقالت محكمة ألمانية إن إرسال رسالة إلكترونية وحده لا يثبت وصولها.",
+        "zh-CN": "欧盟法院只有在雇主清楚且及时地告知本人后，才允许休假失效。一家德国法院认为，仅发送电子邮件并不能证明其已送达。",
+        "zh-TW": "歐盟法院只有在僱主清楚且及時地告知本人後，才允許休假失效。一家德國法院認為，僅寄出電子郵件並不能證明其已送達。"
+      },
+      "choice": {
+        "en-US": "Notices go 90 days ahead, so there is still time to take the days. Where a lot hangs on it, have the person open the notice, or keep the days.",
+        "de-DE": "Hinweise gehen 90 Tage vorher raus, damit noch Zeit für den Urlaub bleibt. Wenn viel daran hängt, lassen Sie die Person den Hinweis öffnen, oder lassen Sie die Tage stehen.",
+        "fr-FR": "Les avis partent 90 jours avant, pour qu'il reste du temps. Si l'enjeu est grand, faites ouvrir l'avis par la personne, ou gardez-lui ses jours.",
+        "da-DK": "Varsler går ud 90 dage før, så der er tid til at holde dagene. Betyder det meget, så få personen til at åbne varslet, eller lad dagene blive.",
+        "cs-CZ": "Upozornění odcházejí 90 dní předem, aby zbyl čas dny vybrat. Pokud na tom hodně záleží, ať člověk upozornění otevře, nebo mu dny ponechte.",
+        "ar-EG": "تخرج الإشعارات قبل 90 يومًا ليبقى وقت لأخذ الأيام. وإذا كان الأمر مهمًا فاطلب من الشخص أن يفتح الإشعار، أو أبقِ له أيامه.",
+        "zh-CN": "通知提前90天发出，以便仍有时间休假。如果关系重大，请让本人打开通知，或保留这些天数。",
+        "zh-TW": "通知提前90天寄出，以便仍有時間休假。如果關係重大，請讓本人開啟通知，或保留這些天數。"
+      }
+    },
+    {
+      "key": "leave-records",
+      "rev": 1,
+      "ask": "lawyer",
+      "countries": [
+        "GB"
+      ],
+      "title": {
+        "en-US": "Keeping proof of leave for six years",
+        "de-DE": "Sechs Jahre Nachweis über den Urlaub",
+        "fr-FR": "Garder six ans la preuve des congés",
+        "da-DK": "Bevis for ferie i seks år",
+        "cs-CZ": "Šest let doklad o dovolené",
+        "ar-EG": "الاحتفاظ بإثبات الإجازات ست سنوات",
+        "zh-CN": "休假记录保存六年",
+        "zh-TW": "休假紀錄保存六年"
+      },
+      "does": {
+        "en-US": "Leave of a closed year stays six years after those days expired, with who asked, who decided and how many days it was. What people were paid for it is not in the app.",
+        "de-DE": "Urlaub eines abgeschlossenen Jahres bleibt sechs Jahre, nachdem die Tage abgelaufen sind, mit Antrag, Entscheidung und Anzahl der Tage. Was dafür gezahlt wurde, steht nicht in der App.",
+        "fr-FR": "Les congés d'une année clôturée restent six ans après l'expiration de ces jours, avec la demande, la décision et le nombre de jours. Ce qui a été payé n'est pas dans l'application.",
+        "da-DK": "Ferie fra et lukket år bliver i seks år, efter at dagene udløb, med hvem der søgte, hvem der afgjorde, og hvor mange dage det var. Hvad der blev betalt for den, står ikke i appen.",
+        "cs-CZ": "Dovolená z uzavřeného roku zůstává šest let po vypršení těch dnů, s tím, kdo žádal, kdo rozhodl a kolik dnů to bylo. Kolik se za ni zaplatilo, v aplikaci není.",
+        "ar-EG": "تبقى إجازات السنة المغلقة ست سنوات بعد انتهاء صلاحية تلك الأيام، مع من طلب ومن قرر وعدد الأيام. أما ما دُفع عنها فليس في التطبيق.",
+        "zh-CN": "已结算年度的休假记录在这些天数到期后保存六年，包括申请人、决定人和天数。休假工资不在应用中。",
+        "zh-TW": "已結算年度的休假紀錄在這些天數到期後保存六年，包括申請人、決定人和天數。休假工資不在應用程式中。"
+      },
+      "why": {
+        "en-US": "Since April 2026 employers in Great Britain have had to keep records that show they give leave and holiday pay as the law asks, for six years.",
+        "de-DE": "Seit April 2026 müssen Arbeitgeber in Großbritannien sechs Jahre lang Aufzeichnungen führen, die zeigen, dass sie Urlaub und Urlaubsentgelt geben, wie das Gesetz es verlangt.",
+        "fr-FR": "Depuis avril 2026, les employeurs de Grande-Bretagne doivent garder six ans des registres montrant qu'ils accordent les congés et leur paiement comme la loi le demande.",
+        "da-DK": "Siden april 2026 har arbejdsgivere i Storbritannien skullet gemme optegnelser i seks år, der viser, at de giver ferie og ferieløn, som loven kræver.",
+        "cs-CZ": "Od dubna 2026 musí zaměstnavatelé ve Velké Británii šest let uchovávat záznamy, že dovolenou i její náhradu dávají podle zákona.",
+        "ar-EG": "منذ أبريل 2026 على أصحاب العمل في بريطانيا العظمى الاحتفاظ ست سنوات بسجلات تُظهر أنهم يمنحون الإجازة وأجرها كما يطلب القانون.",
+        "zh-CN": "自2026年4月起，英国雇主必须将能证明其依法给予休假和休假工资的记录保存六年。",
+        "zh-TW": "自2026年4月起，英國僱主必須將能證明其依法給予休假和休假工資的紀錄保存六年。"
+      },
+      "choice": {
+        "en-US": "Six years are set. Don't make the period shorter, and keep the payslips with the holiday pay somewhere else for as long.",
+        "de-DE": "Sechs Jahre sind eingestellt. Kürzen Sie die Frist nicht, und heben Sie die Abrechnungen mit dem Urlaubsentgelt woanders ebenso lange auf.",
+        "fr-FR": "Six ans sont réglés. Ne raccourcissez pas ce délai, et gardez ailleurs aussi longtemps les fiches de paie avec l'indemnité de congé.",
+        "da-DK": "Seks år er indstillet. Gør ikke perioden kortere, og gem lønsedlerne med ferieløn et andet sted lige så længe.",
+        "cs-CZ": "Nastaveno je šest let. Lhůtu nezkracujte a výplatní pásky s náhradou za dovolenou uchovávejte jinde stejně dlouho.",
+        "ar-EG": "المدة المضبوطة ست سنوات. لا تقصّرها، واحتفظ بقسائم الرواتب التي فيها أجر الإجازة في مكان آخر للمدة نفسها.",
+        "zh-CN": "已设置为六年。请不要缩短期限，并在别处将载有休假工资的工资单保存同样长的时间。",
+        "zh-TW": "已設定為六年。請不要縮短期限，並在別處將載有休假工資的薪資單保存同樣長的時間。"
+      }
+    },
+    {
+      "key": "refusing-leave",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:blocked_days.reason",
+        "setting:absence_limits.places"
+      ],
+      "title": {
+        "en-US": "Days on which nobody may be off",
+        "de-DE": "Tage, an denen niemand frei bekommt",
+        "fr-FR": "Les jours où personne ne peut s'absenter",
+        "da-DK": "Dage, hvor ingen kan få fri",
+        "cs-CZ": "Dny, kdy si nikdo nesmí vzít volno",
+        "ar-EG": "أيام لا يجوز فيها لأحد أن يغيب",
+        "zh-CN": "不允许任何人休假的日子",
+        "zh-TW": "不允許任何人休假的日子"
+      },
+      "does": {
+        "en-US": "HR can block days for a team and limit how many may be off at once. A request for such a day is refused before anybody reads it. Parental leave still goes through.",
+        "de-DE": "Die Personalabteilung kann Tage für ein Team sperren und begrenzen, wie viele zugleich frei haben. Ein Antrag für so einen Tag wird abgelehnt, bevor ihn jemand liest. Elternzeit geht trotzdem durch.",
+        "fr-FR": "Les RH peuvent bloquer des jours pour une équipe et limiter le nombre d'absents. Une demande pour un tel jour est refusée avant que quelqu'un la lise. Le congé parental passe quand même.",
+        "da-DK": "HR kan spærre dage for et team og begrænse, hvor mange der har fri på én gang. En anmodning om sådan en dag afvises, før nogen læser den. Forældreorlov går stadig igennem.",
+        "cs-CZ": "Personální oddělení může týmu zablokovat dny a omezit, kolik lidí má volno najednou. Žádost o takový den se odmítne dřív, než ji někdo přečte. Rodičovská dovolená projde i tak.",
+        "ar-EG": "يمكن للموارد البشرية حجب أيام عن فريق وتحديد عدد الغائبين في الوقت نفسه. ويُرفض طلب يوم كهذا قبل أن يقرأه أحد. أما إجازة الوالدين فتمر.",
+        "zh-CN": "人事部门可以为团队封锁某些日子，并限制同时休假的人数。对这类日子的申请在任何人查看之前就会被拒绝。育儿假仍可通过。",
+        "zh-TW": "人資部門可以為團隊封鎖某些日子，並限制同時休假的人數。對這類日子的申請在任何人查看之前就會被拒絕。育嬰假仍可通過。"
+      },
+      "why": {
+        "en-US": "In many countries an employer may say no only for good reasons of the business, and must look at the person's wishes. A rule that never looks can be hard to defend.",
+        "de-DE": "In vielen Ländern darf ein Arbeitgeber nur aus guten betrieblichen Gründen ablehnen und muss die Wünsche der Person berücksichtigen. Eine Regel, die nie hinsieht, ist schwer zu begründen.",
+        "fr-FR": "Dans bien des pays, l'employeur ne peut refuser que pour de bonnes raisons de service, et doit tenir compte des souhaits de la personne. Une règle qui ne regarde jamais est difficile à défendre.",
+        "da-DK": "I mange lande må en arbejdsgiver kun sige nej af gode driftsmæssige grunde og skal tage hensyn til personens ønsker. En regel, der aldrig ser efter, kan være svær at forsvare.",
+        "cs-CZ": "V mnoha zemích smí zaměstnavatel odmítnout jen z dobrých provozních důvodů a musí přihlížet k přání člověka. Pravidlo, které se nikdy nepodívá, se těžko obhajuje.",
+        "ar-EG": "في بلدان كثيرة لا يجوز لصاحب العمل الرفض إلا لأسباب عمل وجيهة، وعليه مراعاة رغبة الشخص. والقاعدة التي لا تنظر أبدًا يصعب الدفاع عنها.",
+        "zh-CN": "在许多国家，雇主只有在有充分经营理由时才能拒绝，并须考虑本人的意愿。一条从不考虑个案的规则很难站得住脚。",
+        "zh-TW": "在許多國家，僱主只有在有充分經營理由時才能拒絕，並須考慮本人的意願。一條從不考慮個案的規則很難站得住腳。"
+      },
+      "choice": {
+        "en-US": "Nothing is blocked until you set it. Block few days, write down why, and tell the team early.",
+        "de-DE": "Nichts ist gesperrt, bevor Sie es einstellen. Sperren Sie wenige Tage, schreiben Sie den Grund dazu, und sagen Sie es dem Team früh.",
+        "fr-FR": "Rien n'est bloqué avant que vous le régliez. Bloquez peu de jours, notez pourquoi et prévenez tôt l'équipe.",
+        "da-DK": "Intet er spærret, før I indstiller det. Spær få dage, skriv hvorfor, og sig det tidligt til teamet.",
+        "cs-CZ": "Nic není zablokované, dokud to nenastavíte. Blokujte málo dnů, napište proč a týmu to řekněte brzy.",
+        "ar-EG": "لا شيء محجوب حتى تضبطه. احجب أيامًا قليلة، واكتب السبب، وأخبر الفريق مبكرًا.",
+        "zh-CN": "在您设置之前，没有任何日子被封锁。请只封锁少数日子，写明原因，并尽早告知团队。",
+        "zh-TW": "在您設定之前，沒有任何日子被封鎖。請只封鎖少數日子，寫明原因，並儘早告知團隊。"
+      }
+    },
+    {
+      "key": "protected-leave",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:leave_types.needs_approval",
+        "setting:leave_types.visibility"
+      ],
+      "title": {
+        "en-US": "Leave that somebody has a right to",
+        "de-DE": "Freie Zeit, auf die jemand ein Recht hat",
+        "fr-FR": "Les absences auxquelles on a droit",
+        "da-DK": "Orlov, som man har ret til",
+        "cs-CZ": "Volno, na které má člověk právo",
+        "ar-EG": "إجازة للشخص حق فيها",
+        "zh-CN": "员工有权享有的假期",
+        "zh-TW": "員工有權享有的假期"
+      },
+      "does": {
+        "en-US": "There are five types. Annual leave, unpaid leave and time in lieu need a decision; sick and parental leave are only recorded. There is no type of its own for maternity, caring for somebody, or the protected family leave of the United States.",
+        "de-DE": "Es gibt fünf Arten. Über Jahresurlaub, unbezahlten Urlaub und Freizeitausgleich wird entschieden; Krankheit und Elternzeit werden nur eingetragen. Für Mutterschutz, Pflege oder den geschützten Familienurlaub der USA gibt es keine eigene Art.",
+        "fr-FR": "Il y a cinq types. Les congés annuels, le congé sans solde et le repos compensateur demandent une décision ; la maladie et le congé parental sont seulement enregistrés. Il n'y a pas de type propre pour la maternité, les proches à soigner ou le congé familial protégé des États-Unis.",
+        "da-DK": "Der er fem typer. Ferie, orlov uden løn og afspadsering kræver en afgørelse; sygdom og forældreorlov registreres kun. Der er ingen særskilt type til barsel, pleje af pårørende eller den beskyttede familieorlov i USA.",
+        "cs-CZ": "Je pět druhů. O dovolené, neplaceném volnu a náhradním volnu se rozhoduje; nemoc a rodičovská se jen zaznamenají. Mateřská, péče o blízkého ani chráněné rodinné volno v USA vlastní druh nemají.",
+        "ar-EG": "هناك خمسة أنواع. تحتاج الإجازة السنوية وغير المدفوعة والتعويضية إلى قرار؛ أما المرض وإجازة الوالدين فيُسجَّلان فقط. ولا يوجد نوع خاص بالأمومة أو رعاية قريب أو الإجازة العائلية المحمية في الولايات المتحدة.",
+        "zh-CN": "共有五种类型。年假、无薪假和调休需要审批；病假和育儿假只作记录。产假、照护家人以及美国受保护的家庭假没有单独的类型。",
+        "zh-TW": "共有五種類型。特休、無薪假和補休需要審核；病假和育嬰假只作記錄。產假、照護家人以及美國受保護的家庭假沒有單獨的類型。"
+      },
+      "why": {
+        "en-US": "Where the law gives somebody a right, a manager can't simply decline, and the time may not count against them. Some of it needs a form or a date of its own.",
+        "de-DE": "Wo das Gesetz ein Recht gibt, kann eine Führungskraft nicht einfach ablehnen, und die Zeit darf der Person nicht schaden. Manches braucht eine eigene Form oder Frist.",
+        "fr-FR": "Là où la loi donne un droit, un responsable ne peut pas simplement refuser, et ce temps ne doit pas nuire à la personne. Certaines absences exigent une forme ou un délai précis.",
+        "da-DK": "Hvor loven giver en ret, kan en leder ikke bare sige nej, og tiden må ikke tælle imod personen. Noget af det kræver en bestemt form eller frist.",
+        "cs-CZ": "Kde zákon dává právo, nemůže vedoucí jen tak odmítnout a ta doba nesmí jít člověku k tíži. Něco z toho vyžaduje vlastní formu nebo lhůtu.",
+        "ar-EG": "حيث يمنح القانون حقًا لا يستطيع المدير أن يرفض ببساطة، ولا يجوز أن تُحسب المدة على الشخص. ويحتاج بعضها إلى شكل أو موعد خاص.",
+        "zh-CN": "在法律赋予权利的情况下，经理不能随意拒绝，这段时间也不得对本人不利。其中一些需要特定的形式或期限。",
+        "zh-TW": "在法律賦予權利的情況下，主管不能隨意拒絕，這段時間也不得對本人不利。其中一些需要特定的形式或期限。"
+      },
+      "choice": {
+        "en-US": "We record parental leave without a decision, and colleagues see only \"Away\". Settle maternity and care outside the app first, then record the days here.",
+        "de-DE": "Elternzeit tragen wir ohne Entscheidung ein, und andere sehen nur „Abwesend“. Klären Sie Mutterschutz und Pflege zuerst außerhalb der App, und tragen Sie dann die Tage ein.",
+        "fr-FR": "Nous enregistrons le congé parental sans décision, et les collègues voient seulement l'absence. Traitez d'abord la maternité et les soins hors de l'application, puis inscrivez les jours ici.",
+        "da-DK": "Vi registrerer forældreorlov uden en afgørelse, og kolleger ser kun, at man er væk. Klar barsel og pleje uden for appen først, og registrér så dagene her.",
+        "cs-CZ": "Rodičovskou zaznamenáváme bez rozhodnutí a kolegové vidí jen nepřítomnost. Mateřskou a péči vyřiďte nejdřív mimo aplikaci a pak sem zapište dny.",
+        "ar-EG": "نسجل إجازة الوالدين دون قرار، ولا يرى الزملاء سوى الغياب. عالج الأمومة والرعاية خارج التطبيق أولًا، ثم سجّل الأيام هنا.",
+        "zh-CN": "育儿假无需审批即可记录，同事只看到“不在”。产假和照护假请先在应用之外处理，再在这里记录天数。",
+        "zh-TW": "育嬰假無需審核即可記錄，同事只看到「不在」。產假和照護假請先在應用程式之外處理，再在這裡記錄天數。"
+      }
+    },
+    {
+      "key": "us-unused-days",
+      "rev": 1,
+      "ask": "lawyer",
+      "countries": [
+        "US"
+      ],
+      "where": [
+        "setting:policy_groups.days_per_year"
+      ],
+      "title": {
+        "en-US": "Unused days and your state",
+        "de-DE": "Übrige Tage und Ihr Bundesstaat",
+        "fr-FR": "Les jours restants et votre État",
+        "da-DK": "Ubrugte dage og din delstat",
+        "cs-CZ": "Nevybrané dny a váš stát USA",
+        "ar-EG": "الأيام غير المستخدمة وولايتك",
+        "zh-CN": "未使用的天数与您所在的州",
+        "zh-TW": "未使用的天數與您所在的州"
+      },
+      "does": {
+        "en-US": "Under the US rules days build up month by month, have no cap and never lapse. The app starts at 15 a year until you set your own figure. It doesn't count the paid sick leave that states and cities ask for.",
+        "de-DE": "Nach den US-Regeln wachsen Tage Monat für Monat an, ohne Grenze, und verfallen nie. Die App beginnt mit 15 im Jahr, bis Sie Ihre Zahl festlegen. Die bezahlten Krankheitstage, die Staaten und Städte verlangen, zählt sie nicht.",
+        "fr-FR": "Avec les règles américaines, les jours s'accumulent mois après mois, sans plafond, et ne se perdent jamais. L'application part de 15 par an jusqu'à ce que vous fixiez votre chiffre. Elle ne compte pas les congés maladie payés qu'exigent des États et des villes.",
+        "da-DK": "Efter de amerikanske regler optjenes dage måned for måned, uden loft, og de bortfalder aldrig. Appen starter på 15 om året, indtil I sætter jeres eget tal. Den tæller ikke den betalte sygeorlov, som stater og byer kræver.",
+        "cs-CZ": "Podle pravidel pro USA přibývají dny měsíc po měsíci, bez stropu, a nikdy nepropadnou. Aplikace začíná na 15 ročně, dokud nezadáte vlastní číslo. Placené nemocenské volno, které chtějí státy a města, nepočítá.",
+        "ar-EG": "وفق القواعد الأمريكية تتراكم الأيام شهرًا بعد شهر بلا سقف ولا تسقط أبدًا. يبدأ التطبيق من 15 يومًا في السنة حتى تحدد رقمك. ولا يحسب الإجازة المرضية المدفوعة التي تطلبها الولايات والمدن.",
+        "zh-CN": "按美国规则，天数逐月累积，没有上限，也不会失效。在您设定自己的数字之前，应用以每年15天起算。它不计算各州和城市要求的带薪病假。",
+        "zh-TW": "按美國規則，天數逐月累積，沒有上限，也不會失效。在您設定自己的數字之前，應用程式以每年15天起算。它不計算各州和城市要求的帶薪病假。"
+      },
+      "why": {
+        "en-US": "No federal law gives vacation. But in some states, California among them, earned vacation counts as wages: it can't be taken away and is paid out when somebody leaves.",
+        "de-DE": "Kein Bundesgesetz gibt Urlaub. Aber in manchen Staaten, etwa Kalifornien, zählt verdienter Urlaub als Lohn: Er darf nicht gestrichen werden und wird beim Austritt ausgezahlt.",
+        "fr-FR": "Aucune loi fédérale n'accorde de congés. Mais dans certains États, dont la Californie, les congés acquis valent salaire : on ne peut pas les retirer et ils sont payés au départ.",
+        "da-DK": "Ingen føderal lov giver ferie. Men i nogle stater, blandt andre Californien, regnes optjent ferie som løn: den kan ikke tages væk og udbetales, når nogen stopper.",
+        "cs-CZ": "Žádný federální zákon dovolenou nedává. V některých státech, třeba v Kalifornii, se ale získaná dovolená počítá jako mzda: nelze ji vzít a při odchodu se vyplácí.",
+        "ar-EG": "لا يمنح أي قانون اتحادي إجازة. لكن في بعض الولايات، ومنها كاليفورنيا، تُعد الإجازة المكتسبة أجرًا: لا يجوز سحبها وتُدفع عند المغادرة.",
+        "zh-CN": "没有联邦法律规定休假。但在一些州，例如加利福尼亚，已累积的休假视为工资：不得取消，并在离职时支付。",
+        "zh-TW": "沒有聯邦法律規定休假。但在一些州，例如加州，已累積的休假視為工資：不得取消，並在離職時支付。"
+      },
+      "choice": {
+        "en-US": "Letting nothing lapse is the careful way for every state. Look up your state's and city's rules on sick leave, and pay out what the leaver's statement shows where it is asked for.",
+        "de-DE": "Nichts verfallen zu lassen ist in jedem Staat der vorsichtige Weg. Sehen Sie die Regeln Ihres Staates und Ihrer Stadt zu Krankheitstagen nach, und zahlen Sie aus, was die Aufstellung beim Austritt zeigt, wo es verlangt wird.",
+        "fr-FR": "Ne rien laisser se perdre est la voie prudente dans tous les États. Vérifiez les règles de votre État et de votre ville sur les congés maladie, et payez au départ ce que montre le relevé là où c'est exigé.",
+        "da-DK": "At lade intet bortfalde er den forsigtige vej i alle stater. Slå statens og byens regler om sygeorlov op, og udbetal det, opgørelsen viser, hvor det kræves.",
+        "cs-CZ": "Nenechat nic propadnout je opatrná cesta pro každý stát. Zjistěte si pravidla svého státu a města o nemocenském volnu a při odchodu vyplaťte, co ukazuje přehled, kde se to žádá.",
+        "ar-EG": "عدم إسقاط أي يوم هو الطريق الحذر في كل الولايات. راجع قواعد ولايتك ومدينتك بشأن الإجازة المرضية، وادفع ما يظهره بيان المغادرة حيث يُطلب ذلك.",
+        "zh-CN": "不让任何天数失效，对每个州都是稳妥的做法。请查阅您所在州和城市关于病假的规定，并在有要求的地方支付离职说明中列出的天数。",
+        "zh-TW": "不讓任何天數失效，對每個州都是穩妥的做法。請查閱您所在州和城市關於病假的規定，並在有要求的地方支付離職說明中列出的天數。"
+      }
+    },
+    {
+      "key": "confidential-files",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:confidential_documents.kind",
+        "setting:settings.confidential_area_on",
+        "email:hr-records-expiring"
+      ],
+      "title": {
+        "en-US": "Medical letters and work permits",
+        "de-DE": "Ärztliche Schreiben und Arbeitserlaubnisse",
+        "fr-FR": "Courriers médicaux et autorisations de travail",
+        "da-DK": "Lægebreve og arbejdstilladelser",
+        "cs-CZ": "Lékařské zprávy a pracovní povolení",
+        "ar-EG": "الرسائل الطبية وتصاريح العمل",
+        "zh-CN": "医疗信函与工作许可",
+        "zh-TW": "醫療信函與工作許可"
+      },
+      "does": {
+        "en-US": "They go into an area of their own. HR can't open it without a second role, every opening is written down, and reminders name only a count. Whoever runs the server could still get at the files. They go two years after the person left.",
+        "de-DE": "Sie kommen in einen eigenen Bereich. Die Personalabteilung kann ihn ohne eine zweite Rolle nicht öffnen, jedes Öffnen wird festgehalten, und Erinnerungen nennen nur eine Anzahl. Wer den Server betreibt, käme trotzdem an die Dateien. Sie werden zwei Jahre nach dem Austritt gelöscht.",
+        "fr-FR": "Ils vont dans un espace à part. Les RH ne peuvent pas l'ouvrir sans un second rôle, chaque ouverture est consignée, et les rappels ne donnent qu'un nombre. Qui gère le serveur pourrait quand même atteindre les fichiers. Ils disparaissent deux ans après le départ.",
+        "da-DK": "De ligger i et område for sig. HR kan ikke åbne det uden en ekstra rolle, hver åbning noteres, og påmindelser nævner kun et antal. Den, der driver serveren, kunne stadig få fat i filerne. De slettes to år efter, at personen er stoppet.",
+        "cs-CZ": "Mají vlastní oblast. Personální oddělení ji bez druhé role neotevře, každé otevření se zapíše a připomínky uvádějí jen počet. Kdo spravuje server, by se k souborům přesto dostal. Mažou se dva roky po odchodu.",
+        "ar-EG": "توضع في منطقة خاصة بها. لا تستطيع الموارد البشرية فتحها دون دور ثانٍ، ويُسجَّل كل فتح، ولا تذكر التذكيرات سوى عدد. ومع ذلك يستطيع من يدير الخادم الوصول إلى الملفات. وتُحذف بعد سنتين من مغادرة الشخص.",
+        "zh-CN": "它们存放在单独的区域。人事部门没有第二个角色就无法打开，每次打开都会记录，提醒只写数量。但管理服务器的人仍可能接触到文件。员工离职两年后删除。",
+        "zh-TW": "它們存放在單獨的區域。人資部門沒有第二個角色就無法開啟，每次開啟都會記錄，提醒只寫數量。但管理伺服器的人仍可能接觸到檔案。員工離職兩年後刪除。"
+      },
+      "why": {
+        "en-US": "Health papers need special care everywhere. In the United States they belong in a medical file apart from the staff file, and the I-9 form stays three years from hiring or one year after leaving, whichever is later. Great Britain asks to keep proof of the right to work until two years after the end.",
+        "de-DE": "Gesundheitsunterlagen brauchen überall besondere Sorgfalt. In den USA gehören sie in eine eigene medizinische Akte, und das Formular I-9 bleibt drei Jahre ab Einstellung oder ein Jahr nach dem Austritt, je nachdem, was später ist. Großbritannien verlangt den Nachweis der Arbeitserlaubnis bis zwei Jahre nach dem Ende.",
+        "fr-FR": "Les documents de santé demandent partout un soin particulier. Aux États-Unis, ils vont dans un dossier médical à part, et le formulaire I-9 se garde trois ans après l'embauche ou un an après le départ, selon la date la plus tardive. La Grande-Bretagne demande de garder la preuve du droit de travailler jusqu'à deux ans après la fin.",
+        "da-DK": "Helbredspapirer kræver særlig omhu overalt. I USA hører de til i en separat lægelig mappe, og I-9-formularen gemmes i tre år fra ansættelsen eller et år efter fratrædelsen, alt efter hvad der er senest. Storbritannien kræver bevis for retten til at arbejde indtil to år efter ophøret.",
+        "cs-CZ": "Zdravotní doklady vyžadují zvláštní péči všude. V USA patří do samostatné zdravotní složky a formulář I-9 se uchovává tři roky od nástupu, nebo rok po odchodu, podle toho, co nastane později. Velká Británie chce doklad o právu pracovat ještě dva roky po skončení.",
+        "ar-EG": "تحتاج الأوراق الصحية إلى عناية خاصة في كل مكان. في الولايات المتحدة مكانها ملف طبي منفصل، ويُحفظ نموذج I-9 ثلاث سنوات من التعيين أو سنة بعد المغادرة، أيهما أبعد. وتطلب بريطانيا العظمى الاحتفاظ بإثبات حق العمل حتى سنتين بعد الانتهاء.",
+        "zh-CN": "健康文件在各地都需要特别谨慎。在美国，它们应存放在与人事档案分开的医疗档案中，I-9 表格须保存至入职后三年或离职后一年，以较晚者为准。英国要求工作权证明保存至离职后两年。",
+        "zh-TW": "健康文件在各地都需要特別謹慎。在美國，它們應存放在與人事檔案分開的醫療檔案中，I-9 表格須保存至入職後三年或離職後一年，以較晚者為準。英國要求工作權證明保存至離職後兩年。"
+      },
+      "choice": {
+        "en-US": "Ask only for papers you need. If you keep I-9 forms here, somebody who left soon after starting needs a longer period than two years: change it in Adminium.",
+        "de-DE": "Verlangen Sie nur Unterlagen, die Sie brauchen. Wenn Sie I-9-Formulare hier aufheben, braucht jemand, der bald nach dem Start ging, mehr als zwei Jahre: Ändern Sie die Frist in Adminium.",
+        "fr-FR": "Ne demandez que les documents nécessaires. Si vous gardez ici des formulaires I-9, il faut plus de deux ans pour qui est parti peu après son arrivée : changez la durée dans Adminium.",
+        "da-DK": "Bed kun om papirer, I har brug for. Gemmer I I-9-formularer her, kræver en, der stoppede kort efter starten, mere end to år: ændr perioden i Adminium.",
+        "cs-CZ": "Žádejte jen doklady, které potřebujete. Uchováváte-li tu formuláře I-9, u člověka, který odešel brzy po nástupu, je potřeba víc než dva roky: lhůtu změňte v Adminiu.",
+        "ar-EG": "اطلب الأوراق التي تحتاج إليها فقط. وإذا كنت تحفظ نماذج I-9 هنا، فمن غادر بعد بدئه بقليل يحتاج إلى أكثر من سنتين: غيّر المدة في Adminium.",
+        "zh-CN": "只索取您需要的文件。如果您在这里保存 I-9 表格，入职不久就离开的人需要超过两年的期限：请在 Adminium 中修改。",
+        "zh-TW": "只索取您需要的文件。如果您在這裡保存 I-9 表格，入職不久就離開的人需要超過兩年的期限：請在 Adminium 中修改。"
+      }
+    },
+    {
+      "key": "keeping-times",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:employees.left_on"
+      ],
+      "title": {
+        "en-US": "How long things stay after somebody left",
+        "de-DE": "Wie lange Daten nach dem Austritt bleiben",
+        "fr-FR": "Combien de temps les données restent après un départ",
+        "da-DK": "Hvor længe ting bliver, når nogen er stoppet",
+        "cs-CZ": "Jak dlouho údaje zůstávají po odchodu",
+        "ar-EG": "كم تبقى البيانات بعد مغادرة شخص",
+        "zh-CN": "离职后信息保存多久",
+        "zh-TW": "離職後資訊保存多久"
+      },
+      "does": {
+        "en-US": "Terms, private details and documents go six years after somebody left, checklists two years after their date, and notes on requests after twelve months. The person's entry in the list stays, and Adminium empties it when you have them erased.",
+        "de-DE": "Vertragsdaten, private Angaben und Dokumente werden sechs Jahre nach dem Austritt gelöscht, Checklisten zwei Jahre nach ihrem Datum, Notizen zu Anträgen nach zwölf Monaten. Der Eintrag der Person bleibt, und Adminium leert ihn, wenn Sie die Person löschen lassen.",
+        "fr-FR": "Conditions, données privées et documents disparaissent six ans après le départ, les listes de tâches deux ans après leur date, les notes sur les demandes après douze mois. La fiche de la personne reste, et Adminium la vide si vous faites effacer la personne.",
+        "da-DK": "Vilkår, private oplysninger og dokumenter slettes seks år efter, at nogen er stoppet, tjeklister to år efter deres dato og noter til anmodninger efter tolv måneder. Personens post i listen bliver, og Adminium tømmer den, når I lader personen slette.",
+        "cs-CZ": "Podmínky, soukromé údaje a dokumenty se mažou šest let po odchodu, seznamy úkolů dva roky po svém datu a poznámky k žádostem po dvanácti měsících. Záznam osoby v seznamu zůstává a Adminium ho vyprázdní, když necháte osobu vymazat.",
+        "ar-EG": "تُحذف الشروط والبيانات الخاصة والمستندات بعد ست سنوات من المغادرة، وقوائم المهام بعد سنتين من تاريخها، والملاحظات على الطلبات بعد اثني عشر شهرًا. ويبقى قيد الشخص في القائمة، ويفرغه Adminium حين تطلب محوه.",
+        "zh-CN": "合同条件、私人信息和文件在离职六年后删除，任务清单在其日期两年后删除，申请备注在十二个月后清空。此人在名单中的条目会保留，当您要求删除此人时由 Adminium 清空。",
+        "zh-TW": "合約條件、私人資訊和文件在離職六年後刪除，任務清單在其日期兩年後刪除，申請備註在十二個月後清空。此人在名單中的項目會保留，當您要求刪除此人時由 Adminium 清空。"
+      },
+      "why": {
+        "en-US": "Six years fit claims in England and Wales. Elsewhere other times hold: in Germany most claims from work end after three years, and the French data authority has published a list for staff records.",
+        "de-DE": "Sechs Jahre passen zu Ansprüchen in England und Wales. Anderswo gelten andere Zeiten: In Deutschland enden die meisten Ansprüche aus der Arbeit nach drei Jahren, und die französische Datenschutzbehörde hat eine Liste für Personaldaten veröffentlicht.",
+        "fr-FR": "Six ans conviennent aux réclamations en Angleterre et au pays de Galles. Ailleurs, d'autres durées valent : en Allemagne, la plupart des créances liées au travail s'éteignent après trois ans, et la CNIL a publié un référentiel pour les données du personnel.",
+        "da-DK": "Seks år passer til krav i England og Wales. Andre steder gælder andre tider: i Tyskland ophører de fleste krav fra arbejdet efter tre år, og den franske datamyndighed har offentliggjort en liste for personaleoplysninger.",
+        "cs-CZ": "Šest let odpovídá nárokům v Anglii a Walesu. Jinde platí jiné doby: v Německu většina nároků z práce zaniká po třech letech a francouzský úřad pro ochranu údajů vydal seznam pro personální záznamy.",
+        "ar-EG": "تناسب ست سنوات المطالبات في إنجلترا وويلز. وفي أماكن أخرى مدد أخرى: في ألمانيا تنتهي معظم مطالبات العمل بعد ثلاث سنوات، ونشرت هيئة حماية البيانات الفرنسية قائمة لسجلات الموظفين.",
+        "zh-CN": "六年适合英格兰和威尔士的索赔期限。其他地方期限不同：在德国，大多数劳动相关请求权在三年后消灭；法国数据保护机构发布了人事记录的期限清单。",
+        "zh-TW": "六年適合英格蘭和威爾斯的求償期限。其他地方期限不同：在德國，大多數勞動相關請求權在三年後消滅；法國資料保護機構發布了人事紀錄的期限清單。"
+      },
+      "choice": {
+        "en-US": "We took one set of times for every country, and they are long. Look at them under Record keeping in Adminium, and make them shorter where your country allows only less.",
+        "de-DE": "Wir haben einen Satz Fristen für alle Länder genommen, und sie sind lang. Sehen Sie sie in Adminium unter Aufbewahrung an, und kürzen Sie sie, wo Ihr Land weniger erlaubt.",
+        "fr-FR": "Nous avons pris les mêmes durées pour tous les pays, et elles sont longues. Regardez-les dans Adminium, sous la conservation des données, et raccourcissez-les si votre pays permet moins.",
+        "da-DK": "Vi har taget ét sæt tider for alle lande, og de er lange. Se på dem i Adminium under opbevaring, og gør dem kortere, hvor jeres land kun tillader mindre.",
+        "cs-CZ": "Pro všechny země jsme vzali jednu sadu lhůt a ta je dlouhá. Podívejte se na ně v Adminiu u uchovávání záznamů a zkraťte je, kde vaše země dovoluje méně.",
+        "ar-EG": "اخترنا مجموعة مدد واحدة لكل البلدان، وهي طويلة. راجعها في Adminium ضمن حفظ السجلات، وقصّرها حيث لا يسمح بلدك إلا بأقل.",
+        "zh-CN": "我们对所有国家采用同一套期限，而且较长。请在 Adminium 的记录保存中查看，并在贵国只允许更短期限时缩短。",
+        "zh-TW": "我們對所有國家採用同一套期限，而且較長。請在 Adminium 的記錄保存中查看，並在貴國只允許更短期限時縮短。"
+      }
+    },
+    {
+      "key": "private-details",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:employee_private.birth_date",
+        "setting:employee_private.emergency_phone",
+        "setting:employment.pronouns"
+      ],
+      "title": {
+        "en-US": "Birthdays, pronouns and who to call",
+        "de-DE": "Geburtstag, Pronomen und Notfallkontakt",
+        "fr-FR": "Date de naissance, pronoms et personne à prévenir",
+        "da-DK": "Fødselsdag, pronominer og nødkontakt",
+        "cs-CZ": "Datum narození, zájmena a koho zavolat",
+        "ar-EG": "تاريخ الميلاد والضمائر وجهة الاتصال عند الطوارئ",
+        "zh-CN": "生日、代词与紧急联系人",
+        "zh-TW": "生日、代名詞與緊急聯絡人"
+      },
+      "does": {
+        "en-US": "The app has fields for a birth date, a home address, a private phone and e-mail, pronouns and somebody to call in an emergency. All may stay empty. Only the person and HR see the address, the phone and the emergency contact.",
+        "de-DE": "Die App hat Felder für Geburtsdatum, Privatanschrift, private Telefonnummer und E-Mail, Pronomen und einen Notfallkontakt. Alle dürfen leer bleiben. Anschrift, Telefon und Notfallkontakt sehen nur die Person selbst und die Personalabteilung.",
+        "fr-FR": "L'application a des champs pour la date de naissance, l'adresse, un téléphone et un e-mail privés, les pronoms et une personne à prévenir. Tous peuvent rester vides. Seuls la personne et les RH voient l'adresse, le téléphone et le contact d'urgence.",
+        "da-DK": "Appen har felter til fødselsdato, privatadresse, privat telefon og e-mail, pronominer og en nødkontakt. Alle må stå tomme. Kun personen selv og HR ser adressen, telefonen og nødkontakten.",
+        "cs-CZ": "Aplikace má pole pro datum narození, adresu bydliště, soukromý telefon a e-mail, zájmena a nouzový kontakt. Všechna mohou zůstat prázdná. Adresu, telefon a nouzový kontakt vidí jen dotyčný a personální oddělení.",
+        "ar-EG": "في التطبيق خانات لتاريخ الميلاد وعنوان السكن وهاتف وبريد خاصين والضمائر وشخص للاتصال عند الطوارئ. ويجوز ترك كل منها فارغًا. ولا يرى العنوان والهاتف وجهة الطوارئ إلا الشخص نفسه والموارد البشرية.",
+        "zh-CN": "应用有出生日期、家庭地址、私人电话和邮箱、代词以及紧急联系人的字段，均可留空。只有本人和人事部门能看到地址、电话和紧急联系人。",
+        "zh-TW": "應用程式有出生日期、住家地址、私人電話和電子郵件、代名詞以及緊急聯絡人的欄位，均可留空。只有本人和人資部門能看到地址、電話和緊急聯絡人。"
+      },
+      "why": {
+        "en-US": "You may keep only what the work needs, and pronouns can tell something very personal. The person to call is somebody else, who never gave you their number.",
+        "de-DE": "Sie dürfen nur speichern, was die Arbeit braucht, und Pronomen können etwas sehr Persönliches verraten. Der Notfallkontakt ist jemand anderes, der Ihnen die Nummer nie gegeben hat.",
+        "fr-FR": "Vous ne pouvez garder que ce qu'exige le travail, et les pronoms peuvent révéler quelque chose de très personnel. La personne à prévenir est un tiers, qui ne vous a jamais donné son numéro.",
+        "da-DK": "I må kun gemme det, arbejdet kræver, og pronominer kan fortælle noget meget personligt. Nødkontakten er en anden person, som aldrig har givet jer sit nummer.",
+        "cs-CZ": "Smíte uchovávat jen to, co práce vyžaduje, a zájmena mohou prozradit něco velmi osobního. Nouzový kontakt je někdo jiný, kdo vám své číslo nikdy nedal.",
+        "ar-EG": "لا يجوز لك الاحتفاظ إلا بما يحتاجه العمل، وقد تكشف الضمائر أمرًا شخصيًا جدًا. وجهة الاتصال عند الطوارئ شخص آخر لم يعطك رقمه قط.",
+        "zh-CN": "您只能保存工作所需的信息，而代词可能透露非常私人的内容。紧急联系人是另一个人，从未把号码交给您。",
+        "zh-TW": "您只能保存工作所需的資訊，而代名詞可能透露非常私人的內容。緊急聯絡人是另一個人，從未把號碼交給您。"
+      },
+      "choice": {
+        "en-US": "Leave it to each person to fill these in. Ask for a birth date only if your payroll or a law needs it, and ask people to tell their emergency contact.",
+        "de-DE": "Überlassen Sie es jeder Person, das auszufüllen. Fragen Sie nach dem Geburtsdatum nur, wenn Lohnabrechnung oder Gesetz es brauchen, und bitten Sie die Leute, ihrem Notfallkontakt Bescheid zu geben.",
+        "fr-FR": "Laissez chacun remplir ces champs. Ne demandez la date de naissance que si la paie ou une loi l'exige, et priez les gens de prévenir leur contact d'urgence.",
+        "da-DK": "Lad hver person udfylde det selv. Bed kun om fødselsdatoen, hvis lønkontoret eller en lov kræver den, og bed folk sige det til deres nødkontakt.",
+        "cs-CZ": "Nechte vyplnění na každém. Na datum narození se ptejte, jen když ho potřebuje mzdová účtárna nebo zákon, a poproste lidi, ať o tom svému kontaktu řeknou.",
+        "ar-EG": "اترك لكل شخص أن يملأها. ولا تطلب تاريخ الميلاد إلا إذا احتاج إليه قسم الرواتب أو القانون، واطلب من الناس إخبار جهة الاتصال.",
+        "zh-CN": "请由每个人自行填写。只有在工资部门或法律需要时才询问出生日期，并请员工告知其紧急联系人。",
+        "zh-TW": "請由每個人自行填寫。只有在薪資部門或法律需要時才詢問出生日期，並請員工告知其緊急聯絡人。"
+      }
+    },
+    {
+      "key": "read-policies",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:read_receipts.state",
+        "email:hr-policy-to-read"
+      ],
+      "title": {
+        "en-US": "\"I've read this\" is not a signature",
+        "de-DE": "„Ich habe das gelesen“ ist keine Unterschrift",
+        "fr-FR": "« Je l'ai lu » n'est pas une signature",
+        "da-DK": "”Jeg har læst den” er ikke en underskrift",
+        "cs-CZ": "„Přečteno“ není podpis",
+        "ar-EG": "«قرأته» ليست توقيعًا",
+        "zh-CN": "“我已阅读”不是签名",
+        "zh-TW": "「我已閱讀」不是簽名"
+      },
+      "does": {
+        "en-US": "The app asks everybody at work to read a new document and keeps who tapped \"I've read this\", and when, for six years. It collects no signature, and doesn't check whether the file was opened.",
+        "de-DE": "Die App bittet alle Beschäftigten, ein neues Dokument zu lesen, und speichert sechs Jahre, wer wann „Ich habe das gelesen“ angetippt hat. Sie holt keine Unterschrift ein und prüft nicht, ob die Datei geöffnet wurde.",
+        "fr-FR": "L'application invite toutes les personnes en poste à lire un nouveau document et garde six ans qui a touché « Je l'ai lu », et quand. Elle ne recueille pas de signature et ne vérifie pas si le fichier a été ouvert.",
+        "da-DK": "Appen beder alle på arbejdet om at læse et nyt dokument og gemmer i seks år, hvem der trykkede ”Jeg har læst den”, og hvornår. Den indhenter ingen underskrift og kontrollerer ikke, om filen blev åbnet.",
+        "cs-CZ": "Aplikace požádá všechny pracující, aby si přečetli nový dokument, a šest let uchovává, kdo a kdy klepl na „Přečteno“. Podpis nesbírá a nekontroluje, zda byl soubor otevřen.",
+        "ar-EG": "يطلب التطبيق من كل العاملين قراءة المستند الجديد، ويحفظ ست سنوات من ضغط «قرأته» ومتى. ولا يجمع توقيعًا ولا يتحقق من فتح الملف.",
+        "zh-CN": "应用会请所有在职人员阅读新文件，并将谁在何时点了“我已阅读”保存六年。它不收集签名，也不检查文件是否被打开过。",
+        "zh-TW": "應用程式會請所有在職人員閱讀新文件，並將誰在何時點了「我已閱讀」保存六年。它不收集簽名，也不檢查檔案是否被開啟過。"
+      },
+      "why": {
+        "en-US": "Reading a rule isn't agreeing to it. A contract, a change of pay or hours, and some notices need the other side's yes or a certain form, and a notice to end a job in Germany needs ink on paper.",
+        "de-DE": "Eine Regel zu lesen heißt nicht, ihr zuzustimmen. Ein Vertrag, eine Änderung von Lohn oder Stunden und manche Erklärungen brauchen ein Ja der anderen Seite oder eine bestimmte Form. Eine Kündigung braucht in Deutschland eine Unterschrift auf Papier.",
+        "fr-FR": "Lire une règle n'est pas l'accepter. Un contrat, un changement de salaire ou d'horaires et certains avis demandent le oui de l'autre partie ou une forme précise ; en Allemagne, un licenciement exige une signature sur papier.",
+        "da-DK": "At læse en regel er ikke at sige ja til den. En kontrakt, en ændring af løn eller timer og nogle meddelelser kræver et ja fra den anden side eller en bestemt form, og en opsigelse i Tyskland kræver underskrift på papir.",
+        "cs-CZ": "Přečíst pravidlo neznamená souhlasit s ním. Smlouva, změna mzdy či hodin a některá oznámení potřebují souhlas druhé strany nebo určitou formu a výpověď v Německu podpis na papíře.",
+        "ar-EG": "قراءة القاعدة ليست موافقة عليها. فالعقد وتغيير الأجر أو الساعات وبعض الإشعارات تحتاج إلى موافقة الطرف الآخر أو شكل معين، وإنهاء العمل في ألمانيا يحتاج إلى توقيع على ورق.",
+        "zh-CN": "阅读规定并不等于同意。合同、薪酬或工时变更以及某些通知，需要对方同意或特定形式；在德国，解雇通知需要纸质亲笔签名。",
+        "zh-TW": "閱讀規定並不等於同意。合約、薪酬或工時變更以及某些通知，需要對方同意或特定形式；在德國，解僱通知需要紙本親筆簽名。"
+      },
+      "choice": {
+        "en-US": "Use it for house rules and safety notes. Sign contracts outside the app and keep the signed copy among the person's documents.",
+        "de-DE": "Nutzen Sie es für Hausregeln und Sicherheitshinweise. Unterschreiben Sie Verträge außerhalb der App, und legen Sie die unterschriebene Fassung zu den Dokumenten der Person.",
+        "fr-FR": "Servez-vous-en pour le règlement et les consignes de sécurité. Signez les contrats hors de l'application et rangez l'exemplaire signé parmi les documents de la personne.",
+        "da-DK": "Brug det til husregler og sikkerhedsinfo. Underskriv kontrakter uden for appen, og læg den underskrevne kopi blandt personens dokumenter.",
+        "cs-CZ": "Používejte to pro vnitřní pravidla a bezpečnostní pokyny. Smlouvy podepisujte mimo aplikaci a podepsanou kopii uložte mezi dokumenty dané osoby.",
+        "ar-EG": "استخدمه لقواعد العمل وتعليمات السلامة. وقّع العقود خارج التطبيق واحفظ النسخة الموقعة ضمن مستندات الشخص.",
+        "zh-CN": "请用于内部规定和安全说明。合同请在应用之外签署，并将签署后的副本存入该员工的文件中。",
+        "zh-TW": "請用於內部規定和安全說明。合約請在應用程式之外簽署，並將簽署後的副本存入該員工的文件中。"
+      }
+    },
+    {
+      "key": "working-hours",
+      "rev": 1,
+      "ask": "lawyer",
+      "countries": [
+        "EU"
+      ],
+      "where": [
+        "setting:pattern_days.hours"
+      ],
+      "title": {
+        "en-US": "Nobody's hours are recorded here",
+        "de-DE": "Hier werden keine Stunden erfasst",
+        "fr-FR": "Aucune heure n'est enregistrée ici",
+        "da-DK": "Ingens timer registreres her",
+        "cs-CZ": "Odpracované hodiny se tu nezaznamenávají",
+        "ar-EG": "لا تُسجَّل ساعات أحد هنا",
+        "zh-CN": "这里不记录任何人的工时",
+        "zh-TW": "這裡不記錄任何人的工時"
+      },
+      "does": {
+        "en-US": "The app knows the hours somebody should work on each weekday, to count leave. It doesn't record when they really worked, nor breaks or overtime.",
+        "de-DE": "Die App kennt die Stunden, die jemand an jedem Wochentag arbeiten soll, um Urlaub zu zählen. Wann wirklich gearbeitet wurde, hält sie nicht fest, auch keine Pausen oder Überstunden.",
+        "fr-FR": "L'application connaît les heures prévues chaque jour de la semaine, pour compter les congés. Elle n'enregistre pas les heures réellement faites, ni les pauses, ni les heures supplémentaires.",
+        "da-DK": "Appen kender de timer, nogen skal arbejde hver ugedag, for at kunne tælle ferie. Den registrerer ikke, hvornår der faktisk blev arbejdet, og heller ikke pauser eller overtid.",
+        "cs-CZ": "Aplikace zná hodiny, které má kdo v který den odpracovat, aby uměla počítat dovolenou. Skutečně odpracovanou dobu, přestávky ani přesčasy nezaznamenává.",
+        "ar-EG": "يعرف التطبيق الساعات المفترض أن يعملها الشخص كل يوم ليحسب الإجازة. ولا يسجل متى عمل فعلًا ولا الاستراحات ولا العمل الإضافي.",
+        "zh-CN": "应用知道每个人每个工作日应工作的小时数，以便计算休假。它不记录实际工作时间、休息或加班。",
+        "zh-TW": "應用程式知道每個人每個工作日應工作的小時數，以便計算休假。它不記錄實際工作時間、休息或加班。"
+      },
+      "why": {
+        "en-US": "The EU's court asks every employer for a reliable way to measure daily working time (C-55/18). In Germany the highest labour court says the duty holds already, and a new law about the form is planned.",
+        "de-DE": "Der EuGH verlangt von jedem Arbeitgeber einen verlässlichen Weg, die tägliche Arbeitszeit zu messen (C-55/18). In Deutschland gilt die Pflicht laut Bundesarbeitsgericht schon, und ein neues Gesetz zur Form ist geplant.",
+        "fr-FR": "La Cour de l'UE demande à chaque employeur un moyen fiable de mesurer le temps de travail quotidien (C-55/18). En Allemagne, la plus haute juridiction du travail dit que l'obligation vaut déjà, et une loi sur la forme est prévue.",
+        "da-DK": "EU-Domstolen kræver, at hver arbejdsgiver har en pålidelig måde at måle den daglige arbejdstid på (C-55/18). I Tyskland gælder pligten allerede ifølge den øverste arbejdsret, og en ny lov om formen er planlagt.",
+        "cs-CZ": "Soud EU chce od každého zaměstnavatele spolehlivý způsob měření denní pracovní doby (C-55/18). V Německu podle nejvyššího pracovního soudu tato povinnost už platí a chystá se zákon o její formě.",
+        "ar-EG": "تطلب محكمة الاتحاد الأوروبي من كل صاحب عمل طريقة موثوقة لقياس وقت العمل اليومي (C-55/18). وفي ألمانيا تقول أعلى محكمة عمل إن الواجب سارٍ بالفعل، ويُخطَّط لقانون جديد بشأن شكله.",
+        "zh-CN": "欧盟法院要求每位雇主都有可靠的方法来计量每日工时（C-55/18）。在德国，最高劳动法院认为该义务已经生效，关于形式的新法律正在筹划中。",
+        "zh-TW": "歐盟法院要求每位僱主都有可靠的方法來計量每日工時（C-55/18）。在德國，最高勞動法院認為該義務已經生效，關於形式的新法律正在籌劃中。"
+      },
+      "choice": {
+        "en-US": "We leave it out, so that this app watches nobody's day. Record hours in another way; the add-on Staff rota and time clock can do it.",
+        "de-DE": "Wir lassen es weg, damit diese App niemandes Tag überwacht. Erfassen Sie die Stunden auf anderem Weg; die Erweiterung für Dienstplan und Zeiterfassung kann es.",
+        "fr-FR": "Nous l'avons laissé de côté, pour que cette application ne surveille la journée de personne. Enregistrez les heures autrement ; le module de planning et de pointage peut le faire.",
+        "da-DK": "Vi har udeladt det, så appen ikke overvåger nogens dag. Registrér timer på anden vis; tilføjelsen til vagtplan og stempelur kan gøre det.",
+        "cs-CZ": "Vynechali jsme to, aby tato aplikace nikomu nehlídala den. Hodiny zaznamenávejte jinak; umí to doplněk pro rozpis směn a docházku.",
+        "ar-EG": "تركناه كي لا يراقب هذا التطبيق يوم أحد. سجّل الساعات بطريقة أخرى؛ وتستطيع ذلك إضافة جدول المناوبات وساعة الدوام.",
+        "zh-CN": "我们没有加入这一功能，以免应用监视任何人的一天。请用其他方式记录工时；排班与打卡插件可以做到。",
+        "zh-TW": "我們沒有加入這一功能，以免應用程式監視任何人的一天。請用其他方式記錄工時；排班與打卡外掛可以做到。"
+      }
+    },
+    {
+      "key": "leave-report",
+      "rev": 1,
+      "ask": "tax",
+      "where": [
+        "setting:leave_types.name"
+      ],
+      "title": {
+        "en-US": "The report for whoever runs the wages",
+        "de-DE": "Der Bericht für die Lohnabrechnung",
+        "fr-FR": "Le rapport pour la personne qui fait la paie",
+        "da-DK": "Rapporten til den, der laver løn",
+        "cs-CZ": "Přehled pro toho, kdo počítá mzdy",
+        "ar-EG": "التقرير لمن يتولى الرواتب",
+        "zh-CN": "给工资经办人的报告",
+        "zh-TW": "給薪資經辦人的報告"
+      },
+      "does": {
+        "en-US": "The file has a line for each person and day away, with the type of leave, so sickness stands in it with the name. Only HR can make it, only whoever made it can download it, for 24 hours, and each download is logged.",
+        "de-DE": "Die Datei hat eine Zeile je Person und Abwesenheitstag, mit der Art, also steht auch Krankheit mit Namen darin. Nur die Personalabteilung kann sie erstellen, nur wer sie erstellt hat, kann sie 24 Stunden lang laden, und jeder Download wird festgehalten.",
+        "fr-FR": "Le fichier a une ligne par personne et jour d'absence, avec le type : la maladie y figure donc avec le nom. Seuls les RH peuvent le créer, seule la personne qui l'a créé peut le télécharger pendant 24 heures, et chaque téléchargement est consigné.",
+        "da-DK": "Filen har en linje pr. person og fraværsdag med typen, så sygdom står der med navn. Kun HR kan lave den, kun den, der lavede den, kan hente den i 24 timer, og hver hentning noteres.",
+        "cs-CZ": "Soubor má řádek na každou osobu a den nepřítomnosti i s druhem, takže je v něm i nemoc se jménem. Vytvořit ho může jen personální oddělení, stáhnout 24 hodin jen ten, kdo ho vytvořil, a každé stažení se zapíše.",
+        "ar-EG": "في الملف سطر لكل شخص ويوم غياب مع نوعه، فيظهر المرض فيه مع الاسم. ولا تنشئه إلا الموارد البشرية، ولا ينزّله إلا من أنشأه خلال 24 ساعة، ويُسجَّل كل تنزيل.",
+        "zh-CN": "文件中每人每个缺勤日一行，并注明类型，因此病假会与姓名一起出现。只有人事部门能生成，只有生成者能在24小时内下载，每次下载都有记录。",
+        "zh-TW": "檔案中每人每個缺勤日一行，並註明類型，因此病假會與姓名一起出現。只有人資部門能產生，只有產生者能在24小時內下載，每次下載都有紀錄。"
+      },
+      "why": {
+        "en-US": "Wages need the type, because pay differs. But the file holds health data, and whoever gets it outside your company needs an agreement with you about it.",
+        "de-DE": "Die Lohnabrechnung braucht die Art, weil sich der Lohn unterscheidet. Aber die Datei enthält Gesundheitsdaten, und wer sie außerhalb Ihres Unternehmens bekommt, braucht dafür meist eine Vereinbarung mit Ihnen.",
+        "fr-FR": "La paie a besoin du type, car le salaire en dépend. Mais le fichier contient des données de santé, et qui le reçoit hors de votre entreprise a en général besoin d'un accord avec vous.",
+        "da-DK": "Lønnen kræver typen, fordi betalingen er forskellig. Men filen indeholder helbredsoplysninger, og den, der får den uden for virksomheden, har som regel brug for en aftale med jer.",
+        "cs-CZ": "Mzdy druh potřebují, protože se liší náhrada. Soubor ale obsahuje údaje o zdraví a kdo ho dostane mimo firmu, obvykle s vámi potřebuje dohodu.",
+        "ar-EG": "تحتاج الرواتب إلى النوع لأن الأجر يختلف. لكن الملف يحتوي على بيانات صحية، ومن يتلقاه خارج شركتك يحتاج عادةً إلى اتفاق معك بشأنه.",
+        "zh-CN": "计算工资需要类型，因为报酬不同。但文件包含健康数据，公司以外的接收者通常需要就此与您签订协议。",
+        "zh-TW": "計算薪資需要類型，因為報酬不同。但檔案包含健康資料，公司以外的接收者通常需要就此與您簽訂協議。"
+      },
+      "choice": {
+        "en-US": "Ask your payroll or tax adviser which months and types they need, send it in a safe way rather than by plain e-mail, and delete your own copy.",
+        "de-DE": "Fragen Sie Ihre Lohnabrechnung oder Steuerberatung, welche Monate und Arten sie braucht, schicken Sie die Datei auf einem sicheren Weg statt in einer einfachen E-Mail, und löschen Sie Ihre Kopie.",
+        "fr-FR": "Demandez à votre paie ou à votre conseiller fiscal quels mois et quels types il lui faut, envoyez le fichier par une voie sûre plutôt que par simple e-mail, et supprimez votre copie.",
+        "da-DK": "Spørg lønkontoret eller skatterådgiveren, hvilke måneder og typer de har brug for, send filen på en sikker måde i stedet for i en almindelig e-mail, og slet din egen kopi.",
+        "cs-CZ": "Zeptejte se mzdové účtárny nebo daňového poradce, které měsíce a druhy potřebuje, soubor pošlete bezpečnou cestou, ne běžným e-mailem, a svou kopii smažte.",
+        "ar-EG": "اسأل قسم الرواتب أو مستشارك الضريبي عن الأشهر والأنواع المطلوبة، وأرسل الملف بطريقة آمنة لا ببريد عادي، واحذف نسختك.",
+        "zh-CN": "请询问工资部门或税务顾问需要哪些月份和类型，用安全方式而非普通邮件发送，并删除您自己的副本。",
+        "zh-TW": "請詢問薪資部門或稅務顧問需要哪些月份和類型，用安全方式而非普通郵件傳送，並刪除您自己的副本。"
+      }
+    },
+    {
+      "key": "what-mails-say",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "email:hr-leave-sick-reported",
+        "email:hr-leave-decided",
+        "setting:settings.away_scope"
+      ],
+      "title": {
+        "en-US": "What e-mails and calendars give away",
+        "de-DE": "Was E-Mails und Kalender verraten",
+        "fr-FR": "Ce que révèlent les e-mails et calendriers",
+        "da-DK": "Hvad e-mails og kalendere afslører",
+        "cs-CZ": "Co prozradí e-maily a kalendáře",
+        "ar-EG": "ما تكشفه الرسائل والتقويمات",
+        "zh-CN": "邮件和日历会透露什么",
+        "zh-TW": "郵件和行事曆會透露什麼"
+      },
+      "does": {
+        "en-US": "No e-mail names the type of leave or says \"sick\": it says that somebody won't be in, and the days. The calendar link of each person shows only \"Away\". Anybody who has the link can read it.",
+        "de-DE": "Keine E-Mail nennt die Art der Abwesenheit oder sagt „krank“: Sie sagt, dass jemand nicht kommt, und die Tage. Der Kalenderlink jeder Person zeigt nur „Abwesend“. Wer den Link hat, kann ihn lesen.",
+        "fr-FR": "Aucun e-mail ne nomme le type d'absence ni ne dit « malade » : il dit que quelqu'un ne viendra pas, et les jours. Le lien de calendrier de chacun montre seulement l'absence. Quiconque a le lien peut le lire.",
+        "da-DK": "Ingen e-mail nævner fraværstypen eller siger ”syg”: den siger, at nogen ikke kommer, og hvilke dage. Hver persons kalenderlink viser kun, at man er væk. Alle, der har linket, kan læse det.",
+        "cs-CZ": "Žádný e-mail neuvádí druh volna ani neříká „nemoc“: říká, že někdo nepřijde, a dny. Odkaz na kalendář každého ukazuje jen nepřítomnost. Přečte si ho každý, kdo odkaz má.",
+        "ar-EG": "لا تذكر أي رسالة نوع الإجازة ولا تقول «مريض»: تقول إن شخصًا لن يحضر وتذكر الأيام. ولا يُظهر رابط تقويم كل شخص سوى الغياب. ويستطيع قراءته كل من لديه الرابط.",
+        "zh-CN": "任何邮件都不会写明休假类型，也不会说“生病”：只说某人不来以及日期。每个人的日历链接只显示“不在”。拥有链接的人都能查看。",
+        "zh-TW": "任何郵件都不會寫明休假類型，也不會說「生病」：只說某人不來以及日期。每個人的行事曆連結只顯示「不在」。擁有連結的人都能查看。"
+      },
+      "why": {
+        "en-US": "A mail shows on locked phones and in shared mailboxes. And whoever gets a mail on a day off may feel they have to answer: in France companies have rules on the right to switch off.",
+        "de-DE": "Eine E-Mail erscheint auf gesperrten Handys und in gemeinsamen Postfächern. Und wer an einem freien Tag eine bekommt, fühlt sich vielleicht verpflichtet zu antworten: In Frankreich gibt es dafür ein Recht auf Nichterreichbarkeit.",
+        "fr-FR": "Un e-mail s'affiche sur un téléphone verrouillé et dans une boîte partagée. Et qui en reçoit un pendant un jour de repos peut se croire obligé de répondre : en France, il existe un droit à la déconnexion.",
+        "da-DK": "En mail vises på låste telefoner og i delte postkasser. Og den, der får en mail på en fridag, kan føle sig tvunget til at svare: i Frankrig er der en ret til at koble fra.",
+        "cs-CZ": "E-mail se ukáže na zamčeném telefonu i ve sdílené schránce. A kdo ho dostane ve volném dni, může mít pocit, že musí odpovědět: ve Francii existuje právo se odpojit.",
+        "ar-EG": "تظهر الرسالة على الهواتف المقفلة وفي الصناديق المشتركة. ومن تصله رسالة في يوم راحته قد يشعر بأن عليه الرد: في فرنسا يوجد حق في قطع الاتصال.",
+        "zh-CN": "邮件会显示在锁屏手机和共享邮箱中。在休息日收到邮件的人可能觉得必须回复：法国有离线权的规定。",
+        "zh-TW": "郵件會顯示在鎖定的手機和共用信箱中。在休息日收到郵件的人可能覺得必須回覆：法國有離線權的規定。"
+      },
+      "choice": {
+        "en-US": "We keep the words bare on purpose. If you change an e-mail in Adminium, leave the type out.",
+        "de-DE": "Wir halten die Worte mit Absicht knapp. Wenn Sie eine E-Mail in Adminium ändern, lassen Sie die Art weg.",
+        "fr-FR": "Nous gardons volontairement des mots neutres. Si vous modifiez un e-mail dans Adminium, n'y mettez pas le type.",
+        "da-DK": "Vi holder med vilje ordene korte. Ændrer I en e-mail i Adminium, så lad typen være ude.",
+        "cs-CZ": "Slova držíme záměrně strohá. Pokud e-mail v Adminiu měníte, druh do něj nepište.",
+        "ar-EG": "نُبقي الكلمات مقتضبة عن قصد. وإذا غيّرت رسالة في Adminium فلا تذكر النوع.",
+        "zh-CN": "我们有意让文字保持简短。如果您在 Adminium 中修改邮件，请不要写上类型。",
+        "zh-TW": "我們有意讓文字保持簡短。如果您在 Adminium 中修改郵件，請不要寫上類型。"
+      }
+    },
+    {
+      "key": "where-kept",
+      "rev": 1,
+      "ask": "lawyer",
+      "title": {
+        "en-US": "Where your team's data is stored",
+        "de-DE": "Wo die Daten Ihres Teams liegen",
+        "fr-FR": "Où sont stockées les données de votre équipe",
+        "da-DK": "Hvor jeres teams data ligger",
+        "cs-CZ": "Kde jsou uložené údaje vašeho týmu",
+        "ar-EG": "أين تُحفظ بيانات فريقك",
+        "zh-CN": "团队数据存放在哪里",
+        "zh-TW": "團隊資料存放在哪裡"
+      },
+      "does": {
+        "en-US": "The app stores everything in the database your Adminium is connected to, and e-mails go through the mail service you chose. Backups are yours to make. Whoever runs the server can technically open everything, and the app tells your team so.",
+        "de-DE": "Die App speichert alles in der Datenbank, mit der Ihr Adminium verbunden ist, und E-Mails gehen über den Maildienst, den Sie gewählt haben. Sicherungen machen Sie selbst. Wer den Server betreibt, kann technisch alles öffnen, und das sagt die App Ihrem Team auch.",
+        "fr-FR": "L'application stocke tout dans la base à laquelle votre Adminium est relié, et les e-mails passent par le service que vous avez choisi. Les sauvegardes vous reviennent. Qui gère le serveur peut techniquement tout ouvrir, et l'application le dit à votre équipe.",
+        "da-DK": "Appen gemmer alt i den database, jeres Adminium er forbundet med, og e-mails går gennem den mailtjeneste, I har valgt. Sikkerhedskopier står I selv for. Den, der driver serveren, kan teknisk åbne alt, og det siger appen til teamet.",
+        "cs-CZ": "Aplikace ukládá vše do databáze, ke které je vaše Adminium připojené, a e-maily jdou přes poštovní službu, kterou jste si vybrali. Zálohy děláte sami. Kdo spravuje server, může technicky otevřít vše, a aplikace to vašemu týmu říká.",
+        "ar-EG": "يحفظ التطبيق كل شيء في قاعدة البيانات المتصل بها Adminium لديك، وتمر الرسائل عبر خدمة البريد التي اخترتها. والنسخ الاحتياطي عليك. ومن يدير الخادم يستطيع تقنيًا فتح كل شيء، والتطبيق يقول ذلك لفريقك.",
+        "zh-CN": "应用把所有内容存入您的 Adminium 所连接的数据库，邮件通过您选择的邮件服务发送。备份由您自行完成。管理服务器的人在技术上可以打开一切，应用也会如实告诉您的团队。",
+        "zh-TW": "應用程式把所有內容存入您的 Adminium 所連接的資料庫，郵件透過您選擇的郵件服務寄送。備份由您自行完成。管理伺服器的人在技術上可以開啟一切，應用程式也會如實告訴您的團隊。"
+      },
+      "why": {
+        "en-US": "Whoever hosts staff data for you needs a contract with you about it in the EU and the United Kingdom. A server in another part of the world needs further steps.",
+        "de-DE": "Wer Personaldaten für Sie speichert, braucht in der EU und im Vereinigten Königreich einen Vertrag mit Ihnen darüber. Ein Server in einem anderen Teil der Welt verlangt weitere Schritte.",
+        "fr-FR": "Qui héberge pour vous des données du personnel doit, dans l'UE et au Royaume-Uni, avoir un contrat avec vous à ce sujet. Un serveur dans une autre partie du monde demande d'autres démarches.",
+        "da-DK": "Den, der opbevarer personaleoplysninger for jer, skal i EU og Storbritannien have en kontrakt med jer om det. En server i en anden del af verden kræver flere skridt.",
+        "cs-CZ": "Kdo pro vás uchovává údaje zaměstnanců, musí s vámi mít v EU a ve Spojeném království smlouvu. Server v jiné části světa vyžaduje další kroky.",
+        "ar-EG": "من يستضيف بيانات الموظفين لك يحتاج إلى عقد معك بشأنها في الاتحاد الأوروبي والمملكة المتحدة. والخادم في جزء آخر من العالم يحتاج إلى خطوات إضافية.",
+        "zh-CN": "在欧盟和英国，替您托管员工数据的一方需要就此与您签订合同。服务器位于世界其他地区时，还需要更多步骤。",
+        "zh-TW": "在歐盟和英國，替您託管員工資料的一方需要就此與您簽訂合約。伺服器位於世界其他地區時，還需要更多步驟。"
+      },
+      "choice": {
+        "en-US": "The app can't see where your server stands. Write down who hosts it and who carries your mail, and give as few people as you can the run of the server.",
+        "de-DE": "Die App sieht nicht, wo Ihr Server steht. Schreiben Sie auf, wer ihn betreibt und wer Ihre E-Mails befördert, und geben Sie so wenigen Leuten wie möglich vollen Zugriff auf den Server.",
+        "fr-FR": "L'application ne voit pas où se trouve votre serveur. Notez qui l'héberge et qui transporte vos e-mails, et donnez les clés du serveur au moins de personnes possible.",
+        "da-DK": "Appen kan ikke se, hvor serveren står. Skriv ned, hvem der hoster den, og hvem der bærer jeres mail, og giv så få som muligt fuld adgang til serveren.",
+        "cs-CZ": "Aplikace nevidí, kde váš server stojí. Zapište si, kdo ho provozuje a kdo přenáší vaši poštu, a plný přístup k serveru dejte co nejméně lidem.",
+        "ar-EG": "لا يرى التطبيق مكان خادمك. دوّن من يستضيفه ومن ينقل بريدك، وامنح إدارة الخادم لأقل عدد ممكن.",
+        "zh-CN": "应用看不到您的服务器位于何处。请记下由谁托管、由谁传送邮件，并尽量少给人服务器的完全访问权。",
+        "zh-TW": "應用程式看不到您的伺服器位於何處。請記下由誰託管、由誰傳送郵件，並盡量少給人伺服器的完全存取權。"
+      }
+    },
+    {
+      "key": "languages",
+      "rev": 1,
+      "ask": "lawyer",
+      "title": {
+        "en-US": "The words in other languages",
+        "de-DE": "Die Texte in anderen Sprachen",
+        "fr-FR": "Les textes dans d'autres langues",
+        "da-DK": "Teksterne på andre sprog",
+        "cs-CZ": "Texty v jiných jazycích",
+        "ar-EG": "النصوص باللغات الأخرى",
+        "zh-CN": "其他语言的文字",
+        "zh-TW": "其他語言的文字"
+      },
+      "does": {
+        "en-US": "The app speaks eight languages. We wrote English and German first; the others are our translations.",
+        "de-DE": "Die App spricht acht Sprachen. Englisch und Deutsch haben wir zuerst geschrieben, die anderen sind unsere Übersetzungen.",
+        "fr-FR": "L'application parle huit langues. Nous avons d'abord écrit l'anglais et l'allemand ; les autres sont nos traductions.",
+        "da-DK": "Appen taler otte sprog. Vi skrev engelsk og tysk først; de andre er vores oversættelser.",
+        "cs-CZ": "Aplikace mluví osmi jazyky. Nejdřív jsme psali anglicky a německy; ostatní jsou naše překlady.",
+        "ar-EG": "يتحدث التطبيق ثماني لغات. كتبنا الإنجليزية والألمانية أولًا، والبقية ترجماتنا.",
+        "zh-CN": "应用支持八种语言。我们先写了英语和德语，其余为我们的译文。",
+        "zh-TW": "應用程式支援八種語言。我們先寫了英語和德語，其餘為我們的譯文。"
+      },
+      "why": {
+        "en-US": "No native speaker has checked the other words, and a legal word can mean something else in another country.",
+        "de-DE": "Die anderen Texte hat niemand geprüft, dessen Muttersprache es ist, und ein Rechtsbegriff kann in einem anderen Land etwas anderes bedeuten.",
+        "fr-FR": "Aucune personne de langue maternelle n'a vérifié les autres textes, et un terme juridique peut avoir un autre sens dans un autre pays.",
+        "da-DK": "Ingen med sproget som modersmål har tjekket de andre tekster, og et juridisk ord kan betyde noget andet i et andet land.",
+        "cs-CZ": "Ostatní texty nezkontroloval rodilý mluvčí a právní pojem může v jiné zemi znamenat něco jiného.",
+        "ar-EG": "لم يراجع النصوص الأخرى متحدث أصلي، وقد يعني المصطلح القانوني شيئًا آخر في بلد آخر.",
+        "zh-CN": "其他语言的文字未经母语人士检查，法律用语在其他国家也可能含义不同。",
+        "zh-TW": "其他語言的文字未經母語人士檢查，法律用語在其他國家也可能含義不同。"
+      },
+      "choice": {
+        "en-US": "Your own documents are never translated by the app. If a word is wrong, please suggest a better one.",
+        "de-DE": "Ihre eigenen Dokumente übersetzt die App nie. Wenn ein Wort falsch ist, schlagen Sie bitte ein besseres vor.",
+        "fr-FR": "L'application ne traduit jamais vos propres documents. Si un mot est faux, proposez-en un meilleur.",
+        "da-DK": "Appen oversætter aldrig jeres egne dokumenter. Hvis et ord er forkert, så foreslå gerne et bedre.",
+        "cs-CZ": "Vaše vlastní dokumenty aplikace nikdy nepřekládá. Je-li některé slovo špatně, navrhněte prosím lepší.",
+        "ar-EG": "لا يترجم التطبيق مستنداتك أبدًا. وإذا كانت كلمة خاطئة فاقترح كلمة أفضل.",
+        "zh-CN": "应用从不翻译您自己的文件。如有用词不当，欢迎提出更好的建议。",
+        "zh-TW": "應用程式從不翻譯您自己的文件。如有用詞不當，歡迎提出更好的建議。"
+      }
+    }
+  ]
+}

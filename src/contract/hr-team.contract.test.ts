@@ -20,6 +20,9 @@ import { leadOf } from "../desk/screens/hr/people/model.ts";
 import { readPeople } from "../desk/screens/hr/people/reads.ts";
 import { doneOf } from "../desk/screens/hr/start/model.ts";
 import { readStart } from "../desk/screens/hr/start/reads.ts";
+import { addMissingTypes } from "../desk/screens/hr/rules/types.ts";
+import { mintKey } from "../desk/screens/request/model.ts";
+import { sendReport } from "../desk/screens/sick/reads.ts";
 import { EMPTY_TEAM, teamProblems, type TeamForm } from "../desk/screens/hr/start/team.ts";
 import { setUpTeam } from "../desk/screens/hr/start/teamReads.ts";
 import { deskOf, meOf } from "./desk.ts";
@@ -199,6 +202,29 @@ describe.skipIf(why !== null)(`a small team, set up in one go${why === null ? ""
           expect(days.length, country).toBe(out.value.holidays);
           expect(days.some((d) => day(d["day"]) === holiday), country).toBe(true);
         }
+      });
+
+      it("lets a company that never took the sample ask for time off and report sick, and gives an older one the types it lacks", async () => {
+        const standing = await pia.standing();
+        if (standing.state !== "linked") throw new Error(standing.state);
+        const codes = async () => (await stand.rows("leave_types")).map((t) => String(t["code"])).sort();
+        const ask = async (code: string, first: string) => {
+          const type = (await pia.rows("leave_types")).find((t) => t["code"] === code)!;
+          return pia.leave.request({ employee_id: standing.me.employee.id, leave_type_id: type.id, first_day: first, last_day: first, first_part: "full", last_part: "full" }, mintKey());
+        };
+        expect(await codes()).toEqual(["annual", "parental", "sick", "toil", "unpaid"]);
+        expect((await ask("annual", "2026-12-08")).ok).toBe(true);
+        expect((await sendReport(pia, standing.me, TODAY, mintKey())).ok).toBe(true);
+
+        // A company set up before the types came with the install has none of them.
+        for (const t of await stand.rows("leave_types")) if (["parental", "toil", "unpaid"].includes(String(t["code"]))) expect((await staff.send("DELETE", `${stand.data("leave_types")}/${key(t.id)}`)).status).toBeLessThan(300);
+        expect(await codes()).toEqual(["annual", "sick"]);
+        expect(await addMissingTypes(pia)).toBeNull();
+        expect(await codes()).toEqual(["annual", "parental", "sick", "toil", "unpaid"]);
+        expect((await ask("unpaid", "2026-12-10")).ok).toBe(true);
+        // Nothing twice.
+        expect(await addMissingTypes(pia)).toBeNull();
+        expect(await codes()).toHaveLength(5);
       });
     });
   });
