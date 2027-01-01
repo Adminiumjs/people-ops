@@ -18,7 +18,7 @@ import { ROLES, STAFF_ACCOUNTS } from "./roles.ts";
 import { TABLES } from "./tables/index.ts";
 
 /** Release 4 of the rework, a patch (every app release is one): time off reaches the staff rota. The manifest alone carries an app's version (`package.json`'s is never read). */
-export const VERSION = "0.2.3";
+export const VERSION = "0.2.4";
 
 /**
  * The engine release this version is tested on. The word it needs is a

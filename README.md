@@ -92,7 +92,7 @@ Once installed, the desk opens at `/a/hr/` inside Adminium.
 standalone demo that saved nothing. 0.2.0 replaces it: the app now installs
 into Adminium, on tables of its own. There is nothing to update from.
 
-**Updating to the next version.** Update Adminium to 0.4.34 first. The app then
+**Updating to 0.2.4.** Update Adminium to 0.4.34 first. The app then
 updates in place from 0.2.0 on and keeps every row; the update asks nothing.
 
 - **Without the sample, one thing to do afterwards.** Until now the types of leave
