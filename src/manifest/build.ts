@@ -23,7 +23,7 @@ export const VERSION = "0.2.3";
  * request that hands its days to an add-on (`leave.ts`, `AWAY`): an older
  * engine refuses the posting, or never tells it of a decision.
  */
-export const MIN_ADMINIUM = "0.4.31";
+export const MIN_ADMINIUM = "0.4.34";
 
 /** 0.1.x kept its tables unprefixed and in another shape: it cannot be updated in place. */
 export const UPDATES_FROM = ">=0.2.0";

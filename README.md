@@ -15,7 +15,7 @@ at Tuesday 17 November 2026.
 
 ## What it needs
 
-- Adminium **0.4.31** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.4.34** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the 20 e-mails.
 - Nothing else. Two add-ons are offered at install:
 
@@ -54,9 +54,9 @@ leave report for whoever runs your wages. Every export is logged.
 **Five roles** come with it: New starter, Employee, Manager, HR and
 Confidential records. Each is limited by Adminium on the server.
 
-**Leave rules** start from presets for England and Wales, Germany and the
-United States. Each is a starting point to check with your adviser, and each
-lists what it does not model. None works out holiday pay or statutory sick pay.
+**Leave rules** start from presets for England and Wales, Germany, France,
+Denmark, Czechia and the United States. Each is a starting point to check with
+your adviser, and each lists what it does not model. None works out holiday pay or statutory sick pay.
 
 **Eight languages:** English, German, French, Danish, Czech, Egyptian Arabic
 (right to left), and Simplified and Traditional Chinese.
