@@ -14,10 +14,10 @@ import type { DeskDoor } from "../door.ts";
 import { DeskProvider } from "../env.tsx";
 import type { ContestedApplied, ContestedDecisions, ContestedPreview, LeaveCard, LeaveDoorCard, LeaveQueueLine, LeaveTeamLine } from "../leave.ts";
 import { FakeDoor, type FakeWorld } from "../../demo/sampleDoor.ts";
-import { badgeOf, cardView, cellOf, chipOf, contestedPlan, daysUntil, limitDays, monthBand, outcomeOf, overfills, placesLeft, proposalKind, queueGroups, runsOf, stateKeyOf, teamWindow } from "./manager/model.ts";
+import { badgeOf, cardView, cellOf, chipOf, contestedPlan, daysUntil, giveBackOf, limitDays, monthBand, outcomeOf, overfills, placesLeft, proposalKind, queueGroups, runsOf, stateKeyOf, teamWindow } from "./manager/model.ts";
 import { makeDeskT } from "../i18n/index.ts";
 import { QueueRow } from "./manager/parts.tsx";
-import { applyContested, coverName, decideCard, moveKindOf, readCovers, readQueue, withdrawCard } from "./manager/reads.ts";
+import { applyContested, coverName, decideCard, moveKindOf, readCard, readCovers, readQueue, withdrawCard } from "./manager/reads.ts";
 
 const world = JSON.parse(readFileSync(new URL("../../sample/foundry-sample.json", import.meta.url), "utf8")) as FakeWorld;
 const TODAY = "2026-11-17";
@@ -85,6 +85,24 @@ describe("the card", () => {
     expect(cardView(card({ may: ["approve-change", "decline-change", "withdraw"] }))).toBe("change");
     expect(cardView(card({ status: "approved", may: ["withdraw"] }))).toBe("withdraw");
     expect(cardView(card({ status: "approved", may: [] }))).toBe("decided");
+  });
+
+  it("gives back a sick report's booked days once, and asks for the certificate only where the rules do (LV1)", async () => {
+    const report = card({ as: "hr", status: "closed", first_day: "2026-11-10", last_day: "2026-11-11", may: ["withdraw", "confirm-return"] });
+    const day = (id: number, on: string, returned_at: string | null = null) => ({ id, employee_id: 7, day: on, state: "displaced", returned_at });
+    const days = [day(1, "2026-11-10"), day(2, "2026-11-11", STAMP), day(3, "2026-11-12"), { ...day(4, "2026-11-10"), state: "approved" }];
+    expect(giveBackOf(report, days, true)).toEqual({ ids: [1], open: ["2026-11-10"], given: ["2026-11-11"], certificate: true });
+    expect(giveBackOf(report, [day(3, "2026-11-12")], false)).toBeNull();
+    const doorOf = (preset: string, certificate_on: string | null, may = report.may) =>
+      ({
+        leave: { card: () => Promise.resolve({ ...report, may }) },
+        row: (table: string) => Promise.resolve({ leave_requests: { id: 1, employee_id: 7 }, employees: { id: 7, location_id: 2 }, locations: { id: 2, policy_group_id: 3 }, policy_groups: { id: 3, preset } }[table]),
+        rows: (table: string) => Promise.resolve(table === "leave_days" ? days : table === "sick_records" ? [{ id: 9, request_id: 1, certificate_on }] : []),
+      }) as unknown as DeskDoor;
+    expect((await readCard(doorOf("germany", null), "1")).back?.certificate).toBe(true);
+    expect((await readCard(doorOf("germany", "2026-11-12"), "1")).back?.certificate).toBe(false);
+    expect((await readCard(doorOf("britain", null), "1")).back?.certificate).toBe(false);
+    expect((await readCard(doorOf("germany", null, ["withdraw"]), "1")).back).toBeNull();
   });
 
   it("reads the state the server set: a first step of two stays pending", () => {

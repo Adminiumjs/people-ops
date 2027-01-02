@@ -101,8 +101,12 @@ updates in place from 0.2.0 on and keeps every row; the update asks nothing.
   there could ask for time off or report sick. Open **Leave rules** on HR's desk
   once: if any are missing, the page says so, and **Add them** makes them. A new
   install now brings them itself. Do this before adding the sample, too: its
-  requests need the types to be there.
+  requests need the types to be there. And if you remove a sample that was added
+  before this update, it takes its types of leave with it: open **Leave rules**
+  afterwards and press **Add them** again.
 - **New:** 20 points to check, in Adminium under **Admin**.
+- **New:** when somebody was sick on booked time off, HR gives those days back
+  from the sick report. **Follow-ups** lists them.
 
 **Updating to 0.2.3.** 0.2.3 needs Adminium 0.4.31 or later. It updates an
 install from 0.2.0 on in place and keeps every row; requests get one hidden

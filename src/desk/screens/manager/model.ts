@@ -10,6 +10,7 @@
 import type { CardMove, ContestedPreview, LeaveCard, LeaveDoorCard, LeaveProposal, LeaveQueueLine, LeaveSeen, LeaveTeamLine } from "../../leave.ts";
 import type { DeskKey } from "../../i18n/index.ts";
 import { addDays, type Day } from "../../time.ts";
+import { dayOf, text, type Id, type Row } from "../../wire.ts";
 
 // ── the queue ───────────────────────────────────────────────────────────────
 
@@ -60,6 +61,27 @@ export interface CardMoves {
   withdraw: boolean;
 }
 
+/**
+ * What a sick report's card has to give back (HR only): the booked days it fell
+ * on that nobody gave back yet, the ones given back already, and whether the
+ * person's rules ask for a certificate that isn't on file.
+ */
+export interface GiveBack {
+  ids: Id[];
+  open: Day[];
+  given: Day[];
+  certificate: boolean;
+}
+
+export function giveBackOf(report: Pick<LeaveDoorCard, "first_day" | "last_day">, days: readonly Row[], certificate: boolean): GiveBack | null {
+  const { first_day: first, last_day: last } = report;
+  const hit = days.filter((d) => d["state"] === "displaced" && first !== null && last !== null && (dayOf(d["day"]) ?? "") >= first && (dayOf(d["day"]) ?? "") <= last);
+  if (hit.length === 0) return null;
+  const open = hit.filter((d) => text(d["returned_at"]) === null);
+  const named = (rows: readonly Row[]): Day[] => [...new Set(rows.map((d) => dayOf(d["day"]) ?? ""))].sort();
+  return { ids: open.map((d) => d.id), open: named(open), given: named(hit.filter((d) => !open.includes(d))), certificate };
+}
+
 export const movesOf = (card: Pick<LeaveDoorCard, "may">): CardMoves => {
   const may = card.may as readonly string[];
   const has = (move: CardMove) => may.includes(move);
@@ -97,7 +119,7 @@ export const stateKeyOf = (status: string): DeskKey => STATE_KEY[status] ?? "tim
 export const seenOfCard = (card: Pick<LeaveDoorCard, "status" | "updated_at">): LeaveSeen => ({ status: card.status, updated_at: card.updated_at });
 
 /** What a decision came to, read from the state the server set. A first step of two stays `pending` at step 2. */
-export type Outcome = "approved" | "step" | "declined" | "changeApproved" | "changeDeclined" | "back" | "cancelApproved" | "kept" | "withdrawn";
+export type Outcome = "approved" | "step" | "declined" | "changeApproved" | "changeDeclined" | "back" | "cancelApproved" | "kept" | "withdrawn" | "givenBack";
 
 export function outcomeOf(move: "decide" | "change" | "back" | "cancel" | "withdraw", to: "approved" | "declined", after: LeaveCard): Outcome {
   if (move === "withdraw") return "withdrawn";

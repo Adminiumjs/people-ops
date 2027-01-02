@@ -22,10 +22,11 @@ import { go, openDecide, say, toast, useDesk, wrote } from "../../store.ts";
 import { dayIn, type Day } from "../../time.ts";
 import { FieldError, Icon, Latin, PersonTile, Sheet, Skeleton } from "../../ui.tsx";
 import { text, type Row } from "../../wire.ts";
+import { Check } from "../../hr/parts.tsx";
 import { Empty, SectionFailed } from "../home/parts.tsx";
-import { cardView, daysUntil, firstOf, movesOf, outcomeOf, stateKeyOf, type Outcome } from "./model.ts";
+import { cardView, daysUntil, firstOf, movesOf, outcomeOf, runsOf, stateKeyOf, type GiveBack, type Outcome } from "./model.ts";
 import { TypeChip, useRange } from "./parts.tsx";
-import { decideCard, moveKindOf, nextInQueue, readCard, withdrawCard, type MoveKind } from "./reads.ts";
+import { decideCard, giveBack, moveKindOf, nextInQueue, readCard, withdrawCard, type MoveKind } from "./reads.ts";
 
 const DONE: Record<Outcome, DeskKey> = {
   approved: "mgr.done.approved",
@@ -37,6 +38,7 @@ const DONE: Record<Outcome, DeskKey> = {
   cancelApproved: "mgr.done.cancelApproved",
   kept: "mgr.done.kept",
   withdrawn: "mgr.done.withdrawn",
+  givenBack: "mgr.done.givenBack",
 };
 
 /** The two buttons of each kind of decision, and its banner. */
@@ -75,7 +77,7 @@ export function DecideCard({ id }: { id: string }) {
 
   if (read.state === "loading") return <Skeleton height={320} />;
   if (read.state === "failed") return <SectionFailed onRetry={read.reload} />;
-  const { card, limits, blocked, types } = read.value;
+  const { card, limits, blocked, types, back } = read.value;
   if (done !== null) return <DoneCard done={done} id={id} />;
   if (card === null) return <Gone />;
 
@@ -123,6 +125,26 @@ export function DecideCard({ id }: { id: string }) {
     wrote();
   };
 
+  const returnDays = async (ids: GiveBack["ids"], certificate: boolean) => {
+    setProblem(null);
+    const result = await run((d) => giveBack(d, card, ids, certificate));
+    if (result === undefined) return;
+    if (!result.ok) {
+      const fields = (result.refusal.details["fields"] as Record<string, unknown> | undefined) ?? {};
+      if (result.refusal.code !== "VALIDATION_FAILED" || fields["day_ids"] === undefined) {
+        refused(result.refusal);
+        // The place's rules changed while this was open: read again, and the tick is there.
+        if (result.refusal.code === "LEAVE_CERTIFICATE") read.reload();
+        return;
+      }
+      setProblem(t("mgr.back.moved"));
+      return read.reload();
+    }
+    say(t(DONE.givenBack, { name }));
+    setDone({ outcome: "givenBack", name });
+    wrote();
+  };
+
   const kind = moveKindOf(card, today);
   const moves = movesOf(card);
   const stepIn = card.noteNeeded === true;
@@ -154,7 +176,8 @@ export function DecideCard({ id }: { id: string }) {
             </span>
           </div>
         )}
-        {view === "decided" ? (
+        {back !== null && <GiveBackPart back={back} name={name} busy={busy} onGive={(certificate) => void returnDays(back.ids, certificate)} />}
+        {view === "decided" && back !== null ? null : view === "decided" ? (
           <Decided card={card} />
         ) : (
           <div className="pd-dc-btns">
@@ -220,6 +243,59 @@ export function DecideCard({ id }: { id: string }) {
           }}
           onSubmit={(words) => void (sheet.kind === "withdraw" ? withdraw(words) : decide(sheet.to, words))}
         />
+      )}
+    </div>
+  );
+}
+
+/** HR's move on a sick report (LV1): the booked days it fell on, given back once. */
+function GiveBackPart({ back, name, busy, onGive }: { back: GiveBack; name: string; busy: boolean; onGive: (certificate: boolean) => void }) {
+  const t = useDeskT();
+  const fmt = useFmt();
+  const range = useRange();
+  const id = useId();
+  const [ticked, setTicked] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const said = (days: readonly Day[]) => fmt.list(runsOf(days).map((run) => range(run.from, run.to)));
+  const give = () => {
+    if (back.certificate && !ticked) {
+      setMissing(true);
+      document.getElementById(`${id}-cert`)?.focus();
+      return;
+    }
+    onGive(ticked);
+  };
+  return (
+    <div className="pd-dc-back">
+      <h3 className="pd-dc-back-title">
+        <Icon name="calendar-sync" size={18} />
+        {t("mgr.back.title")}
+      </h3>
+      {back.given.length > 0 && <p className="pd-dc-line">{t("mgr.back.given", { days: said(back.given) })}</p>}
+      {back.open.length > 0 && (
+        <>
+          <p className="pd-dc-line">{t("mgr.back.open", { name, days: said(back.open) })}</p>
+          {back.certificate && (
+            <Check
+              id={`${id}-cert`}
+              label={t("mgr.back.cert")}
+              sub={t("mgr.back.certSub")}
+              on={ticked}
+              disabled={busy}
+              onChange={() => {
+                setTicked((was) => !was);
+                setMissing(false);
+              }}
+            />
+          )}
+          {missing && <FieldError id={`${id}-err`}>{t("refusal.LEAVE_CERTIFICATE")}</FieldError>}
+          <div className="pd-dc-btns">
+            <button type="button" className="pd-dc-btn pd-dc-btn--primary pd-dc-btn--tall" disabled={busy} onClick={give}>
+              <Icon name="undo-2" size={16} />
+              {t(busy ? "mgr.back.busy" : "mgr.back.btn")}
+            </button>
+          </div>
+        </>
       )}
     </div>
   );

@@ -40,7 +40,7 @@ export interface FakeWorld {
   lots: { person: string; type: string; tier: string | null; usableFrom: string; expiresOn: string | null; amount: number; used: number; left: number }[];
   leaveDays: { request: string | null; person: string; type: string; day: string; part: string; state: string; live: boolean }[];
   covers: { for: string; by: string; from: string; to: string }[];
-  requests: { code: string; person: string; type: string; from: string; to: string; firstPart: string; lastPart: string; units: number; state: string; step: number | null; asked: string; events: { at: string; kind: string; by: string }[] }[];
+  requests: { code: string; person: string; type: string; from: string; to: string; firstPart: string; lastPart: string; units: number; state: string; step: number | null; asked: string; returnedAt?: string; events: { at: string; kind: string; by: string }[] }[];
   notices: { id: string; person: string; year: number; kind: string; expires: string; sentAt: string | null; seenAt: string | null; state: string; language: string; text: string; atRisk: number; carryUnits: number; carryUntil: string | null }[];
   handbook: { id: string; title: string; versions: { v: number; on: string; summary: string; readBy: string[] }[] }[];
   checklists: { id: string; person: string; kind: string; starts: string; buddy: string | null; tasks: { id: string; group: string; label: string; due: string; done: boolean; visibleFrom: string }[] }[];
@@ -203,7 +203,7 @@ export class FakeDoor implements DeskDoor {
       employment_terms: () => w.people.flatMap((p) => p.terms.map((term, index) => ({ id: `${p.id}:${String(index)}`, employee_id: p.id, valid_from: term.from, valid_to: term.to, pattern_id: term.pattern, share: (term as { share?: number }).share ?? 1000 }))),
       work_patterns: () => w.patterns.map((p) => ({ id: p.id, name: p["name"], share: p["share"], weeks: 1 })),
       pattern_days: () => w.patterns.flatMap((p) => p.days.map((day) => ({ id: `${p.id}:${day}`, pattern_id: p.id, week: 1, weekday: day }))),
-      leave_days: () => w.leaveDays.map((d, index) => ({ id: `day-${String(index)}`, request_id: d.request, employee_id: d.person, leave_type_id: d.type, day: d.day, part: d.part, state: d.state, live: d.live ? 1 : 0, returned_at: null })),
+      leave_days: () => w.leaveDays.map((d, index) => ({ id: `day-${String(index)}`, request_id: d.request, employee_id: d.person, leave_type_id: d.type, day: d.day, part: d.part, state: d.state, live: d.live ? 1 : 0, returned_at: d.state === "displaced" ? moment(w.requests.find((r) => r.code === d.request)?.returnedAt ?? null) : null })),
       checklists: () => w.checklists.map((c) => ({ id: c.id, employee_id: c.person, kind: c.kind, anchor_date: c.starts, buddy_id: c.buddy })),
       checklist_tasks: () => w.checklists.flatMap((c) => c.tasks.map((task) => ({ id: task.id, checklist_id: c.id, employee_id: c.person, group_name: task.group, title: task.label, due_on: task.due, visible_from: task.visibleFrom, done: task.done, shown: task.visibleFrom <= w.now.iso ? 1 : 0 }))),
     };
@@ -311,6 +311,7 @@ export class FakeDoor implements DeskDoor {
       changeDecide: () => refused(),
       backEarlyConfirm: () => refused(),
       withdraw: () => refused(),
+      confirmReturn: () => refused(),
       team: (from, to) => Promise.resolve(this.teamOf(from, to)),
       // The sample's limit has no id a preview could hand the real route; it answers as somebody who decides none of them.
       contested: () => Promise.resolve(refusal("NOT_FOUND", "Record not found.")),

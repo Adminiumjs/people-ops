@@ -53,6 +53,7 @@ const VERBS: VerbCase[] = [
   { name: "changeDecide", method: "POST", path: `${TABLE}/12/change/decide`, body: { to: "declined", note: "Not then.", seen }, reply: { data: card }, value: card, run: (l) => l.changeDecide(12, "declined", " Not then. ", seen) },
   { name: "backEarlyConfirm", method: "POST", path: `${TABLE}/12/back-early/confirm`, body: { last_day: "2026-12-23", seen }, reply: { data: card }, value: card, run: (l) => l.backEarlyConfirm(12, "2026-12-23", null, seen) },
   { name: "withdraw", method: "POST", path: `${TABLE}/12/withdraw`, body: { reason: "The audit moved.", seen }, reply: { data: card }, value: card, run: (l) => l.withdraw(12, "The audit moved.", seen) },
+  { name: "confirmReturn", method: "POST", path: `${TABLE}/12/sick/confirm-return`, body: { day_ids: [3, 4], certificate: true }, reply: { data: card }, value: card, run: (l) => l.confirmReturn(12, [3, 4], true) },
   { name: "contested", method: "POST", path: `${TABLE}/contested/preview`, body: { limitId: "4", days: ["2026-12-28"] }, reply: { data: { limitId: "4", days: [], rows: [], others: 0 } }, value: { limitId: "4", days: [], rows: [], others: 0 }, run: (l) => l.contested(4, ["2026-12-28"]) },
   { name: "contestedApply", method: "POST", path: `${TABLE}/contested/apply`, body: { approve: ["1"], decline: ["2"], note: "Both places are taken.", seen: { "1": { status: "pending", updated_at: "a" }, "2": { status: "pending", updated_at: "b" } } }, reply: { data: applied }, value: applied, run: (l) => l.contestedApply({ approve: ["1"], decline: ["2"], note: "Both places are taken.", seen: { "1": { status: "pending", updated_at: "a" }, "2": { status: "pending", updated_at: "b" } } }) },
   { name: "renewFeed", method: "POST", path: `${LEAVE}/feed/renew`, body: {}, reply: { data: { link: "https://hr.example/feed/new.ics" } }, value: { link: "https://hr.example/feed/new.ics" }, run: (l) => l.renewFeed() },
@@ -90,8 +91,8 @@ describe.each(VERBS)("$name", (verb) => {
 describe("a stale seen", () => {
   const moves = VERBS.filter((verb) => (REFUSALS[verb.name] as readonly string[]).includes("LEAVE_MOVED"));
 
-  it("is every verb that carries a seen", () => {
-    expect(moves.map((verb) => verb.name)).toEqual(["cancel", "changeAsk", "backEarlyAsk", "askCancel", "sickExtend", "sickEnd", "decide", "changeDecide", "backEarlyConfirm", "withdraw"]);
+  it("is every verb that carries a seen, and giving days back, which holds none", () => {
+    expect(moves.map((verb) => verb.name)).toEqual(["cancel", "changeAsk", "backEarlyAsk", "askCancel", "sickExtend", "sickEnd", "decide", "changeDecide", "backEarlyConfirm", "withdraw", "confirmReturn"]);
   });
 
   describe.each(moves)("$name", (verb) => {

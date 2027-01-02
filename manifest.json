@@ -24001,7 +24001,6 @@
         "rev": 1,
         "ask": "lawyer",
         "where": [
-          "setting:sick_records.note",
           "setting:sick_records.certificate_on",
           "email:hr-leave-sick-reported"
         ],
@@ -24016,14 +24015,14 @@
           "zh-TW": "誰會知道有人生病"
         },
         "does": {
-          "en-US": "Somebody reports sick without giving a reason. HR and the person's manager see that it is sickness; colleagues and a cover see only that they are away. HR can also record the day a certificate came and a note.",
-          "de-DE": "Wer sich krankmeldet, nennt keinen Grund. Die Personalabteilung und die Führungskraft sehen, dass es Krankheit ist. Alle anderen und die Vertretung sehen nur die Abwesenheit. Die Personalabteilung kann auch den Tag einer Bescheinigung und eine Notiz festhalten.",
-          "fr-FR": "On se déclare malade sans donner de raison. Les RH et le responsable voient qu'il s'agit d'une maladie ; les collègues et le remplaçant voient seulement l'absence. Les RH peuvent aussi noter le jour d'un certificat et une remarque.",
-          "da-DK": "Man melder sig syg uden at give en grund. HR og lederen ser, at det er sygdom; kolleger og en stedfortræder ser kun, at man er væk. HR kan også notere dagen, hvor en attest kom, og en note.",
-          "cs-CZ": "Nemoc se hlásí bez udání důvodu. Personální oddělení a vedoucí vidí, že jde o nemoc; kolegové a zástup vidí jen nepřítomnost. Personální oddělení může zapsat i den potvrzení a poznámku.",
-          "ar-EG": "يُبلَّغ عن المرض دون ذكر سبب. ترى الموارد البشرية والمدير أنه مرض، ولا يرى الزملاء ومن ينوب عن المدير سوى الغياب. ويمكن للموارد البشرية أيضًا تسجيل يوم وصول شهادة وملاحظة.",
-          "zh-CN": "报病假无需说明原因。人事部门和直属经理能看到是病假；同事和代班人只看到不在。人事部门还可以记录收到证明的日期和备注。",
-          "zh-TW": "報病假無需說明原因。人資部門和直屬主管能看到是病假；同事和代理人只看到不在。人資部門還可以記錄收到證明的日期和備註。"
+          "en-US": "Somebody reports sick without giving a reason. HR and the person's manager see that it is sickness; colleagues and a cover see only that they are away. Under the German rules, HR ticks that a certificate is there before it gives back leave days that sickness fell on. The app keeps the day of that tick.",
+          "de-DE": "Wer sich krankmeldet, nennt keinen Grund. Die Personalabteilung und die Führungskraft sehen, dass es Krankheit ist. Alle anderen und die Vertretung sehen nur die Abwesenheit. Unter den deutschen Regeln bestätigt die Personalabteilung mit einem Häkchen, dass eine Bescheinigung da ist, bevor sie Urlaubstage gutschreibt, in die Krankheit fiel. Die App hält den Tag dieses Häkchens fest.",
+          "fr-FR": "On se déclare malade sans donner de raison. Les RH et le responsable voient qu'il s'agit d'une maladie ; les collègues et le remplaçant voient seulement l'absence. Avec les règles allemandes, les RH cochent qu'un certificat a été fourni avant de recréditer des jours de congé passés malade. L'application garde le jour où la case a été cochée.",
+          "da-DK": "Man melder sig syg uden at give en grund. HR og lederen ser, at det er sygdom; kolleger og en stedfortræder ser kun, at man er væk. Under de tyske regler sætter HR et flueben ved, at der er en lægeerklæring, før feriedage med sygdom gives tilbage. Appen gemmer dagen, hvor fluebenet blev sat.",
+          "cs-CZ": "Nemoc se hlásí bez udání důvodu. Personální oddělení a vedoucí vidí, že jde o nemoc; kolegové a zástup vidí jen nepřítomnost. Podle německých pravidel personální oddělení zaškrtne, že potvrzení je k dispozici, a teprve pak vrátí dny dovolené strávené v nemoci. Aplikace uloží den zaškrtnutí.",
+          "ar-EG": "يُبلَّغ عن المرض دون ذكر سبب. ترى الموارد البشرية والمدير أنه مرض، ولا يرى الزملاء ومن ينوب عن المدير سوى الغياب. وفي القواعد الألمانية تؤشّر الموارد البشرية على وجود شهادة قبل أن تعيد أيام الإجازة التي وقع فيها المرض. ويحفظ التطبيق يوم وضع هذه العلامة.",
+          "zh-CN": "报病假无需说明原因。人事部门和直属经理能看到是病假；同事和代班人只看到不在。适用德国规则时，人事部门须先勾选已有证明，才能退回休假期间生病的天数。应用会保存勾选的日期。",
+          "zh-TW": "報病假無需說明原因。人資部門和直屬主管能看到是病假；同事和代理人只看到不在。適用德國規則時，人資部門須先勾選已有證明，才能退回休假期間生病的天數。應用程式會保存勾選的日期。"
         },
         "why": {
           "en-US": "That somebody is sick already counts as health data in the EU. Who may know it, and whether the manager needs to, is stricter in some countries than in others.",
@@ -24036,14 +24035,14 @@
           "zh-TW": "在歐盟，某人生病這一事實本身就屬於健康資料。誰可以知道、主管是否有必要知道，各國的嚴格程度不同。"
         },
         "choice": {
-          "en-US": "We show the manager the type, because they plan the day and talk to the person. Write no illness into a note: the person may ask to read it.",
-          "de-DE": "Wir zeigen der Führungskraft die Art, weil sie den Tag plant und mit der Person spricht. Schreiben Sie keine Krankheit in eine Notiz: Die Person darf verlangen, sie zu lesen.",
-          "fr-FR": "Nous montrons le type au responsable, parce qu'il organise la journée et parle avec la personne. N'écrivez aucune maladie dans une remarque : la personne peut demander à la lire.",
-          "da-DK": "Vi viser lederen typen, fordi lederen planlægger dagen og taler med personen. Skriv ingen sygdom i en note: personen kan bede om at læse den.",
-          "cs-CZ": "Vedoucímu druh ukazujeme, protože plánuje den a s člověkem mluví. Do poznámky nepište žádnou nemoc: dotyčný si ji může vyžádat.",
-          "ar-EG": "نعرض النوع على المدير لأنه يخطط لليوم ويتحدث مع الشخص. لا تكتب أي مرض في الملاحظة: فللشخص أن يطلب قراءتها.",
-          "zh-CN": "我们向经理显示类型，因为他要安排当天工作并与本人沟通。不要在备注中写任何病情：本人可以要求查看。",
-          "zh-TW": "我們向主管顯示類型，因為他要安排當天工作並與本人溝通。不要在備註中寫任何病情：本人可以要求查看。"
+          "en-US": "We show the manager the type, because they plan the day and talk to the person. The sick report has no field for the illness. Keep it out of notes on requests too: the person may ask to read them.",
+          "de-DE": "Wir zeigen der Führungskraft die Art, weil sie den Tag plant und mit der Person spricht. Die Krankmeldung hat kein Feld für die Krankheit. Schreiben Sie sie auch nicht in Notizen zu Anträgen: Die Person darf verlangen, sie zu lesen.",
+          "fr-FR": "Nous montrons le type au responsable, parce qu'il organise la journée et parle avec la personne. La déclaration n'a pas de champ pour la maladie. Ne l'écrivez pas non plus dans les notes des demandes : la personne peut demander à les lire.",
+          "da-DK": "Vi viser lederen typen, fordi lederen planlægger dagen og taler med personen. Sygemeldingen har intet felt til sygdommen. Skriv den heller ikke i noter på anmodninger: personen kan bede om at læse dem.",
+          "cs-CZ": "Vedoucímu druh ukazujeme, protože plánuje den a s člověkem mluví. Hlášení nemoci nemá pole pro samotnou nemoc. Nepište ji ani do poznámek k žádostem: dotyčný si je může vyžádat.",
+          "ar-EG": "نعرض النوع على المدير لأنه يخطط لليوم ويتحدث مع الشخص. ولا يوجد في بلاغ المرض حقل للمرض نفسه. لا تكتبه أيضًا في ملاحظات الطلبات: فللشخص أن يطلب قراءتها.",
+          "zh-CN": "我们向经理显示类型，因为他要安排当天工作并与本人沟通。病假报告中没有填写病情的栏位。也不要把病情写进申请的备注：本人可以要求查看。",
+          "zh-TW": "我們向主管顯示類型，因為他要安排當天工作並與本人溝通。病假報告中沒有填寫病情的欄位。也不要把病情寫進申請的備註：本人可以要求查看。"
         }
       },
       {
@@ -24067,14 +24066,14 @@
           "zh-TW": "德國的醫生證明"
         },
         "does": {
-          "en-US": "The app tells people under the German rules that they may need a doctor's note from day four. It doesn't fetch the note from the health insurer. Days of leave spoilt by sickness come back once HR says a certificate is there.",
-          "de-DE": "Die App sagt Beschäftigten unter den deutschen Regeln, dass sie ab dem vierten Tag eine Bescheinigung brauchen können. Sie ruft sie nicht bei der Krankenkasse ab. Urlaubstage, an denen jemand krank war, kommen zurück, sobald die Personalabteilung die Bescheinigung bestätigt.",
-          "fr-FR": "L'application dit aux personnes soumises aux règles allemandes qu'un certificat peut être exigé dès le quatrième jour. Elle ne le récupère pas auprès de la caisse maladie. Les jours de congé passés malade reviennent quand les RH confirment le certificat.",
-          "da-DK": "Appen siger til folk under de tyske regler, at de kan få brug for en lægeerklæring fra fjerde dag. Den henter den ikke hos sygekassen. Feriedage med sygdom kommer tilbage, når HR bekræfter, at erklæringen er der.",
-          "cs-CZ": "Lidem podle německých pravidel aplikace říká, že od čtvrtého dne mohou potřebovat potvrzení od lékaře. Od zdravotní pojišťovny ho nestahuje. Dny dovolené strávené v nemoci se vrátí, jakmile personální oddělení potvrdí, že potvrzení je.",
-          "ar-EG": "يخبر التطبيق من تسري عليهم القواعد الألمانية بأنهم قد يحتاجون إلى شهادة طبيب من اليوم الرابع. ولا يجلبها من صندوق التأمين الصحي. وتعود أيام الإجازة التي مرض فيها الشخص متى أكدت الموارد البشرية وجود الشهادة.",
-          "zh-CN": "对适用德国规则的人员，应用会提示从第四天起可能需要医生证明。它不会从医疗保险机构调取证明。休假期间生病的天数，在人事部门确认已有证明后退回。",
-          "zh-TW": "對適用德國規則的人員，應用程式會提示從第四天起可能需要醫生證明。它不會從醫療保險機構調取證明。休假期間生病的天數，在人資部門確認已有證明後退回。"
+          "en-US": "The app tells people under the German rules that they may need a doctor's note from day four. It doesn't fetch the note from the health insurer. Leave days that sickness fell on come back when HR gives them back on the sick report and ticks that a certificate is there.",
+          "de-DE": "Die App sagt Beschäftigten unter den deutschen Regeln, dass sie ab dem vierten Tag eine Bescheinigung brauchen können. Sie ruft sie nicht bei der Krankenkasse ab. Urlaubstage, an denen jemand krank war, kommen zurück, wenn die Personalabteilung sie in der Krankmeldung gutschreibt und dabei mit einem Häkchen bestätigt, dass eine Bescheinigung da ist.",
+          "fr-FR": "L'application dit aux personnes soumises aux règles allemandes qu'un certificat peut être exigé dès le quatrième jour. Elle ne le récupère pas auprès de la caisse maladie. Les jours de congé passés malade reviennent quand les RH les recréditent depuis l'arrêt maladie et cochent qu'un certificat a été fourni.",
+          "da-DK": "Appen siger til folk under de tyske regler, at de kan få brug for en lægeerklæring fra fjerde dag. Den henter den ikke hos sygekassen. Feriedage med sygdom kommer tilbage, når HR giver dem tilbage på sygemeldingen og sætter flueben ved, at erklæringen er der.",
+          "cs-CZ": "Lidem podle německých pravidel aplikace říká, že od čtvrtého dne mohou potřebovat potvrzení od lékaře. Od zdravotní pojišťovny ho nestahuje. Dny dovolené strávené v nemoci se vrátí, když je personální oddělení u nemocenské vrátí a zaškrtne, že potvrzení je k dispozici.",
+          "ar-EG": "يخبر التطبيق من تسري عليهم القواعد الألمانية بأنهم قد يحتاجون إلى شهادة طبيب من اليوم الرابع. ولا يجلبها من صندوق التأمين الصحي. وتعود أيام الإجازة التي مرض فيها الشخص عندما تعيدها الموارد البشرية من تقرير المرض وتؤشّر على وجود الشهادة.",
+          "zh-CN": "对适用德国规则的人员，应用会提示从第四天起可能需要医生证明。它不会从医疗保险机构调取证明。休假期间生病的天数，由人事部门在病假报告中勾选已有证明并退回后恢复。",
+          "zh-TW": "對適用德國規則的人員，應用程式會提示從第四天起可能需要醫生證明。它不會從醫療保險機構調取證明。休假期間生病的天數，由人資部門在病假報告中勾選已有證明並退回後恢復。"
         },
         "why": {
           "en-US": "For people in the statutory health insurance, employers fetch the note electronically. Your contracts may ask for one earlier than the law does, and the rules for sick notes are being discussed again.",
@@ -24087,14 +24086,14 @@
           "zh-TW": "對於法定醫療保險的參保人，由僱主以電子方式調取證明。您的合約可以要求比法律更早提交，而相關規則正在重新討論。"
         },
         "choice": {
-          "en-US": "We say \"may\", because contracts differ. Let your payroll fetch the note, and record only the day it was there.",
-          "de-DE": "Wir schreiben „können“, weil Verträge verschieden sind. Lassen Sie Ihre Lohnabrechnung die Bescheinigung abrufen, und halten Sie hier nur den Tag fest, an dem sie da war.",
-          "fr-FR": "Nous disons « peut », car les contrats diffèrent. Laissez votre paie récupérer le certificat, et ne notez ici que le jour où il était là.",
-          "da-DK": "Vi skriver ”kan”, fordi kontrakter er forskellige. Lad lønkontoret hente erklæringen, og notér her kun dagen, hvor den var der.",
-          "cs-CZ": "Píšeme „mohou“, protože smlouvy se liší. Potvrzení ať stáhne mzdová účtárna a sem zapište jen den, kdy bylo k dispozici.",
-          "ar-EG": "نقول «قد» لأن العقود تختلف. دع قسم الرواتب يجلب الشهادة، وسجّل هنا يوم وصولها فقط.",
-          "zh-CN": "我们写的是“可能”，因为合同各不相同。请由工资部门调取证明，这里只记录收到的日期。",
-          "zh-TW": "我們寫的是「可能」，因為合約各不相同。請由薪資部門調取證明，這裡只記錄收到的日期。"
+          "en-US": "We say \"may\", because contracts differ. Let your payroll fetch the note, and tick here only that it is there: the app keeps the day of the tick, not the note.",
+          "de-DE": "Wir schreiben „können“, weil Verträge verschieden sind. Lassen Sie Ihre Lohnabrechnung die Bescheinigung abrufen, und bestätigen Sie hier nur, dass sie da ist: Die App hält den Tag des Häkchens fest, nicht die Bescheinigung.",
+          "fr-FR": "Nous disons « peut », car les contrats diffèrent. Laissez votre paie récupérer le certificat, et cochez seulement ici qu'il est là : l'application garde le jour de la coche, pas le certificat.",
+          "da-DK": "Vi skriver ”kan”, fordi kontrakter er forskellige. Lad lønkontoret hente erklæringen, og sæt her kun flueben ved, at den er der: appen gemmer dagen for fluebenet, ikke erklæringen.",
+          "cs-CZ": "Píšeme „mohou“, protože smlouvy se liší. Potvrzení ať stáhne mzdová účtárna a tady jen zaškrtněte, že je k dispozici: aplikace uloží den zaškrtnutí, ne samotné potvrzení.",
+          "ar-EG": "نقول «قد» لأن العقود تختلف. دع قسم الرواتب يجلب الشهادة، واكتفِ هنا بالتأشير على وجودها: يحفظ التطبيق يوم التأشير لا الشهادة نفسها.",
+          "zh-CN": "我们写的是“可能”，因为合同各不相同。请由工资部门调取证明，这里只需勾选已有证明：应用保存勾选的日期，不保存证明本身。",
+          "zh-TW": "我們寫的是「可能」，因為合約各不相同。請由薪資部門調取證明，這裡只需勾選已有證明：應用程式保存勾選的日期，不保存證明本身。"
         }
       },
       {

@@ -194,9 +194,34 @@ export function owedOf(notices: readonly Row[], lines: readonly Row[], outbox: r
     .sort((a, b) => b.toldAt.localeCompare(a.toldAt));
 }
 
+/** A sick report that fell on booked days nobody gave back yet (LV1): HR opens it to do so. */
+export interface LostLeave {
+  requestId: string;
+  person: string;
+  days: string[];
+}
+
+/** The states the server takes days back in. */
+const RETURNABLE: readonly unknown[] = ["reported", "closed", "recorded"];
+
+/** `reports` are the sick reports of the people `days` belong to; the reader's own is left out, as they can't give back their own. */
+export function lostLeaveOf(days: readonly Row[], reports: readonly Row[], p: People, me: string | null): LostLeave[] {
+  const open = days.filter((d) => d["state"] === "displaced" && text(d["returned_at"]) === null);
+  return reports
+    .filter((r) => RETURNABLE.includes(r["status"]) && (me === null || !same(r["employee_id"], p.rowOfUser.get(me))))
+    .map((r) => {
+      const [first, last] = [dayOf(r["first_day"]) ?? "", dayOf(r["last_day"]) ?? ""];
+      const hit = open.filter((d) => same(d["employee_id"], r["employee_id"]) && (dayOf(d["day"]) ?? "") >= first && (dayOf(d["day"]) ?? "") <= last);
+      return { requestId: String(r.id), person: p.byRow.get(String(r["employee_id"])) ?? "", days: [...new Set(hit.map((d) => dayOf(d["day"]) ?? ""))].sort() };
+    })
+    .filter((one) => one.days.length > 0)
+    .sort((a, b) => b.days[0]!.localeCompare(a.days[0]!));
+}
+
 export interface FollowUps {
   waited: Waited[];
   stillOff: StillOff[];
+  lost: LostLeave[];
   covering: Covering[];
   owed: Owed[];
 }

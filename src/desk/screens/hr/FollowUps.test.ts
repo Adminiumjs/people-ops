@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { figuresOf } from "./start/reads.ts";
-import { askedDayOf, coverIdOf, coveringOf, lineIdOf, needsLook, owedOf, peopleOf, stillOffOf, waitedOf } from "./followups/model.ts";
+import { askedDayOf, coverIdOf, coveringOf, lineIdOf, needsLook, owedOf, peopleOf, lostLeaveOf, stillOffOf, waitedOf } from "./followups/model.ts";
 
 const employees = [
   { id: 1, name: "Bob Real", user_id: "u-bob" },
@@ -62,6 +62,18 @@ describe("follow-ups", () => {
     ]);
   });
 
+  it("lists the sick reports that fell on booked days nobody gave back, never the reader's own (LV1)", () => {
+    const day = (id: number, employee_id: number, on: string, returned_at: string | null = null) => ({ id, employee_id, day: on, state: "displaced", returned_at });
+    const reports = [
+      { id: 50, employee_id: 1, status: "closed", first_day: "2026-11-09", last_day: "2026-11-11" },
+      { id: 51, employee_id: 3, status: "reported", first_day: "2026-11-16", last_day: "2026-11-17" },
+      { id: 52, employee_id: 2, status: "withdrawn", first_day: "2026-11-16", last_day: "2026-11-17" },
+    ];
+    const days = [day(1, 1, "2026-11-10"), day(2, 1, "2026-11-10"), day(3, 1, "2026-11-11", "2026-11-12T09:00:00Z"), day(4, 1, "2026-11-20"), day(5, 3, "2026-11-16"), day(6, 2, "2026-11-16")];
+    expect(lostLeaveOf(days, reports, p, "u-hana")).toEqual([{ requestId: "50", person: "Bob Real", days: ["2026-11-10"] }]);
+    expect(lostLeaveOf(days, reports, p, "u-carl").map((one) => one.requestId)).toEqual(["51", "50"]);
+  });
+
   it("gives a leaver's annual figure from the run line and how the e-mail went (M17)", () => {
     const lines = [{ id: 31, figures: JSON.stringify({ lastDay: "2026-11-18", statement: [{ code: "toil", difference: 1000 }, { code: "annual", difference: 2500 }] }) }];
     const notices = [notice(5, "days-owed", { employee_id: 5, person_user_id: null, post_key: "days-owed:leaving-31:-:5:yours" })];
@@ -69,6 +81,6 @@ describe("follow-ups", () => {
     const owed = owedOf(notices, lines, outbox, p, figuresOf);
     expect(owed).toEqual([{ noticeId: "5", person: "Rex Real", lastDay: "2026-11-18", difference: 2500, toldAt: "2026-11-18T06:00:12.000Z", mail: "failed" }]);
     expect(owedOf(notices, [], [], p, figuresOf)[0]).toMatchObject({ lastDay: null, difference: null, mail: "none" });
-    expect(needsLook({ waited: [], stillOff: [], covering: [], owed })).toBe(1);
+    expect(needsLook({ waited: [], stillOff: [], lost: [], covering: [], owed })).toBe(1);
   });
 });

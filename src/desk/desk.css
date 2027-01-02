@@ -4187,6 +4187,19 @@
   gap: 10px;
   align-items: flex-start;
 }
+.pd-dc-back {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pd-dc-back-title {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 800;
+}
 .pd-dc-decided-title {
   margin: 0;
   display: flex;

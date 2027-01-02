@@ -319,6 +319,8 @@ export const REFUSALS = {
   sick: [...ROUTE, "LEAVE_OVERLAP", "VALIDATION_FAILED"],
   sickExtend: [...MOVE, "LEAVE_OVERLAP", "VALIDATION_FAILED"],
   sickEnd: [...MOVE, "VALIDATION_FAILED"],
+  /** HR only, and not for themselves. Holds no `seen`: a day given back already, or none of the report's, is `details.fields.day_ids.code = "not-displaced"`. */
+  confirmReturn: [...MOVE, "LEAVE_CERTIFICATE", "VALIDATION_FAILED"],
   noticeRead: ["NOT_FOUND", "FORBIDDEN", "LEAVE_SAMPLE_PERSON"],
   /** `seen_at` lands only on a sent notice (BN-07). */
   expirySeen: ["NOT_FOUND", "FORBIDDEN", "LEAVE_SAMPLE_PERSON", "LEAVE_NOT_SENT"],
@@ -349,6 +351,7 @@ export type AskCancelRefusalCode = CodesOf<"askCancel">;
 export type SickRefusalCode = CodesOf<"sick">;
 export type SickExtendRefusalCode = CodesOf<"sickExtend">;
 export type SickEndRefusalCode = CodesOf<"sickEnd">;
+export type ConfirmReturnRefusalCode = CodesOf<"confirmReturn">;
 export type NoticeReadRefusalCode = CodesOf<"noticeRead">;
 export type ExpirySeenRefusalCode = CodesOf<"expirySeen">;
 export type CoverSetRefusalCode = CodesOf<"coverSet">;
@@ -483,6 +486,8 @@ export interface LeaveDoor {
   backEarlyConfirm(id: Id, lastDay: string, note: string | null, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, BackEarlyConfirmRefusalCode>>;
   /** Approval taken back, with a reason the person reads. */
   withdraw(id: Id, reason: string, seen: LeaveSeen): Promise<LeaveResult<LeaveCard, WithdrawRefusalCode>>;
+  /** HR gives back booked days a sick report fell on. `certificate` says one is there: the server keeps today as its day. */
+  confirmReturn(id: Id, dayIds: readonly Id[], certificate: boolean): Promise<LeaveResult<LeaveCard, ConfirmReturnRefusalCode>>;
   /** A manager's direct reports with their days (HR: anyone). At most 92 days. */
   team(from: string, to: string, person?: Id): Promise<LeaveTeamLine[]>;
   contested(limitId: Id, days: readonly string[]): Promise<LeaveResult<ContestedPreview, ContestedRefusalCode>>;
@@ -608,6 +613,7 @@ export function makeLeave(wire: LeaveWire): LeaveDoor {
     changeDecide: (id, to, note, seen) => refusable("changeDecide", async () => card(await onRow(id, "change/decide"), { to, ...noteOf(note), seen })),
     backEarlyConfirm: (id, lastDay, note, seen) => refusable("backEarlyConfirm", async () => card(await onRow(id, "back-early/confirm"), { last_day: lastDay, ...noteOf(note), seen })),
     withdraw: (id, reason, seen) => refusable("withdraw", async () => card(await onRow(id, "withdraw"), { reason, seen })),
+    confirmReturn: (id, dayIds, certificate) => refusable("confirmReturn", async () => card(await onRow(id, "sick/confirm-return"), { day_ids: [...dayIds], ...(certificate ? { certificate: true } : {}) })),
     async team(from, to, person) {
       const who = person === undefined ? "" : `&person=${seg(String(person))}`;
       return (await wire.get<{ data: LeaveTeamLine[] }>(await onTable(`/team?from=${seg(from)}&to=${seg(to)}${who}`))).data;

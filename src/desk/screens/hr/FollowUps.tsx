@@ -15,13 +15,14 @@ import { useEffect } from "react";
 import { useEnv, useRead } from "../../env.tsx";
 import { useFmt, useZone } from "../../format.ts";
 import { useDeskT, type DeskKey } from "../../i18n/index.ts";
-import { go } from "../../store.ts";
+import { go, openDecide } from "../../store.ts";
 import { dayIn } from "../../time.ts";
 import { DateFig, Latin, Skeleton } from "../../ui.tsx";
 import { Card, Empty, P, Page, Pill, Row, Rows, type Tone } from "../../hr/parts.tsx";
 import { CantReach } from "../Status.tsx";
 import { needsLook, type CoverWhen, type MailState, type StillOffState } from "./followups/model.ts";
 import { readFollowUps } from "./followups/reads.ts";
+import { runsOf } from "../manager/model.ts";
 import { useHr } from "./store.ts";
 
 const STILL: Record<StillOffState, [DeskKey, Tone]> = { unanswered: ["follow.still.unanswered", "warn"], extended: ["follow.still.extended", "info"], back: ["follow.still.back", "pos"] };
@@ -97,6 +98,17 @@ export function FollowUps() {
                     />
                   );
                 })}
+              </Rows>
+            )}
+          </Card>
+          <Card icon="calendar-sync" title={t("follow.back.title")}>
+            {f.lost.length === 0 ? (
+              <Empty icon="check" title={t("follow.back.none")} tone="pos" />
+            ) : (
+              <Rows>
+                {f.lost.map((l) => (
+                  <Row key={l.requestId} icon="calendar-sync" iconTone="neutral" title={<Latin>{l.person}</Latin>} meta={<DateFig>{fmt.list(runsOf(l.days).map((run) => (run.from === run.to ? day(run.from) : `${day(run.from)} – ${day(run.to)}`)))}</DateFig>} btn={t("follow.back.open")} onBtn={() => openDecide(l.requestId)} />
+                ))}
               </Rows>
             )}
           </Card>

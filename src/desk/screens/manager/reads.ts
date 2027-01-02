@@ -11,7 +11,8 @@ import type { DeskDoor } from "../../door.ts";
 import type { ContestedApplied, ContestedPreview, Decision, LeaveCard, LeaveDoorCard, LeaveQueueLine, LeaveRefusal, LeaveResult, LeaveTeamLine } from "../../leave.ts";
 import type { Day } from "../../time.ts";
 import { same, text, type Id, type Row } from "../../wire.ts";
-import { contestedPlan, limitDays, proposalKind, seenOfCard } from "./model.ts";
+import { isGermanPolicy } from "../sick/model.ts";
+import { contestedPlan, giveBackOf, limitDays, proposalKind, seenOfCard, type GiveBack } from "./model.ts";
 import { typeWord } from "../../typeWord.ts";
 import type { DeskT } from "../../i18n/index.ts";
 
@@ -59,15 +60,35 @@ export interface CardRead {
   limits: Row[];
   blocked: Row[];
   types: Row[];
+  /** What HR can give back on a sick report; null on any other card, and where the report fell on nothing booked. */
+  back: GiveBack | null;
 }
 
 const touches = (row: Row, first: string | null, last: string | null) => first !== null && last !== null && (text(row["first_day"]) ?? "") <= last && (text(row["last_day"]) ?? "") >= first;
+
+/** The booked days a sick report fell on, as HR reads them. Only a card that offers the move has any. */
+async function readGiveBack(door: DeskDoor, card: LeaveDoorCard): Promise<GiveBack | null> {
+  if (!card.may.includes("confirm-return")) return null;
+  const report = await door.row("leave_requests", card.id);
+  const person = report?.["employee_id"];
+  if (person === null || person === undefined) return null;
+  const days = await door.rows("leave_days", { where: { and: [{ column: "employee_id", op: "eq", value: person as Id }, { column: "state", op: "eq", value: "displaced" }] } });
+  if (giveBackOf(card, days, false) === null) return null;
+  const [employee, records] = await Promise.all([door.row("employees", person as Id), door.rows("sick_records", { where: { column: "request_id", op: "eq", value: report!.id } })]);
+  const place = employee?.["location_id"];
+  const location = place === null || place === undefined ? null : await door.row("locations", place as Id);
+  const group = location?.["policy_group_id"];
+  const policy = group === null || group === undefined ? null : await door.row("policy_groups", group as Id);
+  return giveBackOf(card, days, isGermanPolicy(policy) && !records.some((one) => text(one["certificate_on"]) !== null));
+}
+
+export const giveBack = (door: DeskDoor, card: LeaveDoorCard, ids: readonly Id[], certificate: boolean): Promise<Answer> => door.leave.confirmReturn(card.id, ids, certificate);
 
 export async function readCard(door: DeskDoor, id: Id): Promise<CardRead> {
   const [card, limits, blocked, types] = await Promise.all([door.leave.card(id), door.rows("absence_limits").catch(() => [] as Row[]), door.rows("blocked_days").catch(() => [] as Row[]), readTypes(door)]);
   const first = card?.proposal?.first_day ?? card?.first_day ?? null;
   const last = card?.proposal?.last_day ?? card?.last_day ?? null;
-  return { card, limits: limits.filter((row) => touches(row, first, last)), blocked: blocked.filter((row) => touches(row, first, last)), types };
+  return { card, limits: limits.filter((row) => touches(row, first, last)), blocked: blocked.filter((row) => touches(row, first, last)), types, back: card === null ? null : await readGiveBack(door, card) };
 }
 
 export type MoveKind = "decide" | "change" | "back" | "cancel";

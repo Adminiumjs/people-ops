@@ -38,6 +38,18 @@ describe("the types of leave", () => {
     expect(some.made).toEqual([["leave_types", "parental"], ["leave_types", "unpaid"]]);
   });
 
+  it("go on past one that somebody else added at the same moment", async () => {
+    const rows = [{ id: 1, code: "annual" }, { id: 2, code: "sick" }, { id: 3, code: "toil" }];
+    const made: string[] = [];
+    const create = (_table: string, values: { code: string }) => {
+      if (values.code !== "parental") return Promise.resolve({ ok: true, value: made.push(values.code) });
+      rows.push({ id: 4, code: "parental" });
+      return Promise.resolve({ ok: false, refusal: { status: 409, code: "UNIQUE_VIOLATION", message: "", details: null } });
+    };
+    expect(await addMissingTypes({ rows: () => Promise.resolve([...rows]), hr: { create } } as unknown as DeskDoor)).toBeNull();
+    expect(made).toEqual(["unpaid"]);
+  });
+
   it("say so when one is refused", async () => {
     const out = await addMissingTypes(doorWith([], "parental").door);
     expect(out).toMatchObject({ ok: false, refusal: { code: "FORBIDDEN" } });
